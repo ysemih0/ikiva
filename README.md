@@ -1,44 +1,44 @@
-# İkiva
+# İkiva 1.1 · Cloudflare
 
-Ücretsiz öz değerlendirme, iki kişilik karşılaştırma ve fotoğrafsız tanışma. **Sahibine özel pilot**. Kurgusal veri kullanın. Kamuya açılış koşulları UYUM.md ve TODO.md içinde. Sertifikalı psikolojik test veya klinik hizmet değildir.
+[Özel pilot](https://ikiva-pilot.semihyilmazsemih07.workers.dev) · 13 Aralık 2026. Vite, React, Workers, D1 ve Durable Objects. Tek başına çalışır. İlk Sites sürümü acfdddf commit'inde kaldı. Bu paketi Sites'a geri yüklemeyin. Gerçek kullanıcı verisi içermiyor.
 
-## Hızlı başlangıç
+## Devralma
 
-Bu arşivdeki kaynakları doğrudan açabilirsiniz. Geçmişi korumak için arşivi açtığınız klasörde şu komutları kullanın. Git sunucusu ve sohbet geçmişi gerekmez.
+ZIP'i açın. Kodlar doğrudan kullanılabilir. Git geçmişini de açmak için arşivin kökünde aşağıdakileri çalıştırın.
 
 ```sh
-git clone ikiva.bundle ikiva-dev
+git clone -b cloudflare ikiva.bundle ikiva-dev
 cd ikiva-dev
-git status
 git log --oneline
-```
-
-Önce AGENTS.md → PROGRESS.md → TODO.md. Node 24, npm, Git ve bash gerekir. Kilit dosyası yanında vendor/ klasörünü de koruyun.
-
-```sh
 npm ci
 npm test
-npx --no-install tsc --noEmit
 npm run build
-# Yeni yerel veritabanı için yalnızca ilk seferde
-for f in drizzle/*.sql
-do
-  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "$f" || exit 1
-done
-npm run dev
 ```
 
-Mevcut veritabanına sadece bekleyen migration dosyasını uygulayın. npm run db:generate yeni şema farkını üretir. PLATFORM.md yerel çalıştırıcı ayrıntılarını verir. Taşınabilir geliştirme profilinde yalnız döngü adresine bağlı simülasyon oturumu desteklenir. Yönetilen önizlemede OAuth yok. Üretim kimliğini yalnız Sites katmanı sağlar. Yerel sunucuyu dışarı açmayın. Harici kimliğe ihtiyaç duymayan hesap, sohbet ve eşleşme testleri bellek içi SQLite kullanır.
+Node 24, npm ve Git kullanın. Önce AGENTS.md, PROGRESS.md, TODO.md okuyun. Türkçe maddeler core/tr.mjs, puanlama core/model.mjs, iş kuralları core/service.mjs içinde. SCIENTIFIC_METHOD.md, BILIM.md ve MATCHING_ALGORITHM.md bilimsel sözleşmeyi içerir. SECURITY.md ve UYUM.md açılış öncesi kontrolleri açıklar.
 
-## Ürünü deneme
+## Yerel çalışma
 
-1. Ücretsiz teste başla ile bu cihazı seçin. Bir ifade işaretleyin, sayfayı yenileyin, Panelim üzerinden devam edin. 50 ifadeyi tamamlayınca anonim kartı indirin.
-2. Tam özellikler için yeni hesap seçin. Misafir yanıtlarını aktarmak isteğe bağlı. Profil, Ayarlar ve Davet menülerine bakın.
-3. Yaşam hedeflerinde ilişki amacını, ayarlarda şehri seçin. Keşfi açıp kaydedin. İlk hesap boş havuz görecektir. Gerçek davet ve mesaj için siteye erişebilen ikinci bir hesap gerekir. Özel yayında yoktur.
-4. Testler ve algoritma için TESTS.md, SCIENTIFIC_METHOD.md, BILIM.md, MATCHING_ALGORITHM.md okuyun. Güvenlik için SECURITY.md kullanın.
+.env.example dosyasını .dev.vars olarak kopyalayın. AUTH_PEPPER için en az 32 rastgele baytın hex gösterimini, PILOT_CODE için en az 16 rastgele karakteri yalnız yerel deneme için kullanın. MODERATOR_ID boş kalabilir. Üretim değerlerini yerelde kullanmayın.
 
-## Yayın
+```sh
+npm run db:local
+npm run dev -- --ip 127.0.0.1 --port 8791
+# İkinci terminalde ve sadece boş yerel test veritabanıyla
+node scripts/check-local.mjs
+```
 
-İlk hedef https://ikiva.semihyilmazsemih07.chatgpt.site/ . Proje ve DB bağları .openai/hosting.json içinde. Sites üzerinde mevcut projeyi açın, Git değişikliklerini eşleyin, doğrulanmış üretim çıktısını yeni sürüm olarak kaydedip özel yayınlayın. D1 migration dosyaları yayın sırasında sırayla uygulanır. Ortam değişkeni örneği .env.example. Moderatör atanana kadar panel kapalıdır. Yeni bir projede eski kimliği veya sitemap adresini kullanmayın. Git push tek başına dağıtım garantisi vermez.
+Tarayıcı adresi http://127.0.0.1:8791 . Yerel entegrasyon testi iki sentetik kullanıcı oluşturup kaldırır. Çok hızlı yinelenen koşularda 429 alınırsa dakika penceresinin yenilenmesini bekleyin. Vite çıktısını güncellemek için dev komutunu yeniden başlatın. Şema değişikliklerini db/schema.ts üzerinde yapıp npm run db:generate çalıştırın. Uygulanmış dosyaları değiştirmeyin.
 
-Sağlayıcı değişikliğinde core/ modüllerini ve SQL sözleşmesini koruyun. app/api/route.ts içindeki kimlik ve DB adaptörünü değiştirin, giriş/çıkış URL'lerini uyarlayın. Yerel testlerdeki sahte kimliği üretime taşımayın. Çalışan sürümü kopyalamak hesap verilerini taşımaz. Gerçek verinin başka yere aktarılması ayrıca onay gerektirir.
+## Mevcut pilotu güncelleme
+
+```sh
+npx wrangler login --device --scopes account:read user:read workers_scripts:write d1:write
+npm run publish:pilot
+# Hedefi doğrulayıp testleri ve build işlemini bitirdikten sonra
+npm test
+npm run build
+npm run publish:pilot -- --deploy
+```
+
+İlk komutta doğru Cloudflare hesabını seçin. Sadece publish:pilot mevcut ikiva-pilot D1 kimliğini bulup Git dışındaki wrangler.live.json dosyasını üretir. --deploy gerçek migration ve yayın yapar. Bu komutlar mevcut Worker'ın sırlarını değiştirmez. Yalın wrangler deploy kullanmayın, wrangler.json yerel kimlik içerir. Üretim sırları Worker ayarlarında yönetilir. Veritabanı ve sırlar Git paketine dahil değildir. Başka bir hedefe geçerken bağımsız sırlar ve yeni veritabanı kurun. AUTH_PEPPER değişirse eski parolalar doğrulanamaz. Yönetici rolü için SECURITY.md okuyun.

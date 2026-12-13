@@ -1,16 +1,15 @@
-# Güvenlik ve moderasyon
+# Cloudflare pilot güvenliği
 
-Özel pilotta yalnızca kurgusal bilgiler. Sites kimlik başlıkları yalnız doğrulanmış sınırdan gelmeli. Dışarıdan erişilebilir ayrı Worker adresi açmayın. app/api/route.ts yalnız JSON POST ve özel başlık kabul eder. Kullanıcı kimliği gövdeden okunmaz. Kullanıcı başına dakika penceresinde 15 mesaj, 15 beğeni, 4 şikâyet, 4 davet, 5 kabul, 100 kayıt ve diğerleri için ortak 100 istek sınırı uygulanır. Aynı alıcıya 30 saniyede aynı mesaj tekrarlanamaz. Bu önlemler organize sahte hesapları engellemez.
+Ana sayfa, yöntem, gizlilik ve cihaz testi herkese açık. Kayıt yalnız PILOT_CODE ile. Herkese açık kayda hazır değildir. Kod tek kullanımlık değil, erişim sahibi yeni hesap açabilir. Kodu yayınlamayın. Döndürmek için Worker ayarlarındaki PILOT_CODE sırrını değiştirin. Eski hesaplar etkilenmez. Hiçbir sırrı depoya veya sohbet metnine yazmayın.
 
-## Yetki
+Kullanıcı adı 4–26 ASCII harf, rakam, alt çizgi. İstemci 12–128 karakterlik şifreden hesap adına ve sunucu sırrına bağlı tuzla 600 bin turlu PBKDF2-SHA256 türetir. Sunucu bu değeri ayrıca HMAC-SHA256 ile doğrular. Ağdaki türev parola eşdeğeridir, kayda veya günlüklere girmemelidir. Şifre uzunluğu istemci kuralıdır. Şifre kurtarma yok. AUTH_PEPPER üretim parolaları için kritik olduğundan plansız değiştirmeyin. D1'de yalnız özeti tutulan rastgele oturum anahtarı Secure, HttpOnly ve SameSite=Strict çerezi kullanır. Oturum 7 günlük, en fazla 4 eşzamanlı oturum. Oturum kapatma etkin anahtarı, hesap silme ilişkili tüm oturumları kaldırır. Her API çağrısında Origin ve oturum kontrolü. Görünür profil ve eşleşmeler SQL satır filtrelerinden geçer. D1 yerel PostgreSQL RLS sağlamaz.
 
-1. Proje sahibinin yalnız kendi hesabıyla profil oluşturması gerekir. Ayarlar → Verilerimi indir çıktısındaki siteUserId değerini alın. JSON özel veri içerir. Depoya koymayın. Kopyayı güvenli saklayın veya kaldırın.
-2. Sites sunucu ortamına MODERATOR_ID olarak bu değeri atayın. .env.example boş kalır. Sunucuyu güncelleyin. İlk kayıt olana otomatik yetki verilmez.
-3. Ayarlar → Moderasyon içinde açık şikâyetleri okuyun. Açıklama, kayıt zamanı ve durum görünür. Moderatör hesabı askıya alabilir, askıyı kaldırabilir veya kaydı kapatabilir. Diğer açık askı kararları korunur. API özel konuşmaları veya cevapları listelemez. Veritabanı yöneticisinin teknik erişimi ayrı tutulmalı.
-4. Acil durumda sosyal erişimi kapatın, kapsamı belirleyin, izinleri kaldırın, kişisel veri içermeyen olay kaydı tutun ve UYUM.md bildirim adımlarını değerlendirin.
+Cloudflare konum başına IP üzerinden 150 istek/dk, giriş uçlarında ayrıca IP ve kullanıcı adı için 15 deneme/dk sınırı. Uygulama katmanında dakika başına 15 gönderim, 15 beğeni, 4 rapor, 4 davet, 5 kabul, 100 kayıt. İnsan doğrulaması değildir. WebSocket yalnız yenileme sinyali gönderir. Her veri okuması için oturum ve çiftin izni yeniden denetlenir. Bağlantısı açık kalan eski oturum, erişim kapansa dahi bağlantı kesilene kadar yenileme sinyali alabilir.
 
-SQL değerleri bağlı parametre. Dinamik tablo isimleri sabit sunucu listesi. React metni kaçışlar. Oturum yönetimi barındırma katmanında. Kişisel ekranların ayrı HTML URL'si yok. API no-store ve noindex. Profil kayıtlarında rev çakışması eski sekmenin ezmesini önler. Ham veriler D1'de uygulama katmanında açık metin. E2E yok. Hesabı silme işlemi üretim tablolarında iki taraflı mesaj ve raporları da siler. Bu davranış hukuki saklama yükümlülükleri ve kötüye kullanım delilleri bakımından değerlendirilmelidir. Sağlayıcı yedeklerinin süresi ayrı. Önceki izinlerin tarihi tam denetim kaydı olarak tutulmuyor.
+## Moderasyon
 
-## Pilot riskleri
+1. Kendi pilot hesabını oluşturun. Ayarlar → Verilerimi indir içindeki siteUserId değerini yalnız sunucu tarafında MODERATOR_ID gizli değişkenine atayın. İlk üye otomatik yönetici değildir. Dışa aktarımı paylaşmayın.
+2. Oturumu yenileyin. Ayarlar → Moderasyon kısmından ilk 100 açık şikâyeti inceleyin. Sadece şikâyet metni, durumu ve zamanı gösterilir. Askıya alma, kaldırma ve kapama işlemleri sınırlıdır.
+3. Operatörün veritabanına teknik erişimi ayrıdır. Mesajlar uçtan uca şifreli değildir. Profil, cevaplar ve mesajlar D1'de uygulama katmanında açık metindir. Hesap silinince bağlantılı mesaj ve şikâyetler de silinir. Sağlayıcı yedekleri ve hukuki saklama bağımsız değerlendirilmelidir.
 
-Küçük alt boyutlar, ardışık tercih değişiklikleri veya sert koşullar bir cevabın tahminini kolaylaştırabilir. Kamu açılışında en az grup büyüklüğü ve sorgu değişimi sınırı ekleyin. Uçtan uca yetki testi, yük ve yarış testleri, erişim günlüklerinin minimizasyonu, hesap kurtarma, askıya itiraz, taciz/çocuk güvenliği müdahalesi ve profesyonel güvenlik denetimi gerekli. Tarayıcı modu ortak cihazda kullanılmamalı. İzinleri, sahibine özel görünürlüğü ve önizleme/prod ayrımını koruyun.
+Küçük alt gruplardan ve art arda değiştirilen tercihlerden özel cevap tahmini mümkün. Yaygın kullanımdan önce sorgu sınırlarını, küçük grup gizliliğini, bağımsız denetimi, yaş ve itiraz sürecini, yedekleri ve kaldırma prosedürünü tamamlayın. Kullanıcı hesabı verilerini, özel yanıtları ve mesajları izleme sistemlerine göndermeyin.

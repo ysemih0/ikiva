@@ -1,3 +1,5 @@
+**1.1 güncellemesi** · Bu incelemenin Sites bölümü ilk sürüme aittir. Mevcut Worker doğrudan Cloudflare hesabında. Açık cihaz testinde bile bağlantı verileri barındırma sağlayıcısından geçer. Sunucu hesapları pilot kodu ile sınırlıdır. Yurt dışı aktarım ve yaş doğrulama değerlendirmesi halen açık.
+
 # İkiva • Gerçek kullanıcılara açılmadan önce
 
 13 Aralık 2026 tarihli operasyon ve mevzuat incelemesi. Bu dosya hukuki uygunluk belgesi veya kullanıcılara sunulacak nihai aydınlatma metni değildir. Aşağıdaki işlemler yayını yöneten kişinin kontrol listesidir. Kodda tamamlanmış oldukları varsayılmamalıdır.

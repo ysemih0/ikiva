@@ -13,3 +13,7 @@ Node 24.24.0. npm test 12 test geçti. npx --no-install tsc --noEmit ve npm run 
 | Görsel | Masaüstü ve 390×810 çerçeve, açık/koyu tema, kayıt, sayfa yenileme, devam ve hedef formu örnekleri kontrol edildi |
 
 Sunucu testleri gerçek SQL şemasına ve service işlevine gider. Adaptör bellek içi SQLite, batch testte ardışık. Uzak D1, rollback, OAuth giriş/çıkış, canlı iki hesaplı tarayıcı, gerçek telefon, zamanlanmış takip, yük ve sızma testleri kapsam dışı. Son misafir taşıma değişikliği sunucu testi ve build ile kontrol edildi. Bunlar psikometrik geçerlik kanıtı değildir.
+
+## 1.1 Cloudflare
+
+npm test 12/12. npm run build Vite ve Worker dry-run başarılı. Yerel D1 + gerçek HTTP ile scripts/check-local.mjs iki hesap, yanlış pilot kodu, yanlış şifre, oturum iptali, kayıt, profil düzenleme, karşılıklı beğeni, tek yönlü mesaj reddi, WebSocket, artımlı sohbet, engel ve hesap silme geçti. Canlıya üç migration uygulandı. Otomatik HTTP istemcisi 403/1010 aldı. Gerçek Chrome'da ana sayfa ve yeni kayıt ekranı açıldı. Canlı sentetik hesap oluşturulmadı. Sunucu yük testi yapılmadı. Önceki bölümdeki Sites kontrolleri 1.0 içindir.
