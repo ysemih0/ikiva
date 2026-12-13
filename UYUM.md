@@ -1,4 +1,4 @@
-**1.3.2 güncel durum** · Açık beta etkin. Davet gerekli değil. Yönetici kurulumu tamamlandı. Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve aktarım dayanağı halen açık. Erişim kararı hukuki uygunluk beyanı değildir. Eski kapalı sürüm notları tarihseldir.
+**1.3.2 güncel durum** · Açık beta etkin. Davet gerekli değil. Yönetici kurulumu tamamlandı. Veri sorumlusu ve iletişim bilgileri yayımlandı. Yaş doğrulama kapsamı ve aktarım dayanağı halen açık. Erişim kararı hukuki uygunluk beyanı değildir. Eski kapalı sürüm notları tarihseldir.
 
 **1.1 güncellemesi** · Bu incelemenin Sites bölümü ilk sürüme aittir. Mevcut Worker doğrudan Cloudflare hesabında. Açık cihaz testinde bile bağlantı verileri barındırma sağlayıcısından geçer. 1.3 sürümünde pilot kodu kaldırıldı, genel üyelik kapalı. Yurt dışı aktarım ve yaş doğrulama değerlendirmesi halen açık.
 
@@ -64,7 +64,7 @@
 
 ## Açık beta için güncel inceleme
 
-Yönetici kurulumu 13 Aralık 2026'da canlı sunucuda doğrulandı. Aydınlatma sayfası veri sorumlusunu ve iletişim kanalını yapılandırmadan okuyabiliyor. Yayımlanacak kimlik ve iletişim bilgisi işletmeciden bekleniyor. Uygulama e-posta adresiyle kayıt almıyor. Genel destek adresini tek başına resmi KVKK başvuru yöntemi olarak tanımlamayın. Yazılı başvuru, KEP veya amaca özel uygulama gibi yöntemleri [Kurumun başvuru açıklaması](https://www.kvkk.gov.tr/Icerik/6938/Kurumumuza-Yapilan-Sikayetlerin-Usul-Sartlarina-Iliskin-Kamuoyu-Duyurusu) ile karşılaştırın.
+Yönetici kurulumu 13 Aralık 2026'da canlı sunucuda doğrulandı. Aydınlatma sayfası veri sorumlusunu ve iletişim kanalını yapılandırmadan okuyabiliyor. İşletmecinin onayladığı kimlik ve iletişim adresi canlı Worker yapılandırmasına eklendi ve doğrulandı. Uygulama e-posta adresiyle kayıt almıyor. Genel destek adresini tek başına resmi KVKK başvuru yöntemi olarak tanımlamayın. Yazılı başvuru, KEP veya amaca özel uygulama gibi yöntemleri [Kurumun başvuru açıklaması](https://www.kvkk.gov.tr/Icerik/6938/Kurumumuza-Yapilan-Sikayetlerin-Usul-Sartlarina-Iliskin-Kamuoyu-Duyurusu) ile karşılaştırın.
 
 [Cloudflare müşteri DPA'sı](https://www.cloudflare.com/cloudflare-customer-dpa/) ile [AB standart maddeleri](https://www.cloudflare.com/cloudflare-customer-scc/) mevcut. Türkiye'nin KVKK standart sözleşmesini Pages, Workers ve D1 için Self-Serve planda imzalama imkânı teyit edilmedi. Sağlayıcıdan uygulanabilir aktarım güvencesini ve veri işleme kapsamını yazılı doğrulayın. Türkiye standart sözleşmesi yolunda [imzadan sonraki beş iş günlük bildirim süresi](https://www.kvkk.gov.tr/Icerik/8170/Yurt-Disina-Kisisel-Veri-Aktariminda-Kullanilacak-Standart-Sozlesmelerde-Dikkat-Edilmesi-Gereken-Hususlara-Iliskin-Kamuoyu-Duyurusu) uygulanır.
 
