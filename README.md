@@ -1,6 +1,6 @@
-# İkiva 1.1 · Cloudflare
+# İkiva 1.2 · Cloudflare
 
-[Özel pilot](https://ikiva-pilot.semihyilmazsemih07.workers.dev) · 13 Aralık 2026. Vite, React, Workers, D1 ve Durable Objects. Tek başına çalışır. İlk Sites sürümü acfdddf commit'inde kaldı. Bu paketi Sites'a geri yüklemeyin. Gerçek kullanıcı verisi içermiyor.
+[Ana adres](https://ikiva.pages.dev) · [Eski pilot adresi](https://ikiva-pilot.semihyilmazsemih07.workers.dev) · 13 Aralık 2026. Vite, React, Workers, D1 ve Durable Objects. Tek başına çalışır. İlk Sites sürümü acfdddf commit'inde kaldı. Bu paketi Sites'a geri yüklemeyin. Gerçek kullanıcı verisi içermiyor.
 
 ## Devralma
 
@@ -42,3 +42,15 @@ npm run publish:pilot -- --deploy
 ```
 
 İlk komutta doğru Cloudflare hesabını seçin. Sadece publish:pilot mevcut ikiva-pilot D1 kimliğini bulup Git dışındaki wrangler.live.json dosyasını üretir. --deploy gerçek migration ve yayın yapar. Bu komutlar mevcut Worker'ın sırlarını değiştirmez. Yalın wrangler deploy kullanmayın, wrangler.json yerel kimlik içerir. Üretim sırları Worker ayarlarında yönetilir. Veritabanı ve sırlar Git paketine dahil değildir. Başka bir hedefe geçerken bağımsız sırlar ve yeni veritabanı kurun. AUTH_PEPPER değişirse eski parolalar doğrulanamaz. Yönetici rolü için SECURITY.md okuyun.
+
+## Pages yayını
+
+Mevcut ikiva Pages projesi cloudflare dalını kullanıyor. Önce yerel D1 kurulumunu tamamlayın. Yerel deneme için npm run build:pages ardından npm run dev:pages çalıştırın. Yayın komutları aşağıda.
+
+```sh
+npm test && npm run build && npm run build:pages
+npx wrangler login --device --scopes account:read user:read pages:write workers_scripts:write
+npm run publish:pages
+```
+
+Pages için ayrı sır gerekmez. PILOT bağlantısı mevcut ikiva-pilot Worker'ına gider. Sunucu değişiklikleri ayrıca yayımlanır. D1 yazma yetkisi Pages oturumuna dahil değildir. Eski adresi misafir yanıtları için koruyun. Tarayıcı deposu ve oturum çerezi iki adres arasında taşınmaz. Yeni adreste aynı hesapla tekrar giriş yapılır. Pilot kodunu paylaşmayın.

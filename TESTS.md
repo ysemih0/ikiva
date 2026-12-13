@@ -20,3 +20,5 @@ npm test 12/12. npm run build Vite ve Worker dry-run başarılı. Yerel D1 + ger
 
 ## Pages
 npm run build:pages ardından npm run dev:pages çalıştırın. Boş yerel D1 ve .dev.vars ile başka terminalde node scripts/check-local.mjs çalıştırın. Üretimde test hesabı açmayın. 13. test yanlış Origin, eksik bağ ve Pages önizleme adreslerinin kapalı olduğunu doğrular. Yerel entegrasyon iki Worker ve bağımsız geçici D1 üzerinde geçti.
+
+13 Aralık 2026 · Pages üretiminde Chrome ana sayfa ve cihazda test seçeneğini gösterdi. Oturumsuz POST /api me isteği beklenen 401 yanıtını verdi. Canlı hesap oluşturulmadı. Üyelik ve sohbet akışları yalnızca yerelde sınandı.
