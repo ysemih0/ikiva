@@ -1,4 +1,5 @@
 "use client";
+import { KeyCard, Setup, Reset } from "./access";
 import { derive } from "../core/password.mjs";
 import { Quiz, Dashboard, Select } from "./assessment";
 import { useEffect, useState, useRef } from "react";
@@ -17,6 +18,9 @@ async function api(op, data = {}) {
   return v;
 }
 export default function Site() {
+  const [policy, setPolicy] = useState(null),
+    [setup, enable] = useState(""),
+    [key, setKey] = useState("");
   const [loginMode, loginSet] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [ready, readySet] = useState(false);
@@ -47,6 +51,10 @@ export default function Site() {
   }
   const theme = { dark, toggle: () => mode(!dark) };
   useEffect(() => {
+    if (location.pathname === "/yonetim") go("Setup");
+    api("policy")
+      .then(setPolicy)
+      .catch(() => setPolicy({ open: false }));
     mode(localStorage.theme === "dark");
     token.current = location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1] || "";
     const enter = location.search.includes("panel=1") || !!token.current;
@@ -184,13 +192,19 @@ export default function Site() {
         : await api("signup", {
             username,
             proof,
-            code: f.get("code").trim(),
+            notice: policy?.notice,
+            setup: setup || undefined,
+            adult: f.has("adult"),
+            informed: f.has("informed"),
+            importConsent: f.has("transfer"),
+            website: f.get("website"),
+            challenge: policy?.challenge,
             name: f.get("name"),
             birth: f.get("birth"),
             transfer: f.has("transfer")
               ? JSON.parse(localStorage.ikiva)
               : undefined,
-            consent: true,
+            consent: f.has("account"),
           });
       if (f.has("transfer")) localStorage.removeItem("ikiva");
       local.current = false;
@@ -198,11 +212,23 @@ export default function Site() {
       P(r.p);
       setHidden(!!r.hidden);
       A(r.admin);
-      go(token.current ? "Davet" : "Profil");
+      if (r.recovery) {
+        setKey(r.recovery);
+        sessionStorage.removeItem("ikivaSetup");
+        enable("");
+      }
+      go(r.admin ? "Yönetim" : token.current ? "Davet" : "Profil");
     });
   }
   useEffect(() => {
-    if (!p?.notify || offline || screen === "home" || screen === "Test") return;
+    if (
+      admin ||
+      !p?.notify ||
+      offline ||
+      screen === "home" ||
+      screen === "Test"
+    )
+      return;
     let live = true;
     const load = () => {
       if (!document.hidden)
@@ -280,9 +306,11 @@ export default function Site() {
     busy: pending,
     index,
   };
-  let tabs = offline
-    ? ["Profil", "Ayarlar"]
-    : ["Profil", "Keşfet", "Mesajlar", "Davet", "Ayarlar"];
+  let tabs = admin
+    ? ["Yönetim", "Ayarlar"]
+    : offline
+      ? ["Profil", "Ayarlar"]
+      : ["Profil", "Keşfet", "Mesajlar", "Davet", "Ayarlar"];
   return (
     <>
       <header className="wrap">
@@ -326,18 +354,36 @@ export default function Site() {
             {toast}
           </div>
         )}
-        {screen === "register" ? (
+        {key ? (
+          <KeyCard value={key} done={() => setKey("")} />
+        ) : screen === "Setup" ? (
+          <Setup
+            enable={(s) => {
+              enable(s);
+              go("register");
+            }}
+          />
+        ) : screen === "Reset" ? (
+          <Reset
+            api={api}
+            act={act}
+            busy={pending}
+            cancel={() => go("register")}
+          />
+        ) : screen === "register" ? (
           <div className="sheet stack">
-            <div className="eyebrow">Özel sürüm · 18+</div>
+            <div className="eyebrow">İkiva · 18+</div>
             <h2>
               {loginMode ? "Tekrar hoş geldin." : "Nasıl başlamak istersin?"}
             </h2>
             <p>
-              Keşif başlangıçta kapalı. Testi sadece bu cihazda çözebilir veya
-              ilerlemeni hesabına kaydedebilirsin. Deneme için kurgusal bilgiler
-              kullan.
+              {setup
+                ? "Yönetici hesabı keşifte görünmez."
+                : policy?.open
+                  ? "Keşif isteğe bağlı. Testi hesabın olmadan da çözebilirsin."
+                  : "Ücretsiz testi bu tarayıcıda çözebilirsin. Yeni üye kaydı ve yeni üyeler için eşleşme henüz açılmadı."}
             </p>
-            {!token.current && !loginMode && (
+            {!setup && !token.current && !loginMode && (
               <form onSubmit={register} className="stack">
                 <input type="hidden" name="mode" value="local" />
                 <label className="check">
@@ -360,93 +406,121 @@ export default function Site() {
                 className={!loginMode ? "on" : ""}
                 onClick={() => loginSet(false)}
               >
-                Pilot hesabı aç
+                {setup
+                  ? "Yönetici kaydı"
+                  : policy?.open
+                    ? "Hesap aç"
+                    : "Cihazda test"}
               </button>
             </div>
-            {!ready ? (
+            {!ready || !policy ? (
               <p>Oturum kontrol ediliyor…</p>
             ) : (
-              <form
-                key={String(loginMode)}
-                className="stack"
-                onSubmit={register}
-              >
-                <label>
-                  Kullanıcı adı
-                  <input
-                    name="username"
-                    autoComplete="username"
-                    required
-                    minLength={4}
-                    maxLength={26}
-                    pattern="[A-Za-z0-9_]{4,26}"
-                    placeholder="İngilizce harf, rakam ve alt çizgi"
-                  />
-                </label>
-                <label>
-                  Şifre
-                  <input
-                    type="password"
-                    name="password"
-                    required
-                    autoComplete={
-                      loginMode ? "current-password" : "new-password"
-                    }
-                    minLength={12}
-                    maxLength={128}
-                    placeholder="En az 12 karakter"
-                  />
-                </label>
-                {!loginMode && (
-                  <>
-                    <small>
-                      Gerçek bilgilerini kullanma. Pilot sürümde şifre kurtarma
-                      yok. Benzersiz bir şifre seçip güvenle sakla.
-                    </small>
-                    <label>
-                      Pilot erişim kodu
+              (loginMode || setup || policy.open) && (
+                <form
+                  key={String(loginMode)}
+                  className="stack"
+                  onSubmit={register}
+                >
+                  <label>
+                    Kullanıcı adı
+                    <input
+                      name="username"
+                      autoComplete="username"
+                      required
+                      minLength={4}
+                      maxLength={26}
+                      pattern="[A-Za-z0-9_]{4,26}"
+                      placeholder="İngilizce harf, rakam ve alt çizgi"
+                    />
+                  </label>
+                  <label>
+                    Şifre
+                    <input
+                      type="password"
+                      name="password"
+                      required
+                      autoComplete={
+                        loginMode ? "current-password" : "new-password"
+                      }
+                      minLength={12}
+                      maxLength={128}
+                      placeholder="En az 12 karakter"
+                    />
+                  </label>
+                  {!loginMode && (
+                    <>
+                      <small>
+                        {policy.test
+                          ? "Yalnızca kurgusal bilgilerle dene. "
+                          : ""}
+                        Benzersiz bir şifre seç. E-posta istemiyoruz. Hesap
+                        açınca kurtarma anahtarını sakla.
+                      </small>
                       <input
-                        type="password"
-                        name="code"
-                        required
+                        name="website"
+                        hidden
+                        tabIndex={-1}
                         autoComplete="off"
                       />
-                    </label>
-                    <label>
-                      Takma ad
-                      <input
-                        name="name"
-                        required
-                        minLength={2}
-                        maxLength={32}
-                      />
-                    </label>
-                    <label>
-                      Doğum tarihi
-                      <input required type="date" name="birth" />
-                    </label>
-                    <label className="check">
-                      <input required type="checkbox" />
-                      18 yaşımı doldurdum. Profilimin ve yanıtlarımın hesabıma
-                      kaydedilmesini kabul ediyorum.
-                    </label>
-                    {typeof window !== "undefined" && localStorage.ikiva && (
-                      <label className="check">
-                        <input name="transfer" type="checkbox" />
-                        Bu cihazdaki misafir yanıtlarımı hesabıma taşı ve yerel
-                        kopyayı kaldır.
+                      <label>
+                        Takma ad
+                        <input
+                          name="name"
+                          required
+                          minLength={2}
+                          maxLength={32}
+                        />
                       </label>
-                    )}
-                  </>
-                )}
-                <button className="primary" disabled={pending}>
-                  {pending
-                    ? "İşleniyor…"
-                    : loginMode
-                      ? "Giriş yap"
-                      : "Hesabımı oluştur"}
-                </button>
-              </form>
+                      <label>
+                        Doğum tarihi
+                        <input required type="date" name="birth" />
+                      </label>
+                      <label className="check">
+                        <input name="adult" required type="checkbox" />
+                        18 yaşımı doldurdum.
+                      </label>
+                      <label className="check">
+                        <input name="informed" required type="checkbox" />
+                        <span>
+                          <a className="link" target="_blank" href="/gizlilik">
+                            Aydınlatma metnini
+                          </a>{" "}
+                          okudum.
+                        </span>
+                      </label>
+                      <label className="check">
+                        <input name="account" required type="checkbox" />
+                        Hesap bilgilerimin, profilimin ve seçerek girdiğim
+                        yanıtların hesap hizmeti ve uyum analizi için kaydedilip
+                        işlenmesine izin veriyorum. Üyeliksiz test için bu izni
+                        vermem gerekmiyor.
+                      </label>
+                      {!setup &&
+                        typeof window !== "undefined" &&
+                        localStorage.ikiva && (
+                          <label className="check">
+                            <input name="transfer" type="checkbox" />
+                            Bu cihazdaki misafir yanıtlarımı hesabıma taşı ve
+                            yerel kopyayı kaldır.
+                          </label>
+                        )}
+                    </>
+                  )}
+                  <button className="primary" disabled={pending}>
+                    {pending
+                      ? "İşleniyor…"
+                      : loginMode
+                        ? "Giriş yap"
+                        : "Hesabımı oluştur"}
+                  </button>
+                </form>
+              )
+            )}
+            {loginMode && (
+              <button className="link" onClick={() => go("Reset")}>
+                Şifremi unuttum
+              </button>
             )}
             <a className="link" href="/gizlilik" target="_blank">
               Gizlilik ve veri kullanımı
@@ -472,7 +546,7 @@ export default function Site() {
                   ))}
                 </div>
               )}
-              {offline && screen !== "Test" && (
+              {offline && policy?.open && screen !== "Test" && (
                 <p>
                   Yalnızca bu tarayıcıda ·{" "}
                   <button
@@ -488,7 +562,13 @@ export default function Site() {
                   </button>
                 </p>
               )}
-              {screen === "Test" ? (
+              {admin ? (
+                screen === "Ayarlar" ? (
+                  <Reset {...ctx} rotate />
+                ) : (
+                  <Social {...ctx} screen="Yönetim" />
+                )
+              ) : screen === "Test" ? (
                 <Quiz {...ctx} />
               ) : screen === "Profil" ? (
                 <Dashboard {...ctx} />
@@ -653,6 +733,12 @@ function Settings({
         </div>
       )}
       <div className="sheet stack">
+        {!offline && (
+          <details>
+            <summary>Kurtarma anahtarını yenile</summary>
+            <Reset {...{ api, act, busy }} rotate />
+          </details>
+        )}
         <h3>Verilerim</h3>
         <a href="/gizlilik" className="link">
           Gizlilik koşulları

@@ -207,7 +207,7 @@ export function Home({ start, login, theme, has }) {
               ],
               [
                 "İkiva ücretsiz mi?",
-                "Evet. Testler, keşif ve mesajlaşma ücretsiz. Özel sürümde sadece erişim izni olan hesaplar katılabilir.",
+                "Evet. Testler, keşif ve mesajlaşma ücretsiz. Test için kayıt gerekmez. Keşif ve mesajlaşma yalnızca hesapla kullanılabilir.",
               ],
             ].map(([q, a]) => (
               <details key={q}>

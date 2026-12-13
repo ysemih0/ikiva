@@ -32,6 +32,8 @@ const a = client(),
 let ws;
 try {
   await a.api("me", {}, 401);
+  const { challenge } = await a.api("policy");
+  await new Promise((resolve) => setTimeout(resolve, 1650));
   for (const c of [a, b]) {
     const username = "test" + randomUUID().slice(0, 8);
     const { salt } = await c.api("salt", { username });
@@ -39,6 +41,7 @@ try {
     const form = {
       username,
       proof,
+      challenge,
       adult: true,
       informed: true,
       notice,
@@ -46,14 +49,16 @@ try {
       birth: "1997-01-01",
       consent: true,
     };
-    await c.api("signup", { ...form, informed: false }, 400);
+    if (c === a) await c.api("signup", { ...form, informed: false }, 400);
+    if (c === a)
+      await c.api("signup", { ...form, challenge: [1, "0".repeat(64)] }, 400);
     const registered = await c.api("signup", form);
     Object.assign(c, { username, proof, recovery: registered.recovery });
     assert.match(c.recovery, /^[0-9a-f]{64}$/);
     c.created = true;
     await c.api("logout");
     await c.api("me", {}, 401);
-    await c.api("login", { username, proof: "0".repeat(64) }, 401);
+    if (c === a) await c.api("login", { username, proof: "0".repeat(64) }, 401);
     const { p } = await c.api("login", { username, proof });
     assert.equal(p.visible, false);
     p.visible = true;

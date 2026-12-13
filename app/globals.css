@@ -853,3 +853,4 @@ body {
 .art {
   clip-path: inset(-10% -3%);
 }
+.secretKey{overflow-wrap:anywhere;padding:1rem;background:#8767ac19;border-radius:12px;user-select:all;font-size:1rem} input[hidden]{display:none}

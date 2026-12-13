@@ -110,7 +110,19 @@ async function handle(req, env, ctx) {
     !!owner &&
     (owner === env.MODERATOR_ID ||
       (hex64(env.MODERATOR_HASH) && owner === "mod:" + env.MODERATOR_HASH));
-  if (b.op === "policy") return respond(settings);
+  const stamp = (at) =>
+    sign(env.AUTH_PEPPER, "form:" + ip + ":" + url.origin + ":" + at);
+  if (b.op === "policy") {
+    if (settings.open && !settings.test)
+      settings.open = !!(await sql(
+        "SELECT 1 FROM people WHERE owner=? AND hidden=0",
+        "mod:" + env.MODERATOR_HASH,
+      ).first());
+    return respond({
+      ...settings,
+      challenge: env.AUTH_PEPPER ? [now, await stamp(now)] : null,
+    });
+  }
   if (["salt", "signup", "login", "recover", "rotate"].includes(b.op)) {
     check(
       env.AUTH_PEPPER?.length >= 32,
@@ -199,6 +211,18 @@ async function handle(req, env, ctx) {
       check(
         accepts(b),
         "Güncel bilgilendirmeyi ve seçimlerini kontrol et.",
+        400,
+      );
+      check(!b.setup || setup, "Yönetici parmak izi onaylanmadı.");
+      const [at, mac] = Array.isArray(b.challenge) ? b.challenge : [];
+      check(
+        !b.website &&
+          Number.isSafeInteger(at) &&
+          hex64(mac) &&
+          same(mac, await stamp(at)) &&
+          now - at >= 1500 &&
+          now - at < 3600000,
+        "Kayıt formunu yenileyip tekrar dene.",
         400,
       );
       if (setup) owner = "mod:" + env.MODERATOR_HASH;

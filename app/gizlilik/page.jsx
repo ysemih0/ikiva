@@ -1,14 +1,51 @@
+import { useEffect, useState } from "react";
 import { Brand } from "../home";
 export const metadata = { title: "Gizlilik | İkiva" };
 export default function Privacy() {
+  const [info, set] = useState(null);
+  useEffect(() => {
+    fetch("/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-ikiva": "1" },
+      body: JSON.stringify({ op: "policy" }),
+    })
+      .then((r) => r.json())
+      .then(set)
+      .catch(() => set({}));
+  }, []);
   return (
     <article className="desk stack">
       <Brand />
-      <h2>Gizlilik ve kontrol</h2>
+      <h2>Kişisel verilerin işlenmesi</h2>
+      <p>İkiva · 18+ · {info?.notice || "13 Aralık 2026"}</p>
+      {info?.controller && info?.contact ? (
+        <p>
+          Veri sorumlusu {info.controller}. Başvuru ve itiraz için{" "}
+          {info.contact}
+        </p>
+      ) : (
+        <p>
+          Veri sorumlusu ve başvuru kanalı henüz ilan edilmedi. Genel üyelik
+          kapalı. Bu metin mevcut işleyişi açıklar. Deneme için kurgusal
+          bilgiler kullan.
+        </p>
+      )}
       <p>
-        Bu sürüm yalnızca proje sahibinin denemesi içindir. Kurgusal bilgiler
-        kullan. Gerçek kişisel, mahrem veya sağlık bilgisi girme. Yaş beyanı
-        kimlik doğrulaması sağlamaz.
+        Formlardan elektronik olarak verdiğin bilgiler ve bağlantı sırasında
+        oluşan teknik kayıtlar işlenir. Sayfa istekleri IP adresi ve tarayıcı
+        bilgisiyle Cloudflare altyapısından geçer. Kullanıcı adı ve şifreyle
+        giriş bu işlemi ortadan kaldırmaz. Yaş beyanı kimlik doğrulaması
+        sağlamaz.
+      </p>
+      <h3>Amaç ve hukuki dayanak</h3>
+      <p>
+        Üyelik açıldığında hesap ve mesaj hizmeti için gerekli veriler
+        sözleşmenin kurulması ve ifası, kötüye kullanımı önlemek için sınırlı
+        güvenlik kayıtları hak ve özgürlüklerin gözetilmesi koşuluyla meşru
+        menfaat, zorunlu resmi talepler hukuki yükümlülük kapsamında
+        değerlendirilir. İsteğe bağlı profil analizi, görünürlük ve araştırma
+        için seçimlerin ayrı alınır. Hassas bilgileri ve başka kişilerin
+        verilerini serbest metne yazma.
       </p>
       <h3>Bu cihazda</h3>
       <p>
@@ -17,10 +54,14 @@ export default function Privacy() {
       </p>
       <h3>Hesap açtığında</h3>
       <p>
-        Kullanıcı adını, şifre doğrulama kaydını, yaş hesabı için doğum tarihini,
-        takma adını, ayarlarını ve yanıtlarını sunucuda tutarız. Barındırma ve
-        oturum için Cloudflare Workers, veri saklamak için D1 kullanılır. Yurt dışında
-        işleme söz konusu olabilir. Profilin başlangıçta gizli.
+        Kullanıcı adını, şifre doğrulama kaydını, yaş hesabı için doğum
+        tarihini, takma adını, ayarlarını ve yanıtlarını sunucuda tutarız.
+        Barındırma ve oturum için Cloudflare Workers, veri saklamak için D1
+        kullanılır. Yurt dışında işleme söz konusu olabilir. Yurt dışı aktarım
+        koşulları netleşmeden genel kayıt açılmaz. Hizmet sağlayıcısı ve yasal
+        olarak yetkili makamlar dışında, diğer üyeler yalnızca paylaşmayı
+        seçtiğin bilgileri ve onlara gönderdiğin mesajları görür. Oturum çerezi
+        en çok yedi gün geçerlidir. Profilin başlangıçta gizli.
       </p>
       <p>
         Keşfi açarsan takma ad, yaş, şehir, tanıtım, ilgi alanları ve karşılıklı
@@ -41,6 +82,21 @@ export default function Privacy() {
         Hesap açık kaldıkça profil ve konuşmalar saklanır. Kendi verilerini
         indirip hesabı sildiğinde aktif veritabanındaki bağlantılı kayıtlar da
         kaldırılır. Sağlayıcının yedekleri ayrı sürelere tabi olabilir.
+      </p>
+      <p>
+        Keşif ve araştırma izinlerini Ayarlar’dan kapatabilirsin. Hesap
+        kapsamındaki iznini geri almak için verilerini indirebilir ve hesabını
+        silebilirsin. Cihaz verileri tarayıcıyı temizleyene veya yerel profili
+        kaldırana kadar kalır.
+      </p>
+      <h3>Başvuru ve itiraz</h3>
+      <p>
+        KVKK madde 11 kapsamında işleme durumunu, amacını ve alıcıları öğrenme,
+        bilgi isteme, düzeltme, şartları oluştuğunda silme veya yok etme, ilgili
+        işlemlerin alıcılara bildirilmesini isteme, yalnız otomatik analizle
+        aleyhine çıkan sonuca itiraz ve kanuna aykırı işlem nedeniyle zararının
+        giderilmesini isteme hakkın var. Başvuruda şifre veya kurtarma anahtarı
+        paylaşma.
       </p>
       <a className="link" href="/">
         Ana sayfa
