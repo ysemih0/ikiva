@@ -23,6 +23,13 @@ npm run build:pages ardından npm run dev:pages çalıştırın. Boş yerel D1 v
 
 13 Aralık 2026 · Pages üretiminde Chrome ana sayfa ve cihazda test seçeneğini gösterdi. Oturumsuz POST /api me isteği beklenen 401 yanıtını verdi. Canlı hesap oluşturulmadı. Üyelik ve sohbet akışları yalnızca yerelde sınandı.
 
+1.3 yerel Pages → Worker → geçici D1 testinde eski sürüm doğrulayıcı biçimi birim test edildi. Kayıt izni eksik ve imza geçersiz istekler reddedildi. İki hesapta kayıt, oturum, moderasyon yetki reddi, karşılıklı beğeni, WebSocket, sohbet, rapor, engel, kurtarma anahtarının ikinci kez reddi, önceki oturum ve parola iptali, rotasyon ve silme geçti. Hız sınırını değiştirmeden mükerrer olumsuz istekler çıkarıldı.
+
+Cloudflare izole testinde ilk sentetik kullanıcı adındaki tire reddedildi, sonraki koşuda SQLite satır sayacı indeksleri de saydı. Test adaptörü SELECT changes() ile düzeltildi. Sonuç iki başarılı kayıt ve giriş, keşif, karşılıksız ileti gönderme reddi, karşılıklı beğeni, mesaj gönderme ve okuma, engel ve silme. Bu kontrol iki gerçek tarayıcı veya üretim D1 kontrolü değildir. scripts/qa-worker.mjs yalnız geçici ve üretimden bağımsız deneme içindir. Şema ve zaman sınırı test ortamından verilir.
+
+Yerelde yalnız geçici D1 ile scripts/check-admin.mjs çalıştırmak için QA_NONCE değişkenine rastgele 32 bayt hex değer, yerel Worker MODERATOR_HASH değerine bu metnin SHA-256 hex özetini verin. API Worker tek başına 127.0.0.1:8791 üzerinde olmalı. Yetkisiz kayıt, onaylı kurulum, ikinci kayıt reddi, oturum ve rol ayrımı doğrulandı.
+1.3.1 · 18 test, npm run build ve npm run build:pages, yerel iki hesap ve check-admin geçti. Kayıt daveti için izinsiz üretim, çakışan ad, tekrar kullanım ve silme sonrası tekrar deneme test edildi.
+1.3.2 · npm run build ardından node scripts/check-registration.mjs ile gerçek kökeni taklit eden izole Worker ve boş D1 üzerinde bildirimsiz kayıt ve küçük yaş reddedildi. Davetsiz kullanıcı gizli, yetkisiz üye olarak kaydoldu. Test sistemi Wrangler içindeki Miniflare v5 seçenek dönüştürücüsünü kullanır.
 ## Mobil arayüz · mobil-arayuz dalı
 
 npm test 14/14 (yaşla kayıt, reşit olmayan ret, profil silinince oturumun kalkması eklendi). npm run build geçti. Yerel D1 + wrangler dev üzerinde check-local.mjs PILOT_CODE dolu ve boş iki modda geçti: yaşla kayıt, 17 yaş reddi, misafir profili, misafirin keşfi, claim, ikinci claim reddi, hesapla tekrar giriş. 0003 migration dolu yerel D1'de denendi. 390×844 headless Chrome ile sentetik profillerle tam akış ve ekran görüntüleri kontrol edildi. Gerçek telefon, Safari ve uzak D1 denenmedi.

@@ -3,6 +3,7 @@ import { ArrowLeft, MoreHorizontal, Send, Copy, Camera } from "lucide-react";
 import { api, Avatar } from "./api";
 import { Result } from "./swipe";
 import { PhotoPicker, PhotoSheet } from "./photo";
+import { IssueMember } from "./access";
 
 const delay = 10 * 60000;
 const clock = (ms) => {
@@ -601,7 +602,18 @@ function ModPhoto({ id, tell }) {
   );
 }
 
-export function Moderation({ tell, back }) {
+export function Moderation({ tell, back, staff }) {
+  const [busy, setBusy] = useState(false);
+  const act = async (fn) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      tell(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const [data, setData] = useState(null);
   async function run(args) {
     try {
@@ -621,6 +633,14 @@ export function Moderation({ tell, back }) {
         </button>
         <h2>Moderasyon</h2>
       </div>
+      {staff && (
+        <>
+          <button className="outline" onClick={back}>
+            Çıkış yap
+          </button>
+          <IssueMember {...{ act, api, busy, tell }} />
+        </>
+      )}
       {data && (
         <p className="muted">
           {data.usage.accounts} profil · {data.usage.visible || 0} keşifte

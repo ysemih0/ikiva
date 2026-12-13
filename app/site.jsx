@@ -8,6 +8,8 @@ import { Deck } from "./swipe";
 import { Chats, Invites, Moderation } from "./chat";
 import { api, Avatar } from "./api";
 import { PhotoPicker } from "./photo";
+import { route, trialLink } from "../core/routes.mjs";
+import { KeyCard, Setup, Reset } from "./access";
 
 const cities = [
   "İstanbul",
@@ -37,10 +39,15 @@ const social = ["swipe", "chats", "me"];
 
 export default function Site() {
   const [ready, setReady] = useState(false);
-  const [config, setConfig] = useState({ code: false });
+  const [entry] = useState(() => route(location));
+  const [policy, setPolicy] = useState(null);
+  const [setup, setSetup] = useState("");
+  const [key, setKey] = useState("");
   const [user, setUser] = useState(null);
-  const [screen, setScreen] = useState("landing");
-  const [mode, setMode] = useState("guest");
+  const [screen, setScreen] = useState(
+    entry.admin ? "admin" : entry.register ? "join" : "landing",
+  );
+  const [mode, setMode] = useState(entry.register ? "signup" : "guest");
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -56,7 +63,7 @@ export default function Site() {
   const p = user?.p;
   const signedIn = !!p;
   useEffect(() => {
-    if (signedIn)
+    if (signedIn && !user.staff)
       api("myphoto")
         .then((r) => setPhoto(r.photo))
         .catch(() => {});
@@ -79,21 +86,29 @@ export default function Site() {
     if (!q.answers["2-0"]?.x) return "test";
     return "golive";
   }
+  function loadPolicy() {
+    return api("policy", { invitation: entry.invitation || undefined })
+      .then(setPolicy)
+      .catch(() => setPolicy({ open: false, unavailable: true }));
+  }
   function enter(r) {
     rev.current = r.rev;
+    // The moderator account has no profile; it only moderates.
+    const staff = !!r.admin && !r.p.birth;
     setUser({
       p: r.p,
       username: r.username ?? null,
       admin: !!r.admin,
+      staff,
       hidden: !!r.hidden,
     });
-    setScreen(next(r.p));
+    if (r.recovery) setKey(r.recovery);
+    if (entry.register || entry.admin) history.replaceState(null, "", "/");
+    setScreen(staff ? "moderation" : next(r.p));
   }
   useEffect(() => {
     document.documentElement.dataset.theme = "dark";
-    api("config")
-      .then(setConfig)
-      .catch(() => {});
+    loadPolicy();
     api("me")
       .then((r) => r.p && enter(r))
       .catch(() => {})
@@ -156,7 +171,7 @@ export default function Site() {
   }, []);
 
   // The socket only says "something changed". Every read is checked again by the server.
-  const online = !!p && !user.hidden;
+  const online = !!p && !user.hidden && !user.staff;
   useEffect(() => {
     if (!online) return;
     let closed = false,
@@ -220,9 +235,17 @@ export default function Site() {
     setBusy(true);
     try {
       const base = {
-        consent: true,
-        age: +f.get("age"),
-        code: f.get("code") || undefined,
+        notice: policy?.notice,
+        challenge: policy?.challenge,
+        website: f.get("website"),
+        adult: f.has("adult"),
+        informed: f.has("informed"),
+        consent: f.has("account"),
+        hosting: f.has("hosting"),
+        trial: f.has("trial"),
+        invitation: policy?.invited ? entry.invitation : undefined,
+        setup: setup || undefined,
+        age: setup ? undefined : +f.get("age"),
       };
       if (mode === "guest")
         return enter(
@@ -234,10 +257,18 @@ export default function Site() {
       enter(
         mode === "login"
           ? await api("login", { username, proof })
-          : await api("signup", { ...base, username, proof, name: username }),
+          : await api("signup", {
+              ...base,
+              username,
+              proof,
+              name: setup ? "Yönetici" : username,
+            }),
       );
+      setSetup("");
+      sessionStorage.removeItem("ikivaSetup");
     } catch (x) {
       tell(x.message);
+      if (/yenileyip/.test(x.message)) loadPolicy();
     } finally {
       setBusy(false);
     }
@@ -249,13 +280,43 @@ export default function Site() {
       {toast}
     </div>
   );
+  if (key)
+    return (
+      <div className="app">
+        <div className="page stack">
+          <KeyCard value={key} done={() => setKey("")} />
+        </div>
+        {Toast}
+      </div>
+    );
   if (!p)
     return (
       <>
-        {screen === "join" ? (
+        {screen === "admin" ? (
+          <div className="app">
+            <div className="page stack">
+              <Brand />
+              <Setup
+                api={api}
+                enable={(secret) => {
+                  setSetup(secret);
+                  setMode("signup");
+                  setScreen("join");
+                }}
+                login={() => {
+                  setMode("login");
+                  setScreen("join");
+                }}
+              />
+            </div>
+          </div>
+        ) : screen === "join" ? (
           <Join
-            {...{ mode, setMode, join, busy, config }}
-            back={() => setScreen("landing")}
+            {...{ mode, setMode, join, busy, policy, setup, loadPolicy, tell }}
+            back={() => {
+              setSetup("");
+              setScreen(entry.admin ? "admin" : "landing");
+            }}
           />
         ) : (
           <Landing
@@ -269,6 +330,22 @@ export default function Site() {
       </>
     );
 
+  if (user.staff)
+    return (
+      <div className="app">
+        <main>
+          <Moderation
+            tell={tell}
+            staff
+            back={async () => {
+              await api("logout").catch(() => {});
+              location.replace("/");
+            }}
+          />
+        </main>
+        {Toast}
+      </div>
+    );
   const exitTest = () =>
     go(p.visible ? "me" : next(p) === "test" ? "me" : next(p));
   let view;
@@ -360,11 +437,11 @@ export default function Site() {
   else if (screen === "invite")
     view = <Invites tell={tell} token={invite} back={() => go("me")} />;
   else if (screen === "moderation")
-    view = <Moderation tell={tell} back={() => go("me")} />;
+    view = <Moderation tell={tell} staff={false} back={() => go("me")} />;
   else
     view = (
       <Me
-        {...{ user, setUser, save, busy, tell, flush, photo, setPhoto }}
+        {...{ user, setUser, save, busy, tell, flush, photo, setPhoto, setKey }}
         go={(s, i = 0) => {
           setAt(i);
           go(s);
@@ -417,9 +494,26 @@ export default function Site() {
   );
 }
 
-function Join({ mode, setMode, join, busy, config, back }) {
+function Join({
+  mode,
+  setMode,
+  join,
+  busy,
+  policy,
+  setup,
+  loadPolicy,
+  tell,
+  back,
+}) {
+  const [reset, setReset] = useState(false);
+  const [paste, setPaste] = useState("");
   const guest = mode === "guest",
     login = mode === "login";
+  useEffect(() => {
+    loadPolicy();
+  }, [mode]);
+  const allowed =
+    login || setup || policy?.open || (mode === "signup" && policy?.invited);
   return (
     <div className="app">
       <div className="page join stack">
@@ -429,119 +523,207 @@ function Join({ mode, setMode, join, busy, config, back }) {
           </button>
           <Brand />
         </div>
-        <h1 className="title">
-          {guest ? "Hemen başla." : login ? "Tekrar hoş geldin." : "Hesap aç."}
-        </h1>
-        <p className="muted">
-          {guest
-            ? "Kayıt yok. Profilin bu tarayıcının çerezinde durur. Çerezleri silersen profilin ve sohbetlerin de silinir."
-            : login
-              ? "Kullanıcı adın ve şifrenle gir."
-              : "Kullanıcı adı, şifre, yaş. Hepsi bu."}
-        </p>
-        <form key={mode} className="stack" onSubmit={join}>
-          {guest ? (
-            <label>
-              Takma ad
-              <input
-                name="name"
-                required
-                minLength={2}
-                maxLength={32}
-                autoComplete="nickname"
-              />
-            </label>
-          ) : (
-            <>
-              <label>
-                Kullanıcı adı
-                <input
-                  name="username"
-                  required
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  minLength={4}
-                  maxLength={26}
-                  pattern="[A-Za-z0-9_]{4,26}"
-                  title="4–26 karakter: harf, rakam, alt çizgi"
-                />
-              </label>
-              <label>
-                Şifre
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete={login ? "current-password" : "new-password"}
-                />
-              </label>
-            </>
-          )}
-          {!login && (
-            <>
-              <label>
-                Yaş
-                <input
-                  name="age"
-                  type="number"
-                  inputMode="numeric"
-                  required
-                  min={18}
-                  max={99}
-                />
-              </label>
-              {config.code && (
-                <label>
-                  Davet kodu
-                  <input name="code" required autoComplete="off" />
-                </label>
-              )}
-              <label className="check">
-                <input type="checkbox" required />
-                <span>
-                  18 yaşından büyüğüm,{" "}
-                  <a href="/gizlilik" target="_blank" className="link">
-                    gizlilik metnini
-                  </a>{" "}
-                  okudum.
-                </span>
-              </label>
-            </>
-          )}
-          {!login && !guest && (
-            <small className="muted">
-              Şifreni unutursan geri alma yolu yok. Sakla.
-            </small>
-          )}
-          <button className="primary wide" disabled={busy}>
-            {busy
-              ? "Bekle…"
-              : guest
-                ? "Başla"
-                : login
-                  ? "Giriş yap"
-                  : "Hesabı aç"}
-          </button>
-        </form>
-        <div className="switch">
-          {!guest && (
-            <button className="link" onClick={() => setMode("guest")}>
-              Kayıtsız devam et
-            </button>
-          )}
-          {mode !== "signup" && (
-            <button className="link" onClick={() => setMode("signup")}>
-              Hesap aç
-            </button>
-          )}
-          {!login && (
-            <button className="link" onClick={() => setMode("login")}>
-              Giriş yap
-            </button>
-          )}
-        </div>
+        {reset ? (
+          <Reset
+            api={api}
+            busy={busy}
+            act={(fn) => fn().catch((e) => tell(e.message))}
+            cancel={() => setReset(false)}
+          />
+        ) : (
+          <>
+            <h1 className="title">
+              {setup
+                ? "Yönetici hesabı."
+                : guest
+                  ? "Hemen başla."
+                  : login
+                    ? "Tekrar hoş geldin."
+                    : policy?.invited
+                      ? "Deneme üyeliği."
+                      : "Hesap aç."}
+            </h1>
+            {!policy ? (
+              <p className="muted">Bekle…</p>
+            ) : !allowed ? (
+              <div className="stack">
+                <p className="muted">
+                  {policy.unavailable
+                    ? "Sunucuya ulaşılamadı. Biraz sonra tekrar dene."
+                    : "Yeni kayıtlar şu an kapalı. Davet bağlantın varsa aşağıya yapıştır."}
+                </p>
+                {!policy.unavailable && (
+                  <form
+                    className="row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const path = trialLink(paste, location.origin);
+                      if (path) location.assign(path);
+                      else tell("Bu bağlantı geçerli bir davet değil.");
+                    }}
+                  >
+                    <input
+                      value={paste}
+                      onChange={(e) => setPaste(e.target.value)}
+                      placeholder="Davet bağlantısı"
+                      aria-label="Davet bağlantısı"
+                    />
+                    <button className="outline">Aç</button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              <>
+                <p className="muted">
+                  {setup
+                    ? "Bu hesap yalnız moderasyon ve üye daveti için."
+                    : guest
+                      ? "Kayıt yok. Profilin bu tarayıcının çerezinde durur. Çerezleri silersen profilin ve sohbetlerin de silinir."
+                      : login
+                        ? "Kullanıcı adın ve şifrenle gir."
+                        : "Kullanıcı adı, şifre, yaş. Hesap açınca bir kurtarma anahtarı alırsın."}
+                </p>
+                <form key={mode} className="stack" onSubmit={join}>
+                  <input
+                    name="website"
+                    hidden
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                  {guest ? (
+                    <label>
+                      Takma ad
+                      <input
+                        name="name"
+                        required
+                        minLength={2}
+                        maxLength={32}
+                        autoComplete="nickname"
+                      />
+                    </label>
+                  ) : (
+                    <>
+                      <label>
+                        Kullanıcı adı
+                        <input
+                          name="username"
+                          required
+                          autoComplete="username"
+                          autoCapitalize="none"
+                          minLength={4}
+                          maxLength={26}
+                          pattern="[A-Za-z0-9_]{4,26}"
+                          title="4–26 karakter: harf, rakam, alt çizgi"
+                        />
+                      </label>
+                      <label>
+                        Şifre
+                        <input
+                          name="password"
+                          type="password"
+                          required
+                          minLength={8}
+                          maxLength={128}
+                          autoComplete={
+                            login ? "current-password" : "new-password"
+                          }
+                        />
+                      </label>
+                    </>
+                  )}
+                  {!login && (
+                    <>
+                      {!setup && (
+                        <label>
+                          Yaş
+                          <input
+                            name="age"
+                            type="number"
+                            inputMode="numeric"
+                            required
+                            min={18}
+                            max={99}
+                          />
+                        </label>
+                      )}
+                      <label className="check">
+                        <input name="adult" type="checkbox" required />
+                        <span>18 yaşımı doldurdum.</span>
+                      </label>
+                      <label className="check">
+                        <input name="informed" type="checkbox" required />
+                        <span>
+                          <a href="/gizlilik" target="_blank" className="link">
+                            Aydınlatma metnini
+                          </a>{" "}
+                          okudum.
+                        </span>
+                      </label>
+                      <label className="check">
+                        <input name="account" type="checkbox" required />
+                        <span className="small">
+                          {guest
+                            ? "Profilimin, ayarlarımın ve cevaplarımın eşleşme ve mesaj hizmeti için sunucuda işlenmesine izin veriyorum."
+                            : "Hesap bilgilerimin, profilimin ve cevaplarımın hesap hizmeti ve uyum analizi için işlenmesine izin veriyorum."}
+                        </span>
+                      </label>
+                      {!setup && !policy.test && !policy.invited && (
+                        <label className="check">
+                          <input name="hosting" type="checkbox" required />
+                          <span className="small">
+                            Verilerimin Cloudflare altyapısında tutulacağını ve
+                            yurt dışında işlenebileceğini okudum.
+                          </span>
+                        </label>
+                      )}
+                      {policy.invited && !guest && (
+                        <label className="check">
+                          <input name="trial" type="checkbox" required />
+                          <span className="small">
+                            Kapalı teste kurgusal bilgilerle katılıyorum.
+                          </span>
+                        </label>
+                      )}
+                    </>
+                  )}
+                  <button className="primary wide" disabled={busy}>
+                    {busy
+                      ? "Bekle…"
+                      : guest
+                        ? "Başla"
+                        : login
+                          ? "Giriş yap"
+                          : "Hesabı aç"}
+                  </button>
+                </form>
+              </>
+            )}
+            {!setup && (
+              <div className="switch">
+                {!guest && policy?.open && (
+                  <button className="link" onClick={() => setMode("guest")}>
+                    Kayıtsız devam et
+                  </button>
+                )}
+                {mode !== "signup" && (
+                  <button className="link" onClick={() => setMode("signup")}>
+                    Hesap aç
+                  </button>
+                )}
+                {!login && (
+                  <button className="link" onClick={() => setMode("login")}>
+                    Giriş yap
+                  </button>
+                )}
+                {login && (
+                  <button className="link" onClick={() => setReset(true)}>
+                    Şifremi unuttum
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
@@ -715,7 +897,18 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
   );
 }
 
-function Me({ user, setUser, save, busy, tell, go, flush, photo, setPhoto }) {
+function Me({
+  user,
+  setUser,
+  save,
+  busy,
+  tell,
+  go,
+  flush,
+  photo,
+  setPhoto,
+  setKey,
+}) {
   const p = user.p;
   const [v, setV] = useState(p);
   const [claim, setClaim] = useState(false);
@@ -758,8 +951,13 @@ function Me({ user, setUser, save, busy, tell, go, flush, photo, setPhoto }) {
                   const username = f.get("username").trim().toLowerCase();
                   const { salt } = await api("salt", { username });
                   const proof = await derive(f.get("password"), salt);
-                  const r = await api("claim", { username, proof });
+                  const r = await api("claim", {
+                    username,
+                    proof,
+                    consent: f.has("account"),
+                  });
                   setUser((u) => ({ ...u, username: r.username }));
+                  setKey(r.recovery);
                   tell("Hesabın hazır. Artık her cihazdan girebilirsin.");
                 } catch (x) {
                   tell(x.message);
@@ -785,6 +983,13 @@ function Me({ user, setUser, save, busy, tell, go, flush, photo, setPhoto }) {
                 maxLength={128}
                 autoComplete="new-password"
               />
+              <label className="check">
+                <input name="account" type="checkbox" required />
+                <span className="small">
+                  Kullanıcı adımın ve şifre doğrulama kaydımın hesap hizmeti
+                  için saklanmasına izin veriyorum.
+                </span>
+              </label>
               <button className="primary">Kaydet</button>
             </form>
           )}
@@ -968,6 +1173,18 @@ function Me({ user, setUser, save, busy, tell, go, flush, photo, setPhoto }) {
           <span className="grow">Gizlilik</span>
         </a>
       </section>
+
+      {user.username && (
+        <details className="panel">
+          <summary>Kurtarma anahtarını yenile</summary>
+          <Reset
+            api={api}
+            busy={busy}
+            act={(fn) => fn().catch((e) => tell(e.message))}
+            rotate
+          />
+        </details>
+      )}
 
       <section className="stack">
         <button

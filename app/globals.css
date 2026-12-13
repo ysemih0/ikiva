@@ -1204,3 +1204,16 @@ img.revealed {
   margin-bottom: 8px;
   justify-content: center;
 }
+.secretKey {
+  overflow-wrap: anywhere;
+  padding: 14px;
+  background: var(--card2);
+  border: 1.5px dashed var(--hot);
+  border-radius: 12px;
+  user-select: all;
+  font-size: 0.95rem;
+  font-family: ui-monospace, monospace;
+}
+input[hidden] {
+  display: none;
+}

@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 import { derive } from "../core/password.mjs";
-import { readFileSync } from "node:fs";
+import { notice } from "../core/access.mjs";
 import { randomUUID } from "node:crypto";
 const origin = "http://127.0.0.1:8791";
-const code =
-  readFileSync(".dev.vars", "utf8")
-    .match(/^PILOT_CODE=(.*)$/m)?.[1]
-    ?.trim() || "";
 function client() {
   let cookie = "";
   async function api(op, data = {}, expected = 200) {
@@ -36,6 +32,8 @@ const a = client(),
 let ws, g;
 try {
   await a.api("me", {}, 401);
+  const { challenge } = await a.api("policy");
+  await new Promise((resolve) => setTimeout(resolve, 1650));
   for (const c of [a, b]) {
     const username = "test" + randomUUID().slice(0, 8);
     const { salt } = await c.api("salt", { username });
@@ -43,19 +41,25 @@ try {
     const form = {
       username,
       proof,
-      code,
+      challenge,
+      adult: true,
+      informed: true,
+      notice,
       name: "Deneme",
       age: 29,
       consent: true,
     };
-    assert.equal((await c.api("config")).code, !!code);
-    if (code) await c.api("signup", { ...form, code: "invalid" }, 403);
-    await c.api("signup", { ...form, age: 17 }, 400);
-    await c.api("signup", form);
+    if (c === a) await c.api("signup", { ...form, informed: false }, 400);
+    if (c === a)
+      await c.api("signup", { ...form, challenge: [1, "0".repeat(64)] }, 400);
+    if (c === a) await c.api("signup", { ...form, age: 17 }, 400);
+    const registered = await c.api("signup", form);
+    Object.assign(c, { username, proof, recovery: registered.recovery });
+    assert.match(c.recovery, /^[0-9a-f]{64}$/);
     c.created = true;
     await c.api("logout");
     await c.api("me", {}, 401);
-    await c.api("login", { username, proof: "0".repeat(64) }, 401);
+    if (c === a) await c.api("login", { username, proof: "0".repeat(64) }, 401);
     const { p } = await c.api("login", { username, proof });
     assert.equal(p.visible, false);
     p.visible = true;
@@ -64,7 +68,9 @@ try {
     await c.api("save", { p, rev: 1, share: true });
     assert.equal((await c.api("me")).p.answers["0-0"].x, 4);
   }
-  console.log("PASS signup with age, session, login, logout, profile save");
+  console.log(
+    "PASS consent and code-free signup, session, login, logout, profile save",
+  );
   const id = (await a.api("discover")).cards[0].id;
   const other = (await b.api("discover")).cards[0].id;
   await a.api("like", { id });
@@ -93,17 +99,53 @@ try {
     (await b.api("messages", { id: other, since: rows[0].id })).messages,
     [],
   );
+  await a.api("moderate", {}, 403);
+  await a.api("report", { id, reason: "Deneme raporu" });
   await a.api("block", { id });
   await b.api("messages", { id: other }, 403);
   console.log(
     "PASS mutual match, WebSocket notification, incremental chat, block",
   );
+  ws.close();
+  const reset = client(),
+    username = a.username,
+    proof = await derive(
+      randomUUID(),
+      (await reset.api("salt", { username })).salt,
+    );
+  const form = { username, proof, recovery: a.recovery };
+  await reset.api("recover", { ...form, recovery: "0".repeat(64) }, 401);
+  const next = await reset.api("recover", form);
+  assert.notEqual(next.recovery, a.recovery);
+  await reset.api("recover", form, 401);
+  await a.api("me", {}, 401);
+  await a.api("login", { username, proof: a.proof }, 401);
+  await a.api("login", { username, proof });
+  const rotated = await a.api("rotate", { username, proof });
+  assert.notEqual(rotated.recovery, next.recovery);
+  await a.api("me", {}, 401);
+  await a.api("login", { username, proof });
+  console.log("PASS recovery, replay denial, session revocation, key rotation");
   g = client();
+  const { challenge: gc } = await g.api("policy");
+  await new Promise((resolve) => setTimeout(resolve, 1650));
+  const consent = {
+    challenge: gc,
+    adult: true,
+    informed: true,
+    notice,
+    consent: true,
+  };
+  await g.api("guest", { ...consent, name: "Misafir", age: 17 }, 400);
+  await g.api(
+    "guest",
+    { ...consent, informed: false, name: "Misafir", age: 31 },
+    400,
+  );
   const { p: gp } = await g.api("guest", {
-    code,
+    ...consent,
     name: "Misafir",
     age: 31,
-    consent: true,
   });
   g.created = true;
   assert.equal((await g.api("me")).username, null);
@@ -112,16 +154,24 @@ try {
     rev: 1,
     share: true,
   });
-  assert.ok((await g.api("discover")).cards.length >= 2);
+  assert.ok((await g.api("discover")).cards.length >= 1);
   const gname = "test" + randomUUID().slice(0, 8);
   const { salt: gsalt } = await g.api("salt", { username: gname });
   const gproof = await derive(randomUUID(), gsalt);
-  await g.api("claim", { username: gname, proof: gproof });
-  await g.api("claim", { username: gname, proof: gproof }, 409);
+  await g.api("claim", { username: gname, proof: gproof }, 400);
+  const claimed = await g.api("claim", {
+    username: gname,
+    proof: gproof,
+    consent: true,
+  });
+  assert.match(claimed.recovery, /^[0-9a-f]{64}$/);
+  await g.api("claim", { username: gname, proof: gproof, consent: true }, 409);
   await g.api("logout");
   const back = await g.api("login", { username: gname, proof: gproof });
   assert.equal(back.p.city, "İzmit");
-  console.log("PASS cookie guest, discovery, claim into account, login");
+  console.log(
+    "PASS cookie guest with consent, discovery, claim with recovery key, login",
+  );
 } finally {
   ws?.close();
   for (const c of [a, b, g ?? {}])

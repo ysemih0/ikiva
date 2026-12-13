@@ -1,4 +1,4 @@
-# İkiva 1.2 · Cloudflare
+# İkiva 1.3 · Cloudflare
 
 [Ana adres](https://ikiva.pages.dev) · [Eski pilot adresi](https://ikiva-pilot.semihyilmazsemih07.workers.dev) · 13 Aralık 2026. Vite, React, Workers, D1 ve Durable Objects. Tek başına çalışır. İlk Sites sürümü acfdddf commit'inde kaldı. Bu paketi Sites'a geri yüklemeyin. Gerçek kullanıcı verisi içermiyor.
 
@@ -21,7 +21,7 @@ Node 24, npm ve Git kullanın. Önce AGENTS.md, PROGRESS.md, TODO.md okuyun. Tü
 
 ## Yerel çalışma
 
-.env.example dosyasını .dev.vars olarak kopyalayın. AUTH_PEPPER için en az 32 rastgele baytın hex gösterimini kullanın. PILOT_CODE en az 16 rastgele karakter olursa yeni profil açmak kodu ister; boş bırakılırsa kayıt açıktır. check-local.mjs iki modu da sınar. MODERATOR_ID boş kalabilir. Üretim değerlerini yerelde kullanmayın.
+.env.example dosyasını .dev.vars olarak kopyalayın. AUTH_PEPPER için en az 32 rastgele baytın hex gösterimini, yalnız yerel deneme için kullanın. MODERATOR_ID boş kalabilir. Üretim değerlerini yerelde kullanmayın.
 
 ```sh
 npm run db:local
@@ -55,6 +55,20 @@ npx wrangler login --device --scopes account:read user:read pages:write workers_
 npm run publish:pages
 ```
 
-Pages için ayrı sır gerekmez. PILOT bağlantısı mevcut ikiva-pilot Worker'ına gider. Sunucu değişiklikleri ayrıca yayımlanır. D1 yazma yetkisi Pages oturumuna dahil değildir. Eski adresi misafir yanıtları için koruyun. Tarayıcı deposu ve oturum çerezi iki adres arasında taşınmaz. Yeni adreste aynı hesapla tekrar giriş yapılır. Pilot kodunu paylaşmayın.
+Pages için ayrı sır gerekmez. PILOT bağlantısı mevcut ikiva-pilot Worker'ına gider. Sunucu değişiklikleri ayrıca yayımlanır. D1 yazma yetkisi Pages oturumuna dahil değildir. Eski adresi misafir yanıtları için koruyun. Tarayıcı deposu ve oturum çerezi iki adres arasında taşınmaz. Yeni adreste aynı hesapla tekrar giriş yapılır. Eski pilot kodu kullanım dışıdır.
 
-Açık kayıt · Kod bu sürümde yalnız PILOT_CODE sırrı varsa ister. Üretimde sırrı silmek kaydı herkese açar ve geri alınması mevcut profilleri etkilemez. Bu adımdan önce PROGRESS.md içindeki açık riskleri ve UYUM.md kontrollerini tamamlayın. Yeni sürüm 0003 migration içerir; publish:pilot -- --deploy onu uygular.
+
+## 1.3 açılış durumu
+
+Cihaz testi ve genel üyelik açık. Yönetici kurulum yolu /yonetim. Form ve API aynı koşulları kullanır. Yerel kayıt http://127.0.0.1:8791 altında denenir. Açık kalan işler arasında gerçek veri sorumlusu ve başvuru kanalı, yurt dışı aktarım dayanağı, yaş doğrulama kapsamı ve aktif yönetici gerekir. Kapsama giriyorsa resmi entegrasyon henüz yok. Ortam ayarları için core/access.mjs, işletim için SECURITY.md, hukuki inceleme için UYUM.md okuyun. QA_ONLY yalnız izole test nesnesinde kullanılır. Üretim ortamında tanımlamayın.
+
+1.3 şemayı değiştirmez. Daha önce oluşturulmuş ve hedefi kontrol edilmiş yerel wrangler.live.json varsa npm run build ardından npx wrangler deploy --config wrangler.live.json ve npm run publish:pages yeterlidir. Git deposu canlı yapılandırmayı içermez.
+1.3.1 · Ana sayfadan Yönetim veya /yonetim bağlantısını açın. Panelden Üyelik daveti oluştur ile bir test daveti üretin. Ayrı bir tarayıcıda bağlantıyı açın veya /kayit alanına yapıştırın. Hesabı açan kişi şifresini kendi belirler. 1.3.2 ile genel kayıt açık.
+
+## 1.3.2 · Açık beta
+
+Ana adres https://ikiva.pages.dev/kayit . Yalnız bu kökende REGISTRATION=open, tanımlı MODERATOR_HASH ve AUTH_PEPPER ile genel üyelik açık. Sonraki yayınlarda wrangler.live.json yeniden üretilirse vars.REGISTRATION ayarı silinir ve açık beta varsayılan olarak kapanır. Yayından önce kontrol edin. Kapatmak için closed seçin. Yerel deneme için npm run build ardından node scripts/check-registration.mjs çalıştırın. Bu test ağda kullanıcı oluşturmaz.
+
+## Mobil arayüz ve reveal
+
+Bu sürüm 0003 (oturumlar profile bağlı, kayıtsız misafir) ve 0004 (reveal fotoğrafları, şikâyet türü) migration'larını içerir; yayından önce uygulanmaları gerekir. Misafir girişi genel kayıtla aynı koşula bağlıdır: REGISTRATION=open değilse misafir profili de açılamaz. Yerel denemede scripts/check-local.mjs misafir ve hesaba çevirme akışını da sınar.

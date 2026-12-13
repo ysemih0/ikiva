@@ -265,6 +265,8 @@ export async function service(
     if (!p.visible && next.visible)
       valid(b.share === true, "Paylaşımı onayla.");
     if (!p.visible && next.visible) next.sharedAt = now;
+    if (p.visible && !next.visible) next.unsharedAt = now;
+    if (p.research && !next.research) next.optOut = now;
     if (!p.research && next.research) next.optIn = now;
     const rev = int(1, 1e9).parse(b.rev);
     const tasks = [
@@ -337,7 +339,7 @@ export async function service(
       .flatMap((row) => {
         const q = parse(row),
           result = match(p, q);
-        if (!result) return [];
+        if (!result || !!p.trial !== !!q.trial) return [];
         const { name, city, bio, tags, tone } = q;
         return [
           {
@@ -487,6 +489,7 @@ export async function service(
   const peer = await one("SELECT * FROM people WHERE id=? AND hidden=0", id);
   check(peer);
   let q = parse(peer);
+  if (op === "like" || op === "pass") check(!!p.trial === !!q.trial);
   const a = await one("SELECT * FROM actions WHERE actor=? AND peer=?", u, id);
   const other = await one(
     "SELECT * FROM actions WHERE actor=? AND peer=?",

@@ -105,6 +105,7 @@ export function Landing({ start }) {
       <footer className="foot">
         <a href="/bilim">Puan nasıl hesaplanıyor?</a>
         <a href="/gizlilik">Gizlilik</a>
+        <a href="/yonetim">Yönetim</a>
         <span>18+</span>
       </footer>
     </div>
