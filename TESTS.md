@@ -22,3 +22,7 @@ npm test 12/12. npm run build Vite ve Worker dry-run başarılı. Yerel D1 + ger
 npm run build:pages ardından npm run dev:pages çalıştırın. Boş yerel D1 ve .dev.vars ile başka terminalde node scripts/check-local.mjs çalıştırın. Üretimde test hesabı açmayın. 13. test yanlış Origin, eksik bağ ve Pages önizleme adreslerinin kapalı olduğunu doğrular. Yerel entegrasyon iki Worker ve bağımsız geçici D1 üzerinde geçti.
 
 13 Aralık 2026 · Pages üretiminde Chrome ana sayfa ve cihazda test seçeneğini gösterdi. Oturumsuz POST /api me isteği beklenen 401 yanıtını verdi. Canlı hesap oluşturulmadı. Üyelik ve sohbet akışları yalnızca yerelde sınandı.
+
+## Mobil arayüz · mobil-arayuz dalı
+
+npm test 14/14 (yaşla kayıt, reşit olmayan ret, profil silinince oturumun kalkması eklendi). npm run build geçti. Yerel D1 + wrangler dev üzerinde check-local.mjs PILOT_CODE dolu ve boş iki modda geçti: yaşla kayıt, 17 yaş reddi, misafir profili, misafirin keşfi, claim, ikinci claim reddi, hesapla tekrar giriş. 0003 migration dolu yerel D1'de denendi. 390×844 headless Chrome ile sentetik profillerle tam akış ve ekran görüntüleri kontrol edildi. Gerçek telefon, Safari ve uzak D1 denenmedi.

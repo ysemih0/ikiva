@@ -21,7 +21,7 @@ Node 24, npm ve Git kullanın. Önce AGENTS.md, PROGRESS.md, TODO.md okuyun. Tü
 
 ## Yerel çalışma
 
-.env.example dosyasını .dev.vars olarak kopyalayın. AUTH_PEPPER için en az 32 rastgele baytın hex gösterimini, PILOT_CODE için en az 16 rastgele karakteri yalnız yerel deneme için kullanın. MODERATOR_ID boş kalabilir. Üretim değerlerini yerelde kullanmayın.
+.env.example dosyasını .dev.vars olarak kopyalayın. AUTH_PEPPER için en az 32 rastgele baytın hex gösterimini kullanın. PILOT_CODE en az 16 rastgele karakter olursa yeni profil açmak kodu ister; boş bırakılırsa kayıt açıktır. check-local.mjs iki modu da sınar. MODERATOR_ID boş kalabilir. Üretim değerlerini yerelde kullanmayın.
 
 ```sh
 npm run db:local
@@ -56,3 +56,5 @@ npm run publish:pages
 ```
 
 Pages için ayrı sır gerekmez. PILOT bağlantısı mevcut ikiva-pilot Worker'ına gider. Sunucu değişiklikleri ayrıca yayımlanır. D1 yazma yetkisi Pages oturumuna dahil değildir. Eski adresi misafir yanıtları için koruyun. Tarayıcı deposu ve oturum çerezi iki adres arasında taşınmaz. Yeni adreste aynı hesapla tekrar giriş yapılır. Pilot kodunu paylaşmayın.
+
+Açık kayıt · Kod bu sürümde yalnız PILOT_CODE sırrı varsa ister. Üretimde sırrı silmek kaydı herkese açar ve geri alınması mevcut profilleri etkilemez. Bu adımdan önce PROGRESS.md içindeki açık riskleri ve UYUM.md kontrollerini tamamlayın. Yeni sürüm 0003 migration içerir; publish:pilot -- --deploy onu uygular.
