@@ -1,2 +1,4 @@
-import Site from './site'
-export default function Page(){return <Site/>}
+import Site from "./site";
+export default function Page() {
+  return <Site />;
+}
