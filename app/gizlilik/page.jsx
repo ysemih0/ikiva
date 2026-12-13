@@ -31,6 +31,17 @@ export default function Privacy() {
         sohbetlerini sonlandırmaz. Davetler yedi gün geçerli ve iptal
         edilebilir.
       </p>
+      <h3>Reveal fotoğrafı</h3>
+      <p>
+        Reveal fotoğrafı isteğe bağlı. Yüklemeden önce cihazında küçültülür ve
+        yeniden kaydedilir; bu sırada konum gibi dosya bilgileri silinir.
+        Fotoğrafı sunucuda saklarız. Sadece karşılıklı eşleştiğin kişi,
+        eşleşmeden 10 dakika sonra ve ikiniz de fotoğraf eklediyseniz görür.
+        Engellediğinde erişim kapanır. Şikâyet edilen fotoğrafı moderasyon
+        görebilir ve kaldırabilir. Fotoğrafını profil sayfasından istediğin an
+        değiştirebilir veya silebilirsin. Karşı tarafın ekran görüntüsü almasını
+        engelleyemeyiz.
+      </p>
       <h3>Mesajlar ve araştırma</h3>
       <p>
         Yazışmalar sunucuda saklanır. İçerikler model eğitimine girmez. Uçtan

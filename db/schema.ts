@@ -56,6 +56,7 @@ export const reports = table(
     reason: text().notNull(),
     at: num().notNull(),
     state: text().notNull(),
+    kind: text().notNull().default("general"),
   },
   (t) => [index("queue").on(t.state, t.at)],
 );
@@ -126,3 +127,11 @@ export const sessions = table(
     index("session_expiry").on(t.expires),
   ],
 );
+// One reveal photo per person. Readable only by a mutual match, ten minutes after the match, when both sides have one.
+export const photos = table("photos", {
+  person: text()
+    .primaryKey()
+    .references(() => people.id, { onDelete: "cascade" }),
+  data: text().notNull(),
+  at: num().notNull(),
+});

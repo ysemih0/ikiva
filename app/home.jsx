@@ -20,7 +20,7 @@ const steps = [
   ],
   [
     "Yaz",
-    "İkiniz de sağa kaydırdıysanız sohbet açılır. Tek taraflı mesaj yok.",
+    "İkiniz de sağa kaydırdıysanız sohbet açılır. 10 dakika sonra fotoğraflarınız aynı anda açılır.",
   ],
 ];
 const faq = [
@@ -36,6 +36,10 @@ const faq = [
     "Cevaplarımı kim görür?",
     "Kimse. Diğerleri sadece takma adını, yaşını, şehrini, yazdığın kısa tanıtımı ve aranızdaki puanı görür.",
   ],
+  [
+    "Fotoğraf hiç yok mu?",
+    "Kartlarda yok. Bir reveal fotoğrafı eklersin; sadece eşleştiğin kişi, eşleşmeden 10 dakika sonra görür. O da eklemediyse ikinize de açılmaz. Sahte ya da yapay zekâ ile yapılmış gibi duran fotoğrafı tek dokunuşla şikâyet edebilirsin.",
+  ],
   ["Ücretli mi?", "Hayır. Reklam da yok."],
 ];
 
@@ -49,7 +53,7 @@ export function Landing({ start }) {
         </button>
       </header>
       <section className="hero">
-        <span className="kicker">Fotoğrafsız tanışma · 18+</span>
+        <span className="kicker">Önce uyum, sonra yüz · 18+</span>
         <h1>
           Önce test.
           <br />

@@ -7,6 +7,7 @@ import { Test, Dashboard, quick, full, answered, resume } from "./assessment";
 import { Deck } from "./swipe";
 import { Chats, Invites, Moderation } from "./chat";
 import { api, Avatar } from "./api";
+import { PhotoPicker } from "./photo";
 
 const cities = [
   "İstanbul",
@@ -45,6 +46,7 @@ export default function Site() {
   const [unread, setUnread] = useState(0);
   const [chat, setChat] = useState(null);
   const [at, setAt] = useState(0);
+  const [photo, setPhoto] = useState(null);
   const rev = useRef(0),
     draft = useRef(null),
     timer = useRef(),
@@ -52,6 +54,13 @@ export default function Site() {
     toastTimer = useRef(),
     invite = useRef(location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1] || "");
   const p = user?.p;
+  const signedIn = !!p;
+  useEffect(() => {
+    if (signedIn)
+      api("myphoto")
+        .then((r) => setPhoto(r.photo))
+        .catch(() => {});
+  }, [signedIn]);
 
   function tell(t) {
     clearTimeout(toastTimer.current);
@@ -287,7 +296,7 @@ export default function Site() {
   } else if (screen === "golive")
     view = (
       <GoLive
-        {...{ p, busy }}
+        {...{ p, busy, photo, setPhoto, tell }}
         more={() => go("test")}
         publish={async () => {
           const q = await save({ ...p, visible: true }, true);
@@ -309,6 +318,7 @@ export default function Site() {
   else if (screen === "swipe")
     view = p.visible ? (
       <Deck
+        photo={photo}
         p={p}
         tell={tell}
         go={(s) => {
@@ -333,7 +343,9 @@ export default function Site() {
       </div>
     );
   else if (screen === "chats")
-    view = <Chats tell={tell} go={go} open={chat} setOpen={setChat} />;
+    view = (
+      <Chats {...{ tell, go, photo, setPhoto }} open={chat} setOpen={setChat} />
+    );
   else if (screen === "report")
     view = (
       <Dashboard
@@ -352,7 +364,7 @@ export default function Site() {
   else
     view = (
       <Me
-        {...{ user, setUser, save, busy, tell, flush }}
+        {...{ user, setUser, save, busy, tell, flush, photo, setPhoto }}
         go={(s, i = 0) => {
           setAt(i);
           go(s);
@@ -650,7 +662,7 @@ function About({ p, save, busy, done }) {
   );
 }
 
-function GoLive({ p, busy, publish, later, more }) {
+function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
   const n = answered(p, quick);
   return (
     <div className="app">
@@ -671,6 +683,21 @@ function GoLive({ p, busy, publish, later, more }) {
           Tek tek cevapların kimseye gösterilmez. Keşfi profilinden istediğin an
           kapatabilirsin.
         </p>
+        <section className="panel stack">
+          <strong>Reveal fotoğrafın</strong>
+          <p className="muted small">
+            Kartında fotoğraf yok. Biriyle eşleştikten 10 dakika sonra
+            fotoğraflarınız ikinize de aynı anda açılır. Sadece ikiniz de
+            eklediyseniz açılır, başka kimse görmez.
+          </p>
+          <PhotoPicker photo={photo} setPhoto={setPhoto} tell={tell} />
+          {!photo && (
+            <p className="note">
+              Fotoğrafsız da kaydırabilirsin, ama eşleşmelerinde fotoğraf
+              açılmaz.
+            </p>
+          )}
+        </section>
         {n < quick.length && (
           <button className="link" onClick={more}>
             {quick.length - n} soru boş kaldı. Doldurursan puanlar daha isabetli
@@ -688,7 +715,7 @@ function GoLive({ p, busy, publish, later, more }) {
   );
 }
 
-function Me({ user, setUser, save, busy, tell, go, flush }) {
+function Me({ user, setUser, save, busy, tell, go, flush, photo, setPhoto }) {
   const p = user.p;
   const [v, setV] = useState(p);
   const [claim, setClaim] = useState(false);
@@ -763,6 +790,15 @@ function Me({ user, setUser, save, busy, tell, go, flush }) {
           )}
         </section>
       )}
+
+      <section className="panel stack">
+        <strong>Reveal fotoğrafım</strong>
+        <p className="muted small">
+          Eşleştiğin kişiye eşleşmeden 10 dakika sonra, o da fotoğraf eklediyse
+          açılır.
+        </p>
+        <PhotoPicker photo={photo} setPhoto={setPhoto} tell={tell} />
+      </section>
 
       <section className="panel stack">
         <div className="between">

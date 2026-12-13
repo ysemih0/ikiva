@@ -27,8 +27,8 @@ function fixture(s = new DatabaseSync(":memory:")) {
     }),
     batch: (tasks) => tasks.map((t) => t.run()),
   };
-  return (owner, op, b = {}, admin = false) =>
-    service(db, owner, { op, ...b }, admin);
+  return (owner, op, b = {}, admin = false, now = Date.now()) =>
+    service(db, owner, { op, ...b }, admin, now);
 }
 let info = { birth: "2000-02-28", consent: true, name: "Ada" };
 async function setup(f, name) {
@@ -172,4 +172,59 @@ test("yaşla kayıt, reşit olmayan ret ve oturumun profil silinince kalkması",
   assert.equal(s.prepare("SELECT count(*) n FROM sessions").get().n, 1);
   await f("AA", "delete", { confirm: "SİL" });
   assert.equal(s.prepare("SELECT count(*) n FROM sessions").get().n, 0);
+});
+test("reveal: karşılıklı, 10 dakika, iki fotoğraf, şikâyet ve kaldırma", async () => {
+  const s = new DatabaseSync(":memory:");
+  const f = fixture(s);
+  const pic = (c) => "data:image/jpeg;base64,/9j/" + c.repeat(40);
+  await setup(f, "AA");
+  await setup(f, "BB");
+  await setup(f, "CC");
+  await assert.rejects(
+    f("AA", "photo", { data: "data:image/png;base64,iVBOR" }),
+  );
+  await assert.rejects(
+    f("AA", "photo", { data: "data:image/jpeg;base64,/9j/<script>" }),
+  );
+  await f("AA", "photo", { data: pic("A") });
+  assert.equal((await f("AA", "myphoto")).photo, pic("A"));
+  const bb = (await f("AA", "discover")).cards.find((c) => c.name === "BB").id;
+  const aa = (await f("BB", "discover")).cards.find((c) => c.name === "AA").id;
+  await assert.rejects(f("AA", "reveal", { id: bb }));
+  await f("AA", "like", { id: bb });
+  await f("BB", "like", { id: aa });
+  const t = Date.now();
+  let r = await f("AA", "reveal", { id: bb }, false, t + 11 * 60000);
+  assert.equal(r.photo, null);
+  assert.equal(r.theirs, false);
+  await f("BB", "photo", { data: pic("B") });
+  r = await f("BB", "reveal", { id: aa }, false, t + 60000);
+  assert.ok(r.wait > 0 && r.photo === null);
+  assert.equal(
+    (await f("BB", "matches", {}, false, t + 60000)).list[0].photos,
+    2,
+  );
+  r = await f("BB", "reveal", { id: aa }, false, t + 11 * 60000);
+  assert.equal(r.photo, pic("A"));
+  assert.equal(
+    (await f("AA", "reveal", { id: bb }, false, t + 11 * 60000)).photo,
+    pic("B"),
+  );
+  const cc = (await f("CC", "discover")).cards[0].id;
+  await assert.rejects(f("CC", "reveal", { id: cc === aa ? aa : bb }));
+  await assert.rejects(
+    f("CC", "report", { id: aa, kind: "photo", reason: "sahte" }),
+  );
+  await f("BB", "report", { id: aa, kind: "photo", reason: "Yapay zekâ gibi" });
+  const row = (await f("CC", "moderate", {}, true)).queue[0];
+  assert.equal(row.kind, "photo");
+  assert.equal(
+    (await f("CC", "moderate", { photo: row.id }, true)).photo,
+    pic("A"),
+  );
+  await f("CC", "moderate", { id: row.id, state: "removed" }, true);
+  assert.equal((await f("AA", "myphoto")).photo, null);
+  assert.equal((await f("CC", "moderate", {}, true)).queue.length, 0);
+  await f("BB", "delete", { confirm: "SİL" });
+  assert.equal(s.prepare("SELECT count(*) n FROM photos").get().n, 0);
 });

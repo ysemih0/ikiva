@@ -15,3 +15,7 @@ Cloudflare konum başına IP üzerinden 150 istek/dk, giriş uçlarında ayrıca
 3. Operatörün veritabanına teknik erişimi ayrıdır. Mesajlar uçtan uca şifreli değildir. Profil, cevaplar ve mesajlar D1'de uygulama katmanında açık metindir. Hesap silinince bağlantılı mesaj ve şikâyetler de silinir. Sağlayıcı yedekleri ve hukuki saklama bağımsız değerlendirilmelidir.
 
 Küçük alt gruplardan ve art arda değiştirilen tercihlerden özel cevap tahmini mümkün. Yaygın kullanımdan önce sorgu sınırlarını, küçük grup gizliliğini, bağımsız denetimi, yaş ve itiraz sürecini, yedekleri ve kaldırma prosedürünü tamamlayın. Kullanıcı hesabı verilerini, özel yanıtları ve mesajları izleme sistemlerine göndermeyin.
+
+## Reveal fotoğrafı
+
+photos tablosu kişi başına bir JPEG data URL tutar (en çok 400 bin karakter, `data:image/jpeg;base64,/9j/` önekiyle doğrulanır). reveal işlemi her çağrıda iki yönlü beğeniyi, engeli, 10 dakikalık süreyi ve iki fotoğrafın varlığını denetler; koşul sağlanmazsa veri dönmez. Fotoğraf isteği dakikada 10 ile sınırlı ve 450 KB'a kadar gövdeye izin veren tek işlemdir. Profil silinince fotoğraf da silinir. Fotoğraf şikâyetinde moderatör yalnız şikâyet edilen kişinin fotoğrafını açabilir.

@@ -1,7 +1,111 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, MoreHorizontal, Send, Copy } from "lucide-react";
+import { ArrowLeft, MoreHorizontal, Send, Copy, Camera } from "lucide-react";
 import { api, Avatar } from "./api";
 import { Result } from "./swipe";
+import { PhotoPicker, PhotoSheet } from "./photo";
+
+const delay = 10 * 60000;
+const clock = (ms) => {
+  const s = Math.ceil(ms / 1000);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+};
+
+function useReveal(id) {
+  const [state, setState] = useState(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let live = true,
+      t;
+    api("reveal", { id })
+      .then((r) => {
+        if (!live) return;
+        setState({ ...r, until: Date.now() + r.wait });
+        if (r.wait > 0)
+          t = setTimeout(() => setTick((x) => x + 1), r.wait + 400);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [id, tick]);
+  return [state, () => setTick((x) => x + 1)];
+}
+
+function Countdown({ until }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, until - now);
+  return (
+    <>
+      <strong>{clock(left)}</strong>
+      <div className="track">
+        <i style={{ width: (1 - left / delay) * 100 + "%" }} />
+      </div>
+    </>
+  );
+}
+
+function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
+  const [pick, setPick] = useState(false);
+  if (!state) return null;
+  if (state.photo)
+    return (
+      <button className="revealcard open" onClick={open}>
+        <img src={state.photo} alt={chat.name} />
+        <span>
+          <strong>Fotoğraflar açıldı</strong>
+          <small>Büyütmek için dokun</small>
+        </span>
+      </button>
+    );
+  const needMine = !state.mine && !photo;
+  return (
+    <div className="revealcard stack">
+      <div className="row">
+        <Camera size={20} className="hot" />
+        <span className="grow">
+          {state.wait > 0 ? (
+            <span className="small">Reveal fotoğrafları açılıyor</span>
+          ) : needMine ? (
+            <span className="small">Fotoğrafın yok, bu yüzden açılmadı.</span>
+          ) : (
+            <span className="small">
+              {chat.name} henüz fotoğraf eklemedi. Eklediğinde ikinize de
+              açılır.
+            </span>
+          )}
+        </span>
+      </div>
+      {state.wait > 0 && <Countdown until={state.until} />}
+      {needMine && (
+        <>
+          <p className="muted small">
+            Fotoğraflar sadece ikiniz de eklediyseniz açılır.
+          </p>
+          {pick ? (
+            <PhotoPicker
+              photo={photo}
+              tell={tell}
+              setPhoto={(x) => {
+                setPhoto(x);
+                setPick(false);
+                reload();
+              }}
+            />
+          ) : (
+            <button className="primary" onClick={() => setPick(true)}>
+              Fotoğraf ekle
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 export function Safety({ id, tell, done }) {
   const [form, setForm] = useState(false);
@@ -114,7 +218,9 @@ function Feedback({ chat, tell }) {
   );
 }
 
-function Thread({ chat, back, tell }) {
+function Thread({ chat, back, tell, photo, setPhoto }) {
+  const [reveal, reload] = useReveal(chat.id);
+  const [zoom, setZoom] = useState(false);
   const [msgs, setMsgs] = useState([]);
   const [body, setBody] = useState("");
   const [menu, setMenu] = useState(false);
@@ -164,11 +270,29 @@ function Thread({ chat, back, tell }) {
     : "Bu aralar seni en çok ne heyecanlandırıyor?";
   return (
     <div className="thread">
+      {zoom && reveal?.photo && (
+        <PhotoSheet
+          chat={chat}
+          photo={reveal.photo}
+          tell={tell}
+          close={() => setZoom(false)}
+        />
+      )}
       <header className="threadhead">
         <button className="icon" aria-label="Geri" onClick={back}>
           <ArrowLeft />
         </button>
-        <Avatar q={chat} />
+        {reveal?.photo ? (
+          <button
+            className="avatar photo"
+            onClick={() => setZoom(true)}
+            aria-label="Fotoğrafı büyüt"
+          >
+            <img src={reveal.photo} alt="" />
+          </button>
+        ) : (
+          <Avatar q={chat} />
+        )}
         <strong>{chat.name}</strong>
         <button
           className="icon"
@@ -179,6 +303,15 @@ function Thread({ chat, back, tell }) {
         </button>
       </header>
       <div className="messages" ref={box}>
+        <Reveal
+          chat={chat}
+          state={reveal}
+          photo={photo}
+          setPhoto={setPhoto}
+          reload={reload}
+          tell={tell}
+          open={() => setZoom(true)}
+        />
         {msgs.length >= 60 && (
           <button
             className="link"
@@ -268,7 +401,7 @@ function Thread({ chat, back, tell }) {
   );
 }
 
-export function Chats({ tell, go, open, setOpen }) {
+export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
   const [list, setList] = useState(null);
   async function load() {
     try {
@@ -293,6 +426,8 @@ export function Chats({ tell, go, open, setOpen }) {
       <Thread
         chat={open}
         tell={tell}
+        photo={photo}
+        setPhoto={setPhoto}
         back={() => {
           setOpen(null);
           window.dispatchEvent(new Event("ikiva-refresh"));
@@ -321,9 +456,13 @@ export function Chats({ tell, go, open, setOpen }) {
               <span className="grow">
                 <strong>{q.name}</strong>
                 <small className="muted">
-                  {q.common.length
-                    ? "Ortak: " + q.common.join(", ")
-                    : "Sohbeti aç"}
+                  {q.wait > 0
+                    ? "Reveal " + Math.ceil(q.wait / 60000) + " dk sonra"
+                    : q.photos === 2
+                      ? "Fotoğraflar açıldı"
+                      : q.common.length
+                        ? "Ortak: " + q.common.join(", ")
+                        : "Sohbeti aç"}
                 </small>
               </span>
               {!!q.unread && <span className="badge">{q.unread}</span>}
@@ -442,6 +581,26 @@ export function Invites({ tell, token, back }) {
   );
 }
 
+function ModPhoto({ id, tell }) {
+  const [src, setSrc] = useState(null);
+  return src ? (
+    <img className="revealed" src={src} alt="Şikâyet edilen fotoğraf" />
+  ) : (
+    <button
+      className="outline"
+      onClick={() =>
+        api("moderate", { photo: id })
+          .then((r) =>
+            r.photo ? setSrc(r.photo) : tell("Fotoğraf artık yok."),
+          )
+          .catch((e) => tell(e.message))
+      }
+    >
+      Fotoğrafı gör
+    </button>
+  );
+}
+
 export function Moderation({ tell, back }) {
   const [data, setData] = useState(null);
   async function run(args) {
@@ -472,6 +631,15 @@ export function Moderation({ tell, back }) {
         <section className="panel stack" key={q.id}>
           <small className="muted">{new Date(q.at).toLocaleString("tr")}</small>
           <p>{q.reason}</p>
+          {q.kind === "photo" && <ModPhoto id={q.id} tell={tell} />}
+          {q.kind === "photo" && q.state === "open" && (
+            <button
+              className="danger"
+              onClick={() => run({ id: q.id, state: "removed" })}
+            >
+              Fotoğrafı kaldır
+            </button>
+          )}
           {q.state === "open" ? (
             <div className="row">
               <button

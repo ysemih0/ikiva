@@ -89,6 +89,12 @@ export function initialProfile(b, now) {
 }
 const parse = (row) => JSON.parse(row.data);
 const day = 86400000;
+export const revealDelay = 10 * 60000;
+// The client re-encodes to JPEG, which also drops EXIF location. The server only accepts that shape.
+const jpeg = z
+  .string()
+  .max(400000)
+  .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/);
 const uuid = () => crypto.randomUUID();
 export async function service(
   db,
@@ -107,7 +113,15 @@ export async function service(
   let { op, id, token } = b;
   valid(typeof op === "string" && op.length < 20);
   if (
-    !["me", "messages", "matches", "links", "discover"].includes(op) ||
+    ![
+      "me",
+      "messages",
+      "matches",
+      "links",
+      "discover",
+      "reveal",
+      "myphoto",
+    ].includes(op) ||
     !events
   ) {
     const bucket = [
@@ -117,6 +131,7 @@ export async function service(
       "like",
       "save",
       "accept",
+      "photo",
     ].includes(op)
       ? op
       : "other";
@@ -127,9 +142,15 @@ export async function service(
     );
     check(
       rate.hits <=
-        ({ send: 15, report: 4, invite: 4, like: 15, accept: 5, save: 100 }[
-          bucket
-        ] || 100),
+        ({
+          send: 15,
+          report: 4,
+          invite: 4,
+          like: 15,
+          accept: 5,
+          save: 100,
+          photo: 10,
+        }[bucket] || 100),
       "Çok hızlı işlem yaptın. Bir dakika bekle.",
       429,
     );
@@ -177,13 +198,50 @@ export async function service(
         u,
       ),
       feedback: await all("SELECT * FROM outcomes WHERE actor=?", u),
+      photo:
+        (await one("SELECT data,at FROM photos WHERE person=?", u)) || null,
     };
+  if (op === "myphoto")
+    return {
+      photo:
+        (await one("SELECT data FROM photos WHERE person=?", u))?.data || null,
+    };
+  if (op === "photo") {
+    if (b.data == null) await run("DELETE FROM photos WHERE person=?", u);
+    else
+      await run(
+        "INSERT INTO photos VALUES(?,?,?) ON CONFLICT(person) DO UPDATE SET data=excluded.data,at=excluded.at",
+        u,
+        jpeg.parse(b.data),
+        now,
+      );
+    return {};
+  }
   if (op === "moderate") {
     check(admin);
+    if (b.photo) {
+      z.string().uuid().parse(b.photo);
+      return {
+        photo:
+          (
+            await one(
+              "SELECT f.data FROM reports r JOIN photos f ON f.person=r.peer WHERE r.id=? AND r.kind='photo'",
+              b.photo,
+            )
+          )?.data || null,
+      };
+    }
     if (id) {
       z.string().uuid().parse(id);
-      valid(["closed", "suspended", "restored"].includes(b.state));
+      valid(["closed", "suspended", "restored", "removed"].includes(b.state));
       let tasks = [sql("UPDATE reports SET state=? WHERE id=?", b.state, id)];
+      if (b.state === "removed")
+        tasks.push(
+          sql(
+            "DELETE FROM photos WHERE person=(SELECT peer FROM reports WHERE id=? AND kind='photo')",
+            id,
+          ),
+        );
       tasks.push(
         sql(
           "UPDATE people SET hidden=EXISTS(SELECT 1 FROM reports WHERE peer=people.id AND state='suspended') WHERE id=(SELECT peer FROM reports WHERE id=?)",
@@ -194,7 +252,7 @@ export async function service(
     }
     return {
       queue: await all(
-        "SELECT id,reason,state,at FROM reports WHERE state IN ('open','suspended') ORDER BY at LIMIT 100",
+        "SELECT id,reason,state,at,kind FROM reports WHERE state IN ('open','suspended') ORDER BY at LIMIT 100",
       ),
       usage: await one(
         "SELECT count(*) accounts,sum(active) visible FROM people",
@@ -323,7 +381,7 @@ export async function service(
   }
   if (op === "matches") {
     let rows = await all(
-      `SELECT p.id,p.data,a.at,b.at otherAt,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>a.seen) unread FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer JOIN people p ON p.id=a.peer WHERE a.actor=? AND a.kind='like' AND b.kind='like' AND p.hidden=0 ORDER BY max(a.at,b.at) DESC`,
+      `SELECT p.id,p.data,a.at,b.at otherAt,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>a.seen) unread,(SELECT count(*) FROM photos WHERE person IN (a.actor,a.peer)) photos FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer JOIN people p ON p.id=a.peer WHERE a.actor=? AND a.kind='like' AND b.kind='like' AND p.hidden=0 ORDER BY max(a.at,b.at) DESC`,
       u,
       u,
     );
@@ -336,6 +394,8 @@ export async function service(
           tone: q.tone,
           unread: r.unread,
           days: Math.floor((now - Math.max(r.at, r.otherAt)) / day),
+          wait: Math.max(0, Math.max(r.at, r.otherAt) + revealDelay - now),
+          photos: r.photos,
           feedback: p.research && q.research,
           common: q.tags
             .split(",")
@@ -466,13 +526,21 @@ export async function service(
           u,
         )),
     );
+    const kind = b.kind === "photo" ? "photo" : "general";
+    if (kind === "photo")
+      check(
+        a?.kind === "like" &&
+          other?.kind === "like" &&
+          (await one("SELECT 1 FROM photos WHERE person=?", id)),
+      );
     await run(
-      "INSERT INTO reports VALUES(?,?,?,?,?,'open')",
+      "INSERT INTO reports(id,actor,peer,reason,at,state,kind) VALUES(?,?,?,?,?,'open',?)",
       uuid(),
       u,
       id,
       str(350).min(3).parse(b.reason),
       now,
+      kind,
     );
     return {};
   }
@@ -528,6 +596,22 @@ export async function service(
       messages: rows
         .reverse()
         .map(({ sender, ...r }) => ({ ...r, mine: sender === u })),
+    };
+  }
+  if (op === "reveal") {
+    const wait = Math.max(0, Math.max(a.at, other.at) + revealDelay - now);
+    const rows = await all(
+      "SELECT person,data FROM photos WHERE person IN (?,?)",
+      u,
+      id,
+    );
+    const theirs = rows.find((r) => r.person === id);
+    const mine = rows.some((r) => r.person === u);
+    return {
+      wait,
+      mine,
+      theirs: !!theirs,
+      photo: !wait && mine && theirs ? theirs.data : null,
     };
   }
   if (op === "feedback") {

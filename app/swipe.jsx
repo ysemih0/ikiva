@@ -138,7 +138,7 @@ function Card({ q, onInfo, cardRef, onDrag, onDrop }) {
   );
 }
 
-export function Deck({ p, tell, openChat, go }) {
+export function Deck({ p, tell, openChat, go, photo }) {
   const [cards, setCards] = useState(null);
   const [after, setAfter] = useState(null);
   const [error, setError] = useState("");
@@ -228,6 +228,12 @@ export function Deck({ p, tell, openChat, go }) {
     );
   return (
     <div className="deck">
+      {!photo && (
+        <button className="nophoto" onClick={() => go("me")}>
+          Reveal fotoğrafın yok. Eşleşmelerinde fotoğraf açılmaz.{" "}
+          <span className="hot">Ekle</span>
+        </button>
+      )}
       {cards.length ? (
         <div className="stackarea">
           {cards
@@ -344,7 +350,10 @@ export function Deck({ p, tell, openChat, go }) {
               <Avatar q={matched} big />
             </div>
             <p className="muted">
-              Sen ve {matched.name} birbirinizi beğendiniz. İlk mesajı sen at.
+              Sen ve {matched.name} birbirinizi beğendiniz.{" "}
+              {photo
+                ? "10 dakika sonra fotoğraflarınız ikinize de açılacak."
+                : "Fotoğraf eklersen 10 dakika sonra ikinize de açılır."}
             </p>
             <button
               className="primary wide"

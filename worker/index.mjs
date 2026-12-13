@@ -82,15 +82,17 @@ async function handle(req, env, ctx) {
   const sql = (q, ...args) => env.DB.prepare(q).bind(...args);
   const ip = req.headers.get("CF-Connecting-IP") || "local";
   await limit(env.REQUESTS, ip);
+  // Only a reveal photo may be large. Everything else keeps the small body limit.
   check(
-    Number(req.headers.get("content-length") || 0) <= 32000,
-    "İstek büyük.",
+    Number(req.headers.get("content-length") || 0) <= 450000,
+    "Fotoğraf çok büyük.",
     413,
   );
   const raw = live ? "{}" : await req.text();
-  check(raw.length <= 24000, "İstek büyük.", 413);
+  check(raw.length <= 420000, "Fotoğraf çok büyük.", 413);
   const b = JSON.parse(raw);
   check(typeof b?.op === "string" || live, "İstek hatalı.", 400);
+  check(b.op === "photo" || raw.length <= 24000, "İstek büyük.", 413);
   const token = req.headers
     .get("cookie")
     ?.match(/(?:^|;\s*)__Host-ikiva=([a-f0-9]{64})(?:;|$)/)?.[1];
