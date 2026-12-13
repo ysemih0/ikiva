@@ -41,7 +41,41 @@ await api("logout");
 assert.equal((await api("login", form)).admin, true);
 await api("moderate");
 await api("discover", {}, 403);
+const adminCookie = cookie;
+const { invitation } = await api("issueEnrollment");
+cookie = "";
+await api("issueEnrollment", {}, 401);
+const { challenge, invited } = await api("policy", { invitation });
+assert.equal(invited, true);
+assert.equal(
+  (await api("policy", { invitation: invitation + "1" })).invited,
+  false,
+);
+await new Promise((resolve) => setTimeout(resolve, 1650));
+const member = {
+  ...form,
+  setup: undefined,
+  invitation,
+  challenge,
+  trial: true,
+  name: "Deneme",
+  birth: "1990-01-01",
+};
+await api("signup", { ...member, trial: false }, 400);
+await api("signup", member, 409);
+assert.equal((await api("policy", { invitation })).invited, true);
+const result = await api("signup", { ...member, username: "trialtest" });
+assert.equal(result.admin, false);
+assert.equal(result.p.trial, true);
+await api("issueEnrollment", {}, 403);
+await api("signup", { ...member, username: "againtrial" }, 403);
 await api("delete", { confirm: "SİL" });
+assert.equal((await api("policy", { invitation })).invited, false);
+cookie = adminCookie;
+await api("delete", { confirm: "SİL" });
+console.log(
+  "PASS enrollment permission, conflict rollback, one use, denial after deletion",
+);
 console.log(
   "PASS signed admin enrollment, replay denial, login, moderation, social separation",
 );

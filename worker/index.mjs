@@ -114,7 +114,7 @@ async function handle(req, env, ctx) {
       hex64(b.fingerprint) &&
       same(b.fingerprint, env.MODERATOR_HASH);
     const registered =
-      approved &&
+      configured &&
       !!(await sql(
         "SELECT 1 FROM people WHERE owner=?",
         "mod:" + env.MODERATOR_HASH,
@@ -128,7 +128,38 @@ async function handle(req, env, ctx) {
       (hex64(env.MODERATOR_HASH) && owner === "mod:" + env.MODERATOR_HASH));
   const stamp = (at) =>
     sign(env.AUTH_PEPPER, "form:" + ip + ":" + url.origin + ":" + at);
+  const enrollment = async (value) => {
+    if (
+      !hex64(env.MODERATOR_HASH) ||
+      typeof value !== "string" ||
+      !/^\d{13}\.[a-f0-9]{64}\.[a-f0-9]{64}$/.test(value)
+    )
+      return null;
+    const [end, nonce, sig] = value.split(".");
+    if (
+      +end <= now ||
+      !same(
+        sig,
+        await sign(
+          env.AUTH_PEPPER,
+          ["enroll", env.MODERATOR_HASH, end, nonce].join(":"),
+        ),
+      )
+    )
+      return null;
+    const key = "join:" + (await digest(value));
+    if (
+      !(await sql(
+        "SELECT 1 FROM people WHERE owner=? AND hidden=0 AND NOT EXISTS(SELECT 1 FROM limits WHERE key=?)",
+        "mod:" + env.MODERATOR_HASH,
+        key,
+      ).first())
+    )
+      return null;
+    return { key, end: +end };
+  };
   if (b.op === "policy") {
+    if (b.invitation) settings.invited = !!(await enrollment(b.invitation));
     if (settings.open && !settings.test)
       settings.open = !!(await sql(
         "SELECT 1 FROM people WHERE owner=? AND hidden=0",
@@ -228,7 +259,28 @@ async function handle(req, env, ctx) {
           false,
           "Bu sekmenin parmak izi onaylı değil. Yönetici kurulumunu yeniden aç.",
         );
-      check(settings.open || setup, "Yeni hesap açılışı henüz başlamadı.", 403);
+      const invite = await enrollment(b.invitation);
+      if (b.invitation)
+        check(
+          invite && !setup,
+          "Davet kullanılmış, geçersiz veya süresi dolmuş.",
+          403,
+        );
+      check(
+        settings.open || setup || invite,
+        "Deneme üyeliği için yönetici daveti gerekiyor.",
+        403,
+      );
+      if (invite) {
+        check(
+          b.trial === true && !b.transfer,
+          "Deneme koşullarını onayla.",
+          400,
+        );
+        tasks.push(
+          sql("INSERT INTO limits VALUES(?,1,?)", invite.key, invite.end),
+        );
+      }
       check(
         accepts(b),
         "Güncel bilgilendirmeyi ve seçimlerini kontrol et.",
@@ -260,6 +312,7 @@ async function handle(req, env, ctx) {
       p = setup
         ? { name: "Yönetici", visible: false, notify: false, consent: now }
         : initialProfile(b, now);
+      if (invite) p.trial = true;
       p.permissions = {
         notice,
         at: now,
@@ -321,6 +374,8 @@ async function handle(req, env, ctx) {
       const result = await env.DB.batch(tasks);
       check(result.at(-1).meta.changes === 1, "Yeniden giriş yap.", 401);
     } catch (e) {
+      if (String(e).includes("limits.key"))
+        return respond({ error: "Bu davet zaten kullanılmış." }, 409);
       if (
         String(e).includes("credentials.username") ||
         String(e).includes("people.owner")
@@ -344,6 +399,21 @@ async function handle(req, env, ctx) {
   if (live) {
     check(!session.hidden);
     return room(env, session.id).fetch(req);
+  }
+  if (b.op === "issueEnrollment") {
+    check(
+      !session.hidden &&
+        hex64(env.MODERATOR_HASH) &&
+        session.owner === "mod:" + env.MODERATOR_HASH,
+    );
+    await limit(env.SIGNUPS, "issue:" + session.owner);
+    const end = now + 86400000,
+      nonce = random();
+    const sig = await sign(
+      env.AUTH_PEPPER,
+      ["enroll", env.MODERATOR_HASH, end, nonce].join(":"),
+    );
+    return respond({ invitation: [end, nonce, sig].join("."), end });
   }
   check(b.op !== "start");
   if (moderator(session.owner))
