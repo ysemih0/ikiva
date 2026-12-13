@@ -52,6 +52,7 @@ export default function Site() {
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(0);
   const [chat, setChat] = useState(null);
+  const wide = useWide();
   const [at, setAt] = useState(0);
   const [photo, setPhoto] = useState(null);
   const rev = useRef(0),
@@ -449,11 +450,14 @@ export default function Site() {
       />
     );
 
-  const nav = social.includes(screen) && !(screen === "chats" && chat);
+  // On wide screens the side rail stays visible while a thread is open.
+  const nav = social.includes(screen) && !(screen === "chats" && chat && !wide);
   return (
     <div
       className={
-        "app" + (nav ? " withnav" : "") + (screen === "swipe" ? " fixed" : "")
+        "app" +
+        (nav ? " withnav" : "") +
+        (screen === "swipe" || (screen === "chats" && chat) ? " fixed" : "")
       }
     >
       {nav && (
@@ -492,6 +496,18 @@ export default function Site() {
       {Toast}
     </div>
   );
+}
+
+const desktop = "(min-width: 960px)";
+function useWide() {
+  const [wide, setWide] = useState(() => matchMedia(desktop).matches);
+  useEffect(() => {
+    const m = matchMedia(desktop),
+      on = () => setWide(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
 }
 
 function Join({
