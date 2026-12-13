@@ -1,4 +1,4 @@
-**1.3.2 güncel durum** · Açık beta etkin. Davet gerekli değil. Yönetici kurulumu bekliyor. Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve aktarım dayanağı halen açık. Erişim kararı hukuki uygunluk beyanı değildir. Eski kapalı sürüm notları tarihseldir.
+**1.3.2 güncel durum** · Açık beta etkin. Davet gerekli değil. Yönetici kurulumu tamamlandı. Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve aktarım dayanağı halen açık. Erişim kararı hukuki uygunluk beyanı değildir. Eski kapalı sürüm notları tarihseldir.
 
 **1.1 güncellemesi** · Bu incelemenin Sites bölümü ilk sürüme aittir. Mevcut Worker doğrudan Cloudflare hesabında. Açık cihaz testinde bile bağlantı verileri barındırma sağlayıcısından geçer. 1.3 sürümünde pilot kodu kaldırıldı, genel üyelik kapalı. Yurt dışı aktarım ve yaş doğrulama değerlendirmesi halen açık.
 
@@ -61,3 +61,11 @@
 ## 1.3 Kontrol
 
 [KVKK aydınlatma açıklaması](https://www.kvkk.gov.tr/Icerik/2033/Aydinlatma-Yukumlulugu-) ve [yaş doğrulama düzenlemesi m.6–7](https://saray59.meb.gov.tr/meb_iys_dosyalar/2026_10/6acf3e1f3d458738032970_20261010-15.pdf) kontrol edildi. Veri sorumlusu ve iletişim henüz bildirilmedi. Kurucu aktarım belgesi ve kapsam değerlendirmesi olmadığını bildirdi. Bilgilendirme taslağı ve ayrı seçimler bu açıkları kapatmaz. Yurt dışı işleme açısından KVKK m.9 dayanağı, özel nitelikli olabilecek veriler bakımından m.6 ve ayrı amaçlar için açık rıza gerekliliklerini doğrulayın. Yaş doğrulama kapsamındaysa yürürlükteki belirteç entegrasyonunu tamamlayın. Ortam değişkenine muaf yazmak hukuki inceleme yerine geçmez.
+
+## Açık beta için güncel inceleme
+
+Yönetici kurulumu 13 Aralık 2026'da canlı sunucuda doğrulandı. Aydınlatma sayfası veri sorumlusunu ve iletişim kanalını yapılandırmadan okuyabiliyor. Yayımlanacak kimlik ve iletişim bilgisi işletmeciden bekleniyor. Uygulama e-posta adresiyle kayıt almıyor. Genel destek adresini tek başına resmi KVKK başvuru yöntemi olarak tanımlamayın. Yazılı başvuru, KEP veya amaca özel uygulama gibi yöntemleri [Kurumun başvuru açıklaması](https://www.kvkk.gov.tr/Icerik/6938/Kurumumuza-Yapilan-Sikayetlerin-Usul-Sartlarina-Iliskin-Kamuoyu-Duyurusu) ile karşılaştırın.
+
+[Cloudflare müşteri DPA'sı](https://www.cloudflare.com/cloudflare-customer-dpa/) ile [AB standart maddeleri](https://www.cloudflare.com/cloudflare-customer-scc/) mevcut. Türkiye'nin KVKK standart sözleşmesini Pages, Workers ve D1 için Self-Serve planda imzalama imkânı teyit edilmedi. Sağlayıcıdan uygulanabilir aktarım güvencesini ve veri işleme kapsamını yazılı doğrulayın. Türkiye standart sözleşmesi yolunda [imzadan sonraki beş iş günlük bildirim süresi](https://www.kvkk.gov.tr/Icerik/8170/Yurt-Disina-Kisisel-Veri-Aktariminda-Kullanilacak-Standart-Sozlesmelerde-Dikkat-Edilmesi-Gereken-Hususlara-Iliskin-Kamuoyu-Duyurusu) uygulanır.
+
+Yaş doğrulamasında açık konu, keşfedilebilir kullanıcı profilleri ve eşleşme sonrası birebir mesajlaşmanın İkiva'yı sosyal ağ sağlayıcı kapsamına sokup sokmadığıdır. [Yönetmeliğin 12. maddesi](https://edremit65.meb.gov.tr/www/sosyal-ag-saglayici-tarafindan-cocuklara-ozgu-ayristirilmis-hizmet-sunulmasina-ve-yas-dogrulamaya-iliskin-yonetmelik/icerik/2602) teknik rehberi ve uygulama tereddütlerini Siber Güvenlik Başkanlığına bırakır. Görüş ve gerekirse rehber isteyin.
