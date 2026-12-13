@@ -310,6 +310,9 @@ export function Deck({ p, tell, openChat, go, photo }) {
           >
             <Heart size={30} />
           </button>
+          <p className="keys" aria-hidden="true">
+            <kbd>←</kbd> geç · <kbd>→</kbd> beğen
+          </p>
         </div>
       )}
       {info && (
