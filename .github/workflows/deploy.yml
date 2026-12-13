@@ -1,0 +1,72 @@
+name: Deploy
+# cloudflare dalına her birleştirme: test, derleme, şema kapısı, Worker, Pages, duman testi.
+# Migration BU iş akışında çalışmaz. Bkz. migrate-d1.yml ve DEPLOYMENT.md.
+on:
+  push:
+    branches: [cloudflare]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/cloudflare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:pages
+      - name: Şema kapısı
+        env:
+          D1_LAST_APPLIED_MIGRATION: ${{ vars.D1_LAST_APPLIED_MIGRATION }}
+        run: node scripts/ci.mjs schema-gate
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/cloudflare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://ikiva.pages.dev' }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:pages
+      - name: Canlı yapılandırmayı üret (Git dışı)
+        run: node scripts/ci.mjs live-config
+      - name: Yayın öncesi kayıt durumu
+        id: before
+        continue-on-error: true
+        run: node scripts/smoke.mjs --print-open
+      - name: Worker yayını (sırlar ve panel değişkenleri korunur)
+        run: npx wrangler deploy --config wrangler.live.json --keep-vars
+      - name: Pages yayını (mevcut ikiva projesi, cloudflare dalı)
+        run: node scripts/pages.mjs --deploy
+      - name: Duman testi
+        env:
+          OPEN_BEFORE: ${{ steps.before.outputs.open }}
+        run: |
+          sleep 10
+          if [ -n "$OPEN_BEFORE" ]; then node scripts/smoke.mjs "--expect-open=$OPEN_BEFORE"; else node scripts/smoke.mjs; fi

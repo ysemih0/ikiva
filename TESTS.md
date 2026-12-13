@@ -34,6 +34,10 @@ Yerelde yalnız geçici D1 ile scripts/check-admin.mjs çalıştırmak için QA_
 
 npm test 14/14 (yaşla kayıt, reşit olmayan ret, profil silinince oturumun kalkması eklendi). npm run build geçti. Yerel D1 + wrangler dev üzerinde check-local.mjs PILOT_CODE dolu ve boş iki modda geçti: yaşla kayıt, 17 yaş reddi, misafir profili, misafirin keşfi, claim, ikinci claim reddi, hesapla tekrar giriş. 0003 migration dolu yerel D1'de denendi. 390×844 headless Chrome ile sentetik profillerle tam akış ve ekran görüntüleri kontrol edildi. Gerçek telefon, Safari ve uzak D1 denenmedi.
 
+## CI/CD
+
+tests/ci.test.mjs: canlı yapılandırma üretimi (yer tutucu veya geçersiz UUID reddi, kaynak dosya değişmez), şema kapısı, workflow dosyalarında `pull_request_target` ve secret yazdırma yok, dağıtımın cloudflare dalına, concurrency ve environment'a bağlı olduğu, deploy.yml'de migration olmadığı. scripts/smoke.mjs sahte yerel sunucuya karşı denendi. Gerçek GitHub Actions çalıştırması, Cloudflare token izinleri ve canlı duman testi henüz çalıştırılmadı, kullanıcı kurulumunu bekliyor.
+
 ## Reveal fotoğrafı
 
 npm test 15/15: biçim reddi (PNG, bozuk base64), eşleşmeden önce reveal reddi, tek taraflı fotoğrafta kapalı kalma, 10 dakikadan önce kapalı ve sonra iki yönde açık, üçüncü kişinin erişim ve şikâyet reddi, fotoğraf şikâyetinin moderasyonda görülmesi ve kaldırılması, hesap silinince fotoğrafın silinmesi. Tarayıcıda yerel D1 ile tam akış denendi. Gerçek telefon kamerası, büyük HEIC dosyaları ve uzak D1 denenmedi.

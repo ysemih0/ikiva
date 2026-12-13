@@ -1,0 +1,40 @@
+name: CI
+on:
+  pull_request:
+    branches: [cloudflare]
+  push:
+    branches-ignore: [cloudflare]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Depo hijyeni
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)(\.env($|\.)|\.dev\.vars|wrangler\.live\.json$|.*\.pem$|.*\.bundle$)' | grep -v '^\.env\.example$' || true)
+          if [ -n "$bad" ]; then echo "::error::Sır veya yerel yapılandırma izlenmemeli: $bad"; exit 1; fi
+      - name: Uygulanmış migration dosyaları değişmemeli
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --name-status --diff-filter=MDR "$BASE_SHA" "$HEAD_SHA" -- 'drizzle/*.sql' 'drizzle/meta/*_snapshot.json')
+          if [ -n "$changed" ]; then echo "::error::Uygulanmış migration değiştirilemez. Yeni migration ekleyin."; echo "$changed"; exit 1; fi
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:pages

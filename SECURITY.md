@@ -17,6 +17,10 @@ Cloudflare konum başına IP üzerinden 150 istek/dk, giriş uçlarında ayrıca
 Küçük alt gruplardan ve art arda değiştirilen tercihlerden özel cevap tahmini mümkün. Yaygın kullanımdan önce sorgu sınırlarını, küçük grup gizliliğini, bağımsız denetimi, yaş ve itiraz sürecini, yedekleri ve kaldırma prosedürünü tamamlayın. Kullanıcı hesabı verilerini, özel yanıtları ve mesajları izleme sistemlerine göndermeyin.
 Yönetici /yonetim veya /?yonetim=1 adresinden girer. Kurulum parmak izi sadece ilk onaylı sekmeye aittir. Üyelikte /kayit ve tek kullanımlık #uyelik bağlantısı, iki profil karşılaştırmasındaki #davet akışından ayrıdır. Özel test hesabında gerçek veri ve misafir aktarımı kullanılmaz. Her üyelik daveti 24 saat geçerli. Daveti elinde tutan ilk kişi kullanabilir, herkese açık paylaşmayın. Tekil iptal henüz yok. Genel açılıştan önce test hesaplarını temizleyin.
 
+## CI/CD ve Cloudflare token'ları
+
+Yayın token'ı yalnız Account · Workers Scripts · Edit ve Cloudflare Pages · Edit, yalnız ikiva hesabı. Migration token'ı yalnız D1 · Edit ve ayrı `production-migrations` ortamında, gözden geçiren onayıyla. Token, hesap kimliği ve D1 kimliği GitHub environment secret'ıdır. Kaynak kodda, günlükte veya PR'da yer almaz. `pull_request_target` kullanılmaz, çatal PR'larına sır verilmez, dağıtım yalnız cloudflare dalında çalışır. Yayın Worker sırlarını (AUTH_PEPPER, MODERATOR_HASH) değiştirmez, `--keep-vars` panel değişkenlerini korur. Token sızarsa Cloudflare'de silin, yenisini GitHub secret'ına yazın. Ayrıntı DEPLOYMENT.md.
+
 ## Reveal fotoğrafı
 
 photos tablosu kişi başına bir JPEG data URL tutar (en çok 400 bin karakter, `data:image/jpeg;base64,/9j/` önekiyle doğrulanır). reveal işlemi her çağrıda iki yönlü beğeniyi, engeli, 10 dakikalık süreyi ve iki fotoğrafın varlığını denetler; koşul sağlanmazsa veri dönmez. Fotoğraf isteği dakikada 10 ile sınırlı ve 450 KB'a kadar gövdeye izin veren tek işlemdir. Profil silinince fotoğraf da silinir. Fotoğraf şikâyetinde moderatör yalnız şikâyet edilen kişinin fotoğrafını açabilir.

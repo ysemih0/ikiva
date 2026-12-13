@@ -1,0 +1,118 @@
+# Dağıtım (CI/CD)
+
+Üretim dalı **cloudflare**. Bu dala giren her commit, testler ve derleme geçerse canlı siteyi (https://ikiva.pages.dev) otomatik günceller. Pages projesi Direct Upload ile oluştuğu için Git entegrasyonu yok. Yayını GitHub Actions ve Wrangler yapar. Yeni Cloudflare projesi, yeni D1 veya yeni Service Binding oluşturulmaz.
+
+## Akış
+
+| İş akışı | Tetikleyici | Ne yapar | Sır |
+| --- | --- | --- | --- |
+| `ci.yml` | cloudflare'e açılan PR, diğer dallara push | npm ci, depo hijyeni (sır/yerel dosya izlenmiyor mu), uygulanmış migration değişmemiş mi, npm test, npm run build, npm run build:pages | Yok |
+| `deploy.yml` | cloudflare'e push, elle | verify (test + iki derleme + şema kapısı) → deploy (Worker, Pages, duman testi) | `production` ortamı |
+| `migrate-d1.yml` | Yalnız elle | Bekleyen migration listesi, onay ve APPLY ile uygulama | `production-migrations` ortamı, gözden geçiren onayı |
+
+Güvence ve sınırlar:
+
+- Test veya derleme başarısızsa `deploy` işi hiç başlamaz (`needs: verify`).
+- Yayın sırası: Worker (`ikiva-pilot`) → Pages (`ikiva`, `--branch cloudflare`). Pages geçidi PILOT bağlantısıyla Worker'a gittiği için sunucu önce güncellenir.
+- Tek kuyruk: `concurrency: production-deploy`, `cancel-in-progress: false`. İki yayın ve migration aynı anda çalışmaz, sonraki bekler, yarıda kesilmez.
+- Migration deploy.yml içinde **çalışmaz**. Şema kapısı: depodaki en yeni migration numarası, repository variable `D1_LAST_APPLIED_MIGRATION` değerinden büyükse deploy durur. Sırası: migrate-d1.yml'i onaylayıp uygula, variable'ı güncelle, Deploy'u çalıştır.
+- Worker `wrangler deploy --keep-vars` ile gider. Worker sırları (AUTH_PEPPER, MODERATOR_HASH vb.) ve panelde/önceki yayında tanımlı değişkenler (REGISTRATION, CONTROLLER, CONTACT) korunur. Duman testi yayın öncesi ve sonrası `policy.open` değerini karşılaştırır, değiştiyse iş kırmızı biter.
+- `wrangler.live.json` yalnız çalışma anında üretilir (scripts/ci.mjs), Git'e girmez. Gerçek D1 kimliği sır olarak tutulur.
+- Eylemler yalnız `refs/heads/cloudflare` üzerinde çalışır. Çatal PR'larına sır verilmez, `pull_request_target` kullanılmaz. İş akışı izinleri `contents: read`.
+- Otomatik geri alma yok. Geri dönüş aşağıda.
+
+## Tek seferlik kurulum (hesap sahibi yapar)
+
+### 1. Cloudflare API token'ları (iki ayrı token)
+
+Cloudflare paneli → sağ üst profil → **My Profile** → **API Tokens** → **Create Token** → **Create Custom Token**.
+
+**Token A, yayın (adı: `ikiva-github-deploy`)**
+
+| Alan | Değer |
+| --- | --- |
+| Permissions | Account · **Workers Scripts** · Edit |
+| | Account · **Cloudflare Pages** · Edit |
+| Account Resources | Include · yalnız ikiva hesabı |
+| Zone Resources | Gerekmez, ekleme |
+| Client IP Filtering | Boş bırak (GitHub çalıştırıcı IP'leri değişir) |
+| TTL | İsteğe bağlı, örn. 1 yıl |
+
+**Token B, migration (adı: `ikiva-github-migrate`)**
+
+| Alan | Değer |
+| --- | --- |
+| Permissions | Account · **D1** · Edit |
+| Account Resources | Include · yalnız ikiva hesabı |
+
+Wrangler bir izin hatası verirse hata satırı eksik izni adıyla söyler. Yalnız onu ekleyin. Token'ı bir kez gösterir, kopyalayıp doğrudan GitHub'a yapıştırın. Sohbete, issue'ya veya koda yazmayın.
+
+Gerekli kimlikler: **Account ID** (Cloudflare paneli → Workers & Pages → sağ kenar çubuğunda "Account ID") ve **D1 Database ID** (Storage & Databases → D1 → `ikiva-pilot` → UUID).
+
+### 2. GitHub ortamları ve sırlar
+
+Repo → **Settings** → **Environments** → **New environment**.
+
+1. `production` oluştur. **Deployment branches and tags** → "Selected branches and tags" → `cloudflare` ekle. İsteğe bağlı: Required reviewers (tam otomatik yayın istiyorsanız boş bırakın).
+   - Environment secrets: `CLOUDFLARE_API_TOKEN` = **Token A**, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`.
+2. `production-migrations` oluştur. Deployment branches → yalnız `cloudflare`. **Required reviewers** işaretle ve kendinizi ekleyin (bu onay olmadan migration çalışmamalı).
+   - Environment secrets: `CLOUDFLARE_API_TOKEN` = **Token B**, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`.
+
+Secret'lar Settings → Environments → ortam adı → **Add environment secret** ile eklenir. Environment'ı workflow'dan önce yaratın, aksi halde GitHub onaysız, boş ortamı otomatik açar.
+
+### 3. Repository variables
+
+Settings → **Secrets and variables** → **Actions** → **Variables** → **New repository variable**:
+
+| Ad | Değer |
+| --- | --- |
+| `D1_LAST_APPLIED_MIGRATION` | Üretim D1'e uygulanmış son migration'ın dört hanesi. PROGRESS.md'ye göre 0003/0004 uygulanmamış, yani büyük olasılıkla `0002`. Emin değilseniz önce Migrate D1 → mode `list` çalıştırıp bekleyen listesine bakın, ondan sonra değeri girin. |
+| `SITE_URL` | İsteğe bağlı. Varsayılan https://ikiva.pages.dev |
+
+### 4. Dal koruması (önerilir)
+
+Settings → **Branches** → **Add branch ruleset** (veya classic rule) → hedef `cloudflare` → **Require a pull request before merging**, **Require status checks to pass** (`test` işi) ve **Block force pushes**. Böylece doğrudan push ve doğrulanmamış değişiklik engellenir. Branş korumasını açmazsanız CI yine çalışır ama doğrudan push'u yalnız `deploy.yml` doğrulama işi yakalar.
+
+### 5. İlk yayın
+
+0003 ve 0004 üretimde henüz uygulanmadıysa (PROGRESS.md madde 30), sıra:
+
+1. Actions → **Migrate D1** → Run workflow → branch `cloudflare`, mode `list`. Bekleyen migration'ları doğrulayın.
+2. Yeniden çalıştır: mode `apply`, confirm `APPLY`. Onay isteğini verin. Log, uygulama öncesi D1 Time Travel yer imini yazar, bunu saklayın.
+3. `D1_LAST_APPLIED_MIGRATION` = `0004`.
+4. Actions → **Deploy** → Run workflow (veya cloudflare'e bir merge).
+
+Dikkat: 0003 `sessions` tablosunu yeniden oluşturur (kopyala, DROP, RENAME) ve oturumları `people.owner` kaydına bağlar. 0004 `photos` tablosu ve `reports.kind` sütunu ekler. Eski Worker kodunun yeni şemayla uyumu doğrulanmadı. Migration ile yeni Worker yayını arasındaki kısa aralıkta oturum açma/kayıt hata verebilir ya da oturumlar düşebilir. Bu iki adımı arka arkaya ve düşük trafikte yapın, Time Travel yer imini saklayın.
+
+## Günlük kullanım
+
+1. `git switch -c <ajan>/<konu> origin/cloudflare` ile ayrı dal aç.
+2. `npm ci && npm test && npm run build && npm run build:pages` yerelde geçsin.
+3. Dalı it, cloudflare'e PR aç. `ci.yml` yeşil olmadan birleştirme.
+4. Birleştirme → `deploy.yml` otomatik çalışır. Actions sekmesinden izleyin.
+5. Şema değiştiyse: yeni migration dosyası ekle (`npm run db:generate`), PR birleşsin. Deploy şema kapısında durur. Migrate D1'i çalıştır, variable'ı güncelle, Deploy'u yeniden çalıştır.
+
+## Geri alma
+
+- **Worker:** `npx wrangler rollback --config wrangler.live.json` (yerel, Cloudflare girişiyle) veya Cloudflare paneli → Workers & Pages → ikiva-pilot → Deployments → önceki sürümü "Rollback". Panel yolu token gerektirmez.
+- **Pages:** Cloudflare paneli → Workers & Pages → ikiva → Deployments → önceki yayın → "Rollback to this deployment".
+- **Kod:** Sorunlu PR'ı git revert ile geri alıp cloudflare'e gönderin. Deploy yeniden çalışır.
+- **Veritabanı:** Migration geri alınmaz. Uygulama öncesi kaydedilen Time Travel yer imi için `npx wrangler d1 time-travel restore ikiva-pilot --bookmark <yer-imi>` kullanılır. Bu, sonrasındaki tüm yazmaları da geri sarar. Yalnız kullanıcı onayıyla.
+
+## Güvenlik notları
+
+- Sırları loglamayın. `echo` ile secret yazdırmayın. Betikler D1 kimliğini yazdırmaz.
+- Token'ı döndürmek için Cloudflare'de yenisini oluşturun, GitHub'da secret'ı güncelleyin, eskisini silin.
+- Üçüncü taraf Action'lar yalnız `actions/*`. Dependabot aylık sürüm günceller. Sıkı bir SHA sabitleme isterseniz bu dosyadaki `@v4` ifadelerini commit SHA'sı ile değiştirin.
+- Yönetim ve moderatör sırlarını (MODERATOR_HASH, AUTH_PEPPER) yalnız Worker ayarlarında tutun, bu iş akışlarına koymayın.
+- Ücretli hizmet yok: GitHub Actions (kamu depoda ücretsiz, özel depoda ücretsiz kota), Cloudflare Free planı. Kotaya yaklaşılırsa bildirin, plan yükseltmeyin.
+
+## Sorun giderme
+
+| Belirti | Neden |
+| --- | --- |
+| verify "Şema kapısı" kırmızı | Yeni migration var veya `D1_LAST_APPLIED_MIGRATION` tanımsız. Yukarıdaki 5. adım. |
+| deploy "Authentication error [code: 10000]" | Token A izinleri veya hesap kapsamı yanlış, ya da secret yanlış ortamda. |
+| `CLOUDFLARE_D1_DATABASE_ID geçerli bir D1 UUID` | Secret boş veya UUID değil. |
+| Duman testi "Kayıt durumu değişti" | Yayın REGISTRATION değişkenini değiştirmiş. Panelde Worker → Settings → Variables kontrol edin, gerekirse Worker rollback. |
+| Duman testi 1010 uyarısı | Cloudflare otomatik istemciyi engelledi, API doğrulanamadı. Tarayıcıdan ana sayfa ve /kayit kontrol edin. |
