@@ -5,13 +5,14 @@ test("Üretim koşulları ve yerel ayrım", () => {
   const url = "https://ikiva.pages.dev",
     env = {
       REGISTRATION: "open",
-      CONTROLLER: "Örnek",
-      CONTACT: "test@example.org",
-      TRANSFER_REVIEW: "complete",
-      AGE_SCOPE: "exempt",
+      AUTH_PEPPER: "x".repeat(64),
       MODERATOR_HASH: "a".repeat(64),
     };
   assert.equal(policy(env, url).open, true);
+  assert.equal(policy({ ...env, REGISTRATION: "closed" }, url).open, false);
+  assert.equal(policy(env, "https://preview.ikiva.pages.dev").open, false);
+  assert.equal(policy(env, "https://other.workers.dev").open, false);
+  assert.equal(policy({}, url).open, false);
   for (const k of Object.keys(env))
     assert.equal(policy({ ...env, [k]: "" }, url).open, false);
   assert.equal(policy({}, "http://127.0.0.1:8791").open, true);

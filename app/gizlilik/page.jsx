@@ -25,9 +25,9 @@ export default function Privacy() {
         </p>
       ) : (
         <p>
-          Veri sorumlusu ve başvuru kanalı henüz ilan edilmedi. Genel üyelik
-          kapalı. Bu metin mevcut işleyişi açıklar. Deneme için kurgusal
-          bilgiler kullan.
+          Veri sorumlusu ve başvuru kanalı henüz ilan edilmedi. Bu metin mevcut
+          işleyişi açıklar. Yalnız cihazda test seçeneğini kullanırsan
+          yanıtların sunucuya gönderilmez.
         </p>
       )}
       <p>
@@ -39,13 +39,13 @@ export default function Privacy() {
       </p>
       <h3>Amaç ve hukuki dayanak</h3>
       <p>
-        Üyelik açıldığında hesap ve mesaj hizmeti için gerekli veriler
-        sözleşmenin kurulması ve ifası, kötüye kullanımı önlemek için sınırlı
-        güvenlik kayıtları hak ve özgürlüklerin gözetilmesi koşuluyla meşru
-        menfaat, zorunlu resmi talepler hukuki yükümlülük kapsamında
-        değerlendirilir. İsteğe bağlı profil analizi, görünürlük ve araştırma
-        için seçimlerin ayrı alınır. Hassas bilgileri ve başka kişilerin
-        verilerini serbest metne yazma.
+        Hesap açtığında hesap ve mesaj hizmeti için gerekli veriler sözleşmenin
+        kurulması ve ifası, kötüye kullanımı önlemek için sınırlı güvenlik
+        kayıtları hak ve özgürlüklerin gözetilmesi koşuluyla meşru menfaat,
+        zorunlu resmi talepler hukuki yükümlülük kapsamında değerlendirilir.
+        İsteğe bağlı profil analizi, görünürlük ve araştırma için seçimlerin
+        ayrı alınır. Hassas bilgileri ve başka kişilerin verilerini serbest
+        metne yazma.
       </p>
       <h3>Bu cihazda</h3>
       <p>
@@ -57,11 +57,12 @@ export default function Privacy() {
         Kullanıcı adını, şifre doğrulama kaydını, yaş hesabı için doğum
         tarihini, takma adını, ayarlarını ve yanıtlarını sunucuda tutarız.
         Barındırma ve oturum için Cloudflare Workers, veri saklamak için D1
-        kullanılır. Yurt dışında işleme söz konusu olabilir. Yurt dışı aktarım
-        koşulları netleşmeden genel kayıt açılmaz. Hizmet sağlayıcısı ve yasal
-        olarak yetkili makamlar dışında, diğer üyeler yalnızca paylaşmayı
-        seçtiğin bilgileri ve onlara gönderdiğin mesajları görür. Oturum çerezi
-        en çok yedi gün geçerlidir. Profilin başlangıçta gizli.
+        kullanılır. Yurt dışında işleme söz konusu olabilir. Yurt dışı
+        aktarımına ilişkin hukuki inceleme henüz tamamlanmadı. Hizmet
+        sağlayıcısı ve yasal olarak yetkili makamlar dışında, diğer üyeler
+        yalnızca paylaşmayı seçtiğin bilgileri ve onlara gönderdiğin mesajları
+        görür. Oturum çerezi en çok yedi gün geçerlidir. Profilin başlangıçta
+        gizli.
       </p>
       <p>
         Keşfi açarsan takma ad, yaş, şehir, tanıtım, ilgi alanları ve karşılıklı

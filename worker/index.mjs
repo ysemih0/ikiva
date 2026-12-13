@@ -160,11 +160,6 @@ async function handle(req, env, ctx) {
   };
   if (b.op === "policy") {
     if (b.invitation) settings.invited = !!(await enrollment(b.invitation));
-    if (settings.open && !settings.test)
-      settings.open = !!(await sql(
-        "SELECT 1 FROM people WHERE owner=? AND hidden=0",
-        "mod:" + env.MODERATOR_HASH,
-      ).first());
     return respond({
       ...settings,
       challenge: env.AUTH_PEPPER ? [now, await stamp(now)] : null,
@@ -300,14 +295,11 @@ async function handle(req, env, ctx) {
           400,
         );
       if (setup) owner = "mod:" + env.MODERATOR_HASH;
-      else if (!settings.test)
+      if (!setup && !invite && !settings.test)
         check(
-          await sql(
-            "SELECT 1 FROM people WHERE owner=? AND hidden=0",
-            "mod:" + env.MODERATOR_HASH,
-          ).first(),
-          "Kayıt geçici olarak kapalı.",
-          403,
+          b.hosting === true,
+          "Sunucuda veri işleme bilgisini kontrol et.",
+          400,
         );
       p = setup
         ? { name: "Yönetici", visible: false, notify: false, consent: now }
@@ -319,6 +311,7 @@ async function handle(req, env, ctx) {
         adult: true,
         account: true,
         imported: !!b.transfer,
+        hosting: b.hosting === true,
       };
       await limit(env.SIGNUPS, "signup:" + ip);
       recovery = random();

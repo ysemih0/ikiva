@@ -58,7 +58,7 @@ export default function Site() {
   useEffect(() => {
     api("policy", { invitation: entry.invitation || undefined })
       .then(setPolicy)
-      .catch(() => setPolicy({ open: false }));
+      .catch(() => setPolicy({ open: false, unavailable: true }));
     mode(localStorage.theme === "dark");
     token.current = location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1] || "";
     const enter =
@@ -211,6 +211,7 @@ export default function Site() {
             setup: setup || undefined,
             adult: f.has("adult"),
             informed: f.has("informed"),
+            hosting: f.has("hosting"),
             importConsent: f.has("transfer"),
             website: f.get("website"),
             challenge: policy?.challenge,
@@ -426,13 +427,17 @@ export default function Site() {
             <p>
               {setup
                 ? "Yönetici hesabı keşifte görünmez."
-                : policy?.invited
-                  ? "Davet geçerli. Yalnız kurgusal bilgilerle dene. Üyelik sonrası keşfi Ayarlar’dan açabilirsin."
-                  : join && !loginMode && !policy?.open
-                    ? "Üyelik şu anda kapalı test davetiyle açılıyor. Davet bağlantını doğrudan açabilir veya buraya yapıştırabilirsin."
-                    : policy?.open
-                      ? "Keşif isteğe bağlı. Testi hesabın olmadan da çözebilirsin."
-                      : "Ücretsiz testi bu tarayıcıda çözebilirsin. Yeni hesap için test daveti gerekiyor."}
+                : !policy
+                  ? "Kayıt bilgileri yükleniyor…"
+                  : policy.unavailable
+                    ? "Kayıt bilgileri alınamadı. Lütfen sayfayı yenile."
+                    : policy.invited
+                      ? "Davet geçerli. Yalnız kurgusal bilgilerle dene. Üyelik sonrası keşfi Ayarlar’dan açabilirsin."
+                      : join && !loginMode && !policy?.open
+                        ? "Üyelik şu anda kapalı test davetiyle açılıyor. Davet bağlantını doğrudan açabilir veya buraya yapıştırabilirsin."
+                        : policy?.open
+                          ? "Üyelik ücretsiz. Profilin gizli başlar. İnsanlarla tanışmak için yaşam hedeflerinden ilişki amacını seç, Ayarlar’da şehrini gir ve keşfi aç."
+                          : "Ücretsiz testi bu tarayıcıda çözebilirsin. Yeni hesap için test daveti gerekiyor."}
             </p>
             {!join && !setup && !token.current && !loginMode && (
               <form onSubmit={register} className="stack">
@@ -484,6 +489,7 @@ export default function Site() {
               join &&
               !loginMode &&
               !setup &&
+              !policy.unavailable &&
               !policy.open &&
               !policy.invited && (
                 <form
@@ -565,8 +571,10 @@ export default function Site() {
                         {policy.test
                           ? "Yalnızca kurgusal bilgilerle dene. "
                           : ""}
-                        Benzersiz bir şifre seç. E-posta istemiyoruz. Hesap
-                        açınca kurtarma anahtarını sakla.
+                        Açık beta · Kimlik ve yaş doğrulanmaz. Takma ad kullan,
+                        hassas bilgilerini paylaşma. Benzersiz bir şifre seç.
+                        E-posta istemiyoruz. Hesap açınca kurtarma anahtarını
+                        sakla.
                       </small>
                       <input
                         name="website"
@@ -612,6 +620,14 @@ export default function Site() {
                         işlenmesine izin veriyorum. Üyeliksiz test için bu izni
                         vermem gerekmiyor.
                       </label>
+                      {!setup && !policy.test && !policy.invited && (
+                        <label className="check">
+                          <input name="hosting" type="checkbox" required />
+                          Hesap verilerimin Cloudflare altyapısında tutulacağını
+                          ve yurt dışında işlenebileceğini okudum. İstersem
+                          testi hesap açmadan cihazımda çözebilirim.
+                        </label>
+                      )}
                       {policy.invited && (
                         <label className="check">
                           <input name="trial" type="checkbox" required />

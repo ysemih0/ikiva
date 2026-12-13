@@ -271,7 +271,7 @@ export async function service(
       .flatMap((row) => {
         const q = parse(row),
           result = match(p, q);
-        if (!result) return [];
+        if (!result || !!p.trial !== !!q.trial) return [];
         const { name, city, bio, tags, tone } = q;
         return [
           {
@@ -419,6 +419,7 @@ export async function service(
   const peer = await one("SELECT * FROM people WHERE id=? AND hidden=0", id);
   check(peer);
   let q = parse(peer);
+  if (op === "like" || op === "pass") check(!!p.trial === !!q.trial);
   const a = await one("SELECT * FROM actions WHERE actor=? AND peer=?", u, id);
   const other = await one(
     "SELECT * FROM actions WHERE actor=? AND peer=?",

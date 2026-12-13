@@ -1,17 +1,17 @@
-export const notice = "2026-12-13.2";
+export const notice = "2026-12-13.3";
 export const hex64 = (v) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 export function policy(env, origin) {
   const local = origin === "http://127.0.0.1:8791";
   const controller = env.CONTROLLER?.trim() || "";
   const contact = env.CONTACT?.trim() || "";
   const test = local || env.QA_ONLY === "isolated";
+  // Explicit deployment switch. Never infer legal status from availability.
   const open =
     test ||
     (env.REGISTRATION === "open" &&
-      Boolean(controller && contact) &&
-      env.TRANSFER_REVIEW === "complete" &&
-      env.AGE_SCOPE === "exempt" &&
-      hex64(env.MODERATOR_HASH));
+      origin === "https://ikiva.pages.dev" &&
+      hex64(env.MODERATOR_HASH) &&
+      env.AUTH_PEPPER?.length >= 32);
   return { open, test, controller, contact, notice };
 }
 export function accepts(b) {
