@@ -9,3 +9,5 @@ export const reports=table("reports",{id:text().primaryKey(),actor:person(),peer
 export const links=table("links",{token:text().primaryKey(),host:person(),guest:text().references(()=>people.id,{onDelete:"cascade"}),expires:num().notNull(),confirmed:num().notNull()},t=>[index("host").on(t.host),index("guest").on(t.guest)])
 export const limits=table("limits",{key:text().primaryKey(),hits:num().notNull(),until:num().notNull()},t=>[index('expiry').on(t.until)])
 export const outcomes=table("outcomes",{actor:person(),peer:person(),stage:text().notNull(),at:num().notNull(),data:text().notNull()},t=>[primaryKey({columns:[t.actor,t.peer,t.stage]})])
+
+export const exposures=table('exposures',{actor:person(),peer:person(),day:num().notNull(),version:text().notNull(),position:num().notNull(),indexScore:num(),coverage:num().notNull(),model:text().notNull()},t=>[primaryKey({columns:[t.actor,t.peer,t.day]}),index("exposed_peer").on(t.peer)])

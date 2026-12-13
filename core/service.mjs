@@ -51,7 +51,7 @@ export async function service(db,owner,b,admin=false,now=Date.now()){
  await db.batch([sql('DELETE FROM people WHERE id=?',u),sql('DELETE FROM limits WHERE substr(key,1,?)=?',owner.length+1,owner+':')])
  return {}
  }
- if(op==='export')return {profile:p,actions:await all('SELECT * FROM actions WHERE actor=?',u),sent:await all('SELECT * FROM chat WHERE sender=?',u),reports:await all('SELECT reason,at,state FROM reports WHERE actor=?',u),feedback:await all('SELECT * FROM outcomes WHERE actor=?',u)}
+ if(op==='export')return {profile:p,exposures:await all('SELECT * FROM exposures WHERE actor=?',u),actions:await all('SELECT * FROM actions WHERE actor=?',u),sent:await all('SELECT * FROM chat WHERE sender=?',u),reports:await all('SELECT reason,at,state FROM reports WHERE actor=?',u),feedback:await all('SELECT * FROM outcomes WHERE actor=?',u)}
  if(op==='moderate'){
  check(admin)
  if(id){
@@ -71,7 +71,7 @@ export async function service(db,owner,b,admin=false,now=Date.now()){
  if(!p.research&&next.research)next.optIn=now
  const rev=int(1,1e9).parse(b.rev)
  const tasks=[sql('UPDATE people SET data=?,active=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(next),+next.visible,u,rev)]
- if(!next.research&&p.research)tasks.push(sql('DELETE FROM outcomes WHERE (actor=? OR peer=?) AND EXISTS(SELECT 1 FROM people WHERE id=? AND rev=? AND json_extract(data,\'$.research\')=0)',u,u,u,rev+1))
+ if(!next.research&&p.research)for(const table of ['exposures','outcomes'])tasks.push(sql('DELETE FROM '+table+' WHERE (actor=? OR peer=?) AND EXISTS(SELECT 1 FROM people WHERE id=? AND rev=? AND json_extract(data,\'$.research\')=0)',u,u,u,rev+1))
  const [res]=await db.batch(tasks)
  check(res.meta.changes===1,'Başka bir sekmede değişiklik var. Sayfayı yenile.',409)
  return {p:next,rev:rev+1}
@@ -79,15 +79,24 @@ export async function service(db,owner,b,admin=false,now=Date.now()){
  check(!me.hidden,'Hesabın incelemede.')
  if(op==='discover'){
  check(me.active,'Önce keşfi aç.')
- const after=b.after?z.string().uuid().parse(b.after):''
- const rows=await all(`SELECT id,data FROM people p WHERE active=1 AND hidden=0 AND id>? AND id<>? AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=? AND peer=p.id) AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=p.id AND peer=? AND kind='block') ORDER BY id LIMIT 41`,after,u,u,u)
+ const cursor=b.after?z.object({id:z.string().uuid(),wrap:z.boolean(),pivot:z.string().regex(/^[0-9a-f]{8}$/)}).parse(b.after):null
+ const pivot=cursor?.pivot??((parseInt(u.slice(0,8),16)+Math.imul(Math.floor(now/day),2654435761))>>>0).toString(16).padStart(8,'0')
+ const after=cursor?.id??pivot
+ const window=(lower,upper,limit)=>all(`SELECT id,data FROM people p WHERE active=1 AND hidden=0 AND id>? AND id<? AND id<>? AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=? AND peer=p.id) AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=p.id AND peer=? AND kind='block') ORDER BY id LIMIT ?`,lower,upper,u,u,u,limit)
+ const rows=await window(after,cursor?.wrap?pivot:'z',41)
+ if(!cursor?.wrap&&rows.length<41)rows.push(...await window('',pivot,41-rows.length))
  const cards=rows.slice(0,40).flatMap(row=>{
  const q=parse(row),result=match(p,q)
  if(!result)return []
  const {name,city,bio,tags,tone}=q
  return [{id:row.id,name,city,bio,tags,tone,age:age(q.birth),result}]
  }).sort((a,b)=>(b.result.score??-1)-(a.result.score??-1))
- return {cards,after:rows.length>40?rows[39].id:null}
+ if(p.research){
+ const jobs=cards.flatMap(({id,result},pos)=>[
+ sql("INSERT OR IGNORE INTO exposures SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM people WHERE id IN (?,?) AND json_extract(data,'$.research')=1)=2",u,id,Math.floor(now/day),config.version,pos+1,result.score,result.coverage,'full',u,id)])
+ if(jobs.length)await db.batch(jobs)
+ }
+ return {cards,after:rows.length>40?{id:rows[39].id,wrap:rows[39].id<pivot,pivot}:null}
  }
  if(op==='matches'){
  let rows=await all(`SELECT p.id,p.data,a.at,b.at otherAt,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>a.seen) unread FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer JOIN people p ON p.id=a.peer WHERE a.actor=? AND a.kind='like' AND b.kind='like' AND p.hidden=0 ORDER BY max(a.at,b.at) DESC`,u,u)
@@ -154,14 +163,14 @@ export async function service(db,owner,b,admin=false,now=Date.now()){
  }
  if(op==='messages'){
  let rows=await all('SELECT id,sender,body,at FROM chat WHERE ((sender=? AND recipient=?) OR (sender=? AND recipient=?)) AND id<? ORDER BY id DESC LIMIT 60',u,id,id,u,int(1,Number.MAX_SAFE_INTEGER).parse(b.before??Number.MAX_SAFE_INTEGER))
- if(rows.length)await run('UPDATE actions SET seen=max(seen,?) WHERE actor=? AND peer=?',rows[0].id,u,id)
+ if(rows.length&&rows[0].id>a.seen)await run('UPDATE actions SET seen=max(seen,?) WHERE actor=? AND peer=?',rows[0].id,u,id)
  return {messages:rows.reverse().map(({sender,...r})=>({...r,mine:sender===u}))}
  }
  if(op==='feedback'){
  check(p.research&&q.research)
  valid([0,7,30,90,180].includes(b.stage)&&now>=Math.max(a.at,other.at)+day*b.stage)
  const data=z.object({met:z.boolean(),fit:int(1,5),communication:int(1,5)}).parse(b.data)
- await run('INSERT OR REPLACE INTO outcomes VALUES(?,?,?,?,?)',u,id,String(b.stage),now,JSON.stringify({...data,version:config.version}))
+ await run("INSERT OR REPLACE INTO outcomes SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM people WHERE id IN (?,?) AND json_extract(data,'$.research')=1)=2",u,id,String(b.stage),now,JSON.stringify({...data,version:config.version}),u,id)
  return {}
  }
  check(false)

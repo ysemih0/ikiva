@@ -6,3 +6,4 @@
 5. Keşif, moderasyon, davet, sohbet ve takip ekranları bağlandı. npm test 7/7. tsc --noEmit hata vermedi. Tarayıcı kontrolü devam ediyor.
 6. 390×810 tarayıcı çerçevesinde açık/koyu tema, misafir testi, yenileme ve yaşam hedefleri incelendi. İlk denemede Panelim yerel /signin-with-chatgpt yoluna gitti (404). Misafir oturumu denetimi düzeltildi, ikinci denemede panelde 1/105 ve ikinci soru görüldü. Dekoratif taşma için yatay kırpma eklendi. Gerçek telefon testi yapılmadı.
 7. Karşılaştırma stratejileri, kullanıcı ayrımlı doğrulama ve varsayımsal kota testleri. npm test 10/10. Gerçek yük testi veya model performansı ölçülmedi.
+8. Günlük kaydırılmış aday penceresi, izinli öneri kayıtları, ikinci migration. 46 adayda iki sayfa, tekrar yok. İzin iptali temizliği dahil npm test 11/11.

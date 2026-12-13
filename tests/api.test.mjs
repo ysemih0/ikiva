@@ -1,11 +1,11 @@
 import {DatabaseSync} from 'node:sqlite'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
 import {service} from '../core/service.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 function fixture(){
  const s=new DatabaseSync(':memory:')
- s.exec(readFileSync('drizzle/0000_remarkable_solo.sql','utf8').replaceAll('--> statement-breakpoint',''))
+ for(const file of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())s.exec(readFileSync('drizzle/'+file,'utf8').replaceAll('--> statement-breakpoint',''))
  const db={prepare:q=>({bind:(...v)=>{let t=s.prepare(q);return {run:()=>({meta:t.run(...v)}),first:()=>t.get(...v),all:()=>({results:t.all(...v)})}}}),batch:tasks=>tasks.map(t=>t.run())}
  return (owner,op,b={},admin=false)=>service(db,owner,{op,...b},admin)
 }
@@ -86,4 +86,15 @@ test('görünürlük, şikâyet ve üçüncü kişinin mesaj sınırı',async()=
  await f('AA','save',{p:{...p,visible:false},rev:2})
  await assert.rejects(f('AA','discover'))
  assert.equal((await f('AA','matches')).list.length,1)
+})
+test('izin geri alma ve iki sayfada benzersiz adaylar',async()=>{
+ let f=fixture(),p=await setup(f,'AA')
+ for(let i=0;i<46;i++)await setup(f,'B'+i)
+ let a=await f('AA','discover')
+ let b=await f('AA','discover',{after:a.after})
+ assert.equal(a.cards.length,40);assert.equal(b.cards.length,6)
+ assert.equal(new Set([...a.cards,...b.cards].map(x=>x.id)).size,46)
+ assert.equal((await f('AA','export')).exposures.length,46)
+ await f('AA','save',{p:{...p,research:false},rev:2})
+ assert.equal((await f('AA','export')).exposures.length,0)
 })

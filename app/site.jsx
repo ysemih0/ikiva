@@ -2,9 +2,9 @@
 import {Quiz,Dashboard,Select} from "./assessment"
 import {useEffect,useState,useRef} from 'react'
 import {Brand,Home,Theme,Motif} from './home'
-import {blank,sections,traits,priority,genders,intros,names,endpoints} from '../core/tr.mjs'
-import {profile} from '../core/model.mjs'
-import {Check,ChevronLeft,Compass,MessagesSquare,UserRound,Settings2,Blend,Download,Sun,PenLine,Share2} from 'lucide-react'
+import {blank,sections,priority,genders} from '../core/tr.mjs'
+
+import {ChevronLeft,Download} from 'lucide-react'
 async function api(op,data={}){
  const r=await fetch('/api',{method:'POST',headers:{'content-type':'application/json','x-ikiva':'1'},body:JSON.stringify({op,...data})})
  const v=await r.json()
@@ -13,6 +13,7 @@ async function api(op,data={}){
 }
 const signin=()=>location.assign('/signin-with-chatgpt?return_to='+encodeURIComponent('/?panel=1'+location.hash))
 export default function Site(){
+ const [ready,readySet]=useState(false)
  const [dark,D]=useState(false),[screen,S]=useState('home'),[p,P]=useState(null),[admin,A]=useState(false),[toast,T]=useState(''),[pending,B]=useState(false)
  const rev=useRef(0),timer=useRef(),local=useRef(false),auth=useRef(null),token=useRef('')
  function tell(t){clearTimeout(timer.current);T(t);timer.current=setTimeout(()=>T(''),4200)}
@@ -23,7 +24,7 @@ export default function Site(){
  mode(localStorage.theme==='dark')
  token.current=location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1]||''
  const enter=location.search.includes('panel=1')||!!token.current
- api('me').then(r=>{auth.current=true;A(r.admin);rev.current=r.rev;if(!r.p&&localStorage.ikiva&&!enter){local.current=true;P(JSON.parse(localStorage.ikiva))}else P(r.p);if(enter)go(r.p?token.current?'Davet':'Profil':'register')}).catch(e=>{auth.current=e.status===401?false:null;if(localStorage.ikiva&&!enter){local.current=true;P(JSON.parse(localStorage.ikiva))}if(enter)go('register')})
+ api('me').then(r=>{auth.current=true;A(r.admin);rev.current=r.rev;if(!r.p&&localStorage.ikiva&&!enter){local.current=true;P(JSON.parse(localStorage.ikiva))}else P(r.p);if(r.p)S(old=>old==='register'?'Profil':old);if(enter)go(r.p?token.current?'Davet':'Profil':'register')}).catch(e=>{auth.current=e.status===401?false:null;if(localStorage.ikiva&&!enter){local.current=true;P(JSON.parse(localStorage.ikiva))}if(enter)go('register')}).finally(()=>readySet(true))
  },[])
  function start(){go(p?'Profil':'register')}
  function login(){if(p||auth.current===true)start();else signin()}
@@ -63,9 +64,9 @@ export default function Site(){
  <main className="desk stack">
  {toast&&<div role="status" className="toast" onClick={()=>T('')}>{toast}</div>}
  {screen==='register'?<div className="sheet stack"><div className="eyebrow">Özel sürüm · 18+</div><h2>Nasıl başlamak istersin?</h2><p>Keşif başlangıçta kapalı. Testi sadece bu cihazda çözebilir veya ilerlemeni hesabına kaydedebilirsin. Deneme için kurgusal bilgiler kullan.</p>
- {!token.current&&<form onSubmit={register} className="stack"><input type="hidden" name="mode" value="local"/><label className="check"><input required type="checkbox"/>18 yaşımı doldurdum. Yanıtlarım bu tarayıcıda saklansın.</label><button disabled={pending} className="primary">Bu cihazda teste başla</button></form>}
+ {!token.current&&<form onSubmit={register} className="stack"><input type="hidden" name="mode" value="local"/><label className="check"><input required type="checkbox"/>18 yaşımı doldurdum. Yanıtlarım bu tarayıcıda saklansın.</label><button disabled={pending||!ready} className="primary">Bu cihazda teste başla</button></form>}
  <hr/><h3>Hesapla devam et</h3>
- {auth.current===false?<button className="outline" onClick={signin}>ChatGPT ile giriş yap</button>:<form className="stack" onSubmit={register}><label>Takma ad<input name="name" required minLength={2} maxLength={32}/></label><label>Doğum tarihi<input required type="date" name="birth"/></label><label className="check"><input required type="checkbox"/>18 yaşımı doldurdum. Profilimin ve yanıtlarımın hesabıma kaydedilmesini kabul ediyorum.</label><button className="outline" disabled={pending}>Hesabımı oluştur</button></form>}
+ {!ready?<p>Oturum kontrol ediliyor…</p>:auth.current===false?<button className="outline" onClick={signin}>ChatGPT ile giriş yap</button>:<form className="stack" onSubmit={register}><label>Takma ad<input name="name" required minLength={2} maxLength={32}/></label><label>Doğum tarihi<input required type="date" name="birth"/></label><label className="check"><input required type="checkbox"/>18 yaşımı doldurdum. Profilimin ve yanıtlarımın hesabıma kaydedilmesini kabul ediyorum.</label><button className="outline" disabled={pending}>Hesabımı oluştur</button></form>}
  <a className="link" href="/gizlilik" target="_blank">Gizlilik ve veri kullanımı</a></div>:p&&<>
  {screen!=='Test'&&<div className="tabs">{tabs.map(t=><button disabled={pending} key={t} className={t===screen?'on':''} onClick={()=>go(t)}>{t}{p.notify&&t==='Mesajlar'&&unread>0?' ('+unread+')':''}</button>)}</div>}
  {offline&&screen!=='Test'&&<p>Yalnızca bu tarayıcıda · <button className="link" onClick={()=>{local.current=false;P(null);go('register')}}>Ayrı hesap oluştur</button></p>}
@@ -89,7 +90,7 @@ function Settings({p,save,go,begin,offline,api,tell,act,admin,busy}){
  <p>İlişki amacın · {sections[2][0].split('|')[p.answers['2-0']?.x]||'Henüz seçilmedi'}</p>
  <button className="outline" onClick={()=>begin(60)}>Yaşam hedeflerini düzenle</button><small>Bölüm değiştirmeden önce ayarlarını kaydet.</small>
  {check('notify','Okunmamış mesaj sayısını menüde göster')}
- {check('research','İsteğe bağlı ilişki değerlendirmelerimi model araştırması için sakla. İzni kapatırsam ilgili değerlendirmeleri sil.')}
+ {check('research','İkimiz de izin verirsek öneri sırasını, gününü, uyum puanını ve isteğe bağlı ilişki değerlendirmelerimi model araştırması için sakla. İzni kapatırsam ilgili değerlendirmeleri sil.')}
  {check('visible','Keşfi aç. Takma adım, yaşım, şehrim, tanıtımım, ilgi alanlarım ve karşılıklı uyum özetim uygun adaylara gösterilsin.')}
  <p>Keşif için şehir ve ilişki amacı gerekli. Keşfi durdurmak mevcut eşleşmelerini etkilemez.</p>
  <button className="primary" disabled={busy} onClick={async()=>{if(await save(v,true))tell('Ayarların kaydedildi.')}}>Ayarları kaydet</button>
