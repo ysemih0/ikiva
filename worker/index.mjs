@@ -195,12 +195,6 @@ async function handle(req, env, ctx) {
       400,
     );
     await fresh();
-    if (!settings.test)
-      check(
-        b.hosting === true,
-        "Sunucuda veri işleme bilgisini kontrol et.",
-        400,
-      );
     await limit(env.LOGIN, "ip:" + ip);
     await limit(env.SIGNUPS, "signup:" + ip);
     const p = initialProfile(b, now);
@@ -211,7 +205,6 @@ async function handle(req, env, ctx) {
       account: false,
       guest: true,
       imported: false,
-      hosting: b.hosting === true,
     };
     const session = random(),
       owner = crypto.randomUUID();
@@ -361,12 +354,6 @@ async function handle(req, env, ctx) {
 
       if (!setup) await fresh();
       if (setup) owner = "mod:" + env.MODERATOR_HASH;
-      if (!setup && !invite && !settings.test)
-        check(
-          b.hosting === true,
-          "Sunucuda veri işleme bilgisini kontrol et.",
-          400,
-        );
       p = setup
         ? { name: "Yönetici", visible: false, notify: false, consent: now }
         : initialProfile(b, now);
@@ -377,7 +364,6 @@ async function handle(req, env, ctx) {
         adult: true,
         account: true,
         imported: !!b.transfer,
-        hosting: b.hosting === true,
       };
       await limit(env.SIGNUPS, "signup:" + ip);
       recovery = random();
