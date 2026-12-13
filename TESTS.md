@@ -17,3 +17,6 @@ Sunucu testleri gerçek SQL şemasına ve service işlevine gider. Adaptör bell
 ## 1.1 Cloudflare
 
 npm test 12/12. npm run build Vite ve Worker dry-run başarılı. Yerel D1 + gerçek HTTP ile scripts/check-local.mjs iki hesap, yanlış pilot kodu, yanlış şifre, oturum iptali, kayıt, profil düzenleme, karşılıklı beğeni, tek yönlü mesaj reddi, WebSocket, artımlı sohbet, engel ve hesap silme geçti. Canlıya üç migration uygulandı. Otomatik HTTP istemcisi 403/1010 aldı. Gerçek Chrome'da ana sayfa ve yeni kayıt ekranı açıldı. Canlı sentetik hesap oluşturulmadı. Sunucu yük testi yapılmadı. Önceki bölümdeki Sites kontrolleri 1.0 içindir.
+
+## Pages
+npm run build:pages ardından npm run dev:pages çalıştırın. Boş yerel D1 ve .dev.vars ile başka terminalde node scripts/check-local.mjs çalıştırın. Üretimde test hesabı açmayın. 13. test yanlış Origin, eksik bağ ve Pages önizleme adreslerinin kapalı olduğunu doğrular. Yerel entegrasyon iki Worker ve bağımsız geçici D1 üzerinde geçti.
