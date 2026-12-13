@@ -106,7 +106,7 @@ test("demografi, aday karşılaştırma, sızıntı ve kota", () => {
   );
 });
 import { mini } from "../core/tr.mjs";
-import { categories } from "../core/model.mjs";
+import { categories, top } from "../core/model.mjs";
 test("Mini-IPIP kısa form, tam form önceliği", () => {
   let a = person();
   for (const t of mini) for (const i of t) a.answers["0-" + i] = { x: 4 };
@@ -159,4 +159,50 @@ test("ortak değer öncelikleri ve kesin şehir", () => {
   a.cityWeight = 3;
   a.city = "Ankara";
   assert.equal(match(a, b), null);
+});
+test("IPIP ve Mini-IPIP anahtarları yayımlanmış anahtarla aynı", () => {
+  // ipip.ori.org/newBigFive5broadKey.htm: alan başına + madde sayısı (IV duygusal denge yönünde).
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].map(
+      (t) => big.filter((b) => b.t === t && !b.reverse).length,
+    ),
+    [5, 6, 6, 2, 7],
+  );
+  // ipip.ori.org/MiniIPIPKey.htm: E ++−−, A ++−−, C ++−−, duygusal denge −−++, zihin +−−−.
+  assert.deepEqual(
+    mini.map((t) => t.map((i) => (big[i].reverse ? "-" : "+")).join("")),
+    ["++--", "++--", "++--", "--++", "+---"],
+  );
+  assert.deepEqual(
+    mini.map((t) => [...new Set(t.map((i) => big[i].t))]),
+    [[0], [1], [2], [3], [4]],
+  );
+});
+test("değer öncelikleri kişi içi merkezleme", () => {
+  let a = person();
+  [5, 5, 3, 3, 3, 3, 1, 1, 4, 2].forEach(
+    (x, i) => (a.answers["1-" + i] = { x }),
+  );
+  const c = profile(a).centered;
+  assert.equal(Math.round(c.reduce((s, x) => s + x, 0) * 1e9), 0);
+  assert.deepEqual(top(c), [0, 1, 8]);
+  // Aynı sıralama, farklı genel yükseklik: benzerlik 1 (sadece göreli öncelik sayılır).
+  let b = person(),
+    d = person();
+  [4, 4, 2, 2, 2, 2, 1, 1, 3, 2].forEach((x, i) => {
+    b.answers["1-" + i] = { x };
+    d.answers["1-" + i] = { x: x + 1 };
+  });
+  a = b;
+  assert.equal(match(b, d).parts.find((x) => x.id === "values").score, 100);
+});
+test("eksik veri cezalandırılmaz, iki yön zorunlu", () => {
+  let a = person(),
+    b = person();
+  a.answers["5-0"] = { x: 3, want: 3, w: 2 };
+  b.answers["5-0"] = { x: 3 };
+  // b'nin bu kategoride beklentisi yok: kategori yok sayılır, sıfır puan sayılmaz.
+  const life = match(a, b).parts.find((x) => x.id === "life");
+  assert.equal(life.score, null);
+  assert.equal(life.weight, 0);
 });
