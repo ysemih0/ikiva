@@ -1,229 +1,155 @@
-"use client";
+import { useEffect, useRef, useState } from "react";
+import { Layers, MessageCircle, User, ArrowLeft, Download } from "lucide-react";
 import { derive } from "../core/password.mjs";
-import { Quiz, Dashboard, Select } from "./assessment";
-import { useEffect, useState, useRef } from "react";
-import { Brand, Home, Theme, Motif } from "./home";
-import { blank, sections, priority, genders } from "../core/tr.mjs";
+import { age } from "../core/model.mjs";
+import { Landing, Brand } from "./home";
+import { Test, Dashboard, quick, full, answered, resume } from "./assessment";
+import { Deck } from "./swipe";
+import { Chats, Invites, Moderation } from "./chat";
+import { api, Avatar } from "./api";
 
-import { ChevronLeft, Download } from "lucide-react";
-async function api(op, data = {}) {
-  const r = await fetch("/api", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-ikiva": "1" },
-    body: JSON.stringify({ op, ...data }),
-  });
-  const v = await r.json();
-  if (!r.ok) throw Object.assign(Error(v.error), { status: r.status });
-  return v;
-}
+const cities = [
+  "İstanbul",
+  "Ankara",
+  "İzmir",
+  "Bursa",
+  "Antalya",
+  "Kocaeli",
+  "Eskişehir",
+  "Adana",
+  "Konya",
+  "Gaziantep",
+  "Mersin",
+  "Kayseri",
+  "Samsun",
+  "Trabzon",
+  "Denizli",
+  "Muğla",
+  "Sakarya",
+  "Tekirdağ",
+  "Diyarbakır",
+  "Malatya",
+];
+const me_ = ["Kadın", "Erkek", "İkili dışı", "Söylemeyeyim"];
+const them = ["Kadınlar", "Erkekler", "İkili dışı"];
+const social = ["swipe", "chats", "me"];
+
 export default function Site() {
-  const [loginMode, loginSet] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [ready, readySet] = useState(false);
-  const [dark, D] = useState(false),
-    [screen, S] = useState("home"),
-    [p, P] = useState(null),
-    [admin, A] = useState(false),
-    [toast, T] = useState(""),
-    [pending, B] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [config, setConfig] = useState({ code: false });
+  const [user, setUser] = useState(null);
+  const [screen, setScreen] = useState("landing");
+  const [mode, setMode] = useState("guest");
+  const [toast, setToast] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [chat, setChat] = useState(null);
+  const [at, setAt] = useState(0);
   const rev = useRef(0),
+    draft = useRef(null),
     timer = useRef(),
-    local = useRef(false),
-    token = useRef("");
+    chain = useRef(Promise.resolve()),
+    toastTimer = useRef(),
+    invite = useRef(location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1] || "");
+  const p = user?.p;
+
   function tell(t) {
-    clearTimeout(timer.current);
-    T(t);
-    timer.current = setTimeout(() => T(""), 4200);
+    clearTimeout(toastTimer.current);
+    setToast(t);
+    toastTimer.current = setTimeout(() => setToast(""), 3800);
   }
   function go(s) {
-    if (screen === "Test" && s !== "Test") flush().catch(() => {});
-    S(s);
+    if (draft.current) flush().catch(() => {});
+    setScreen(s);
     window.scrollTo(0, 0);
   }
-  function mode(d) {
-    D(d);
-    document.documentElement.dataset.theme = d ? "dark" : "light";
-    localStorage.theme = d ? "dark" : "light";
+  function next(q) {
+    if (invite.current) return "invite";
+    if (q.visible) return "swipe";
+    if (!q.city) return "about";
+    if (!q.answers["2-0"]?.x) return "test";
+    return "golive";
   }
-  const theme = { dark, toggle: () => mode(!dark) };
+  function enter(r) {
+    rev.current = r.rev;
+    setUser({
+      p: r.p,
+      username: r.username ?? null,
+      admin: !!r.admin,
+      hidden: !!r.hidden,
+    });
+    setScreen(next(r.p));
+  }
   useEffect(() => {
-    mode(localStorage.theme === "dark");
-    token.current = location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1] || "";
-    const enter = location.search.includes("panel=1") || !!token.current;
+    document.documentElement.dataset.theme = "dark";
+    api("config")
+      .then(setConfig)
+      .catch(() => {});
     api("me")
-      .then((r) => {
-        setHidden(!!r.hidden);
-        A(r.admin);
-        rev.current = r.rev;
-        if (!r.p && localStorage.ikiva && !enter) {
-          local.current = true;
-          P(JSON.parse(localStorage.ikiva));
-        } else P(r.p);
-        if (r.p) S((old) => (old === "register" ? "Profil" : old));
-        if (enter) go(r.p ? (token.current ? "Davet" : "Profil") : "register");
-      })
-      .catch((e) => {
-        if (localStorage.ikiva && !enter) {
-          local.current = true;
-          P(JSON.parse(localStorage.ikiva));
-        }
-        if (enter) go("register");
-      })
-      .finally(() => readySet(true));
+      .then((r) => r.p && enter(r))
+      .catch(() => {})
+      .finally(() => setReady(true));
   }, []);
-  function start() {
-    loginSet(false);
-    go(p ? "Profil" : "register");
+
+  // Test answers are staged locally and sent in one save after a short pause.
+  function flush() {
+    clearTimeout(timer.current);
+    const run = chain.current.then(async () => {
+      const d = draft.current;
+      if (!d) return;
+      draft.current = null;
+      try {
+        const r = await api("save", { p: d, rev: rev.current });
+        rev.current = r.rev;
+      } catch (e) {
+        if (!draft.current) draft.current = d;
+        throw e;
+      }
+    });
+    chain.current = run.catch((e) => tell(e.message));
+    return run;
   }
-  function login() {
-    if (p) start();
-    else {
-      loginSet(true);
-      go("register");
-    }
+  function stage(q) {
+    setUser((u) => ({ ...u, p: q }));
+    draft.current = q;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => flush().catch(() => {}), 1500);
   }
-  const [index, I] = useState(0),
-    [unread, U] = useState(0);
-  const offline = local.current;
-  function begin(i) {
-    I(i);
-    go("Test");
-  }
-  async function act(fn) {
-    if (pending) return;
-    B(true);
+  async function save(q, share = false) {
+    setBusy(true);
     try {
-      return await fn();
+      await flush();
+      const r = await api("save", { p: q, rev: rev.current, share });
+      rev.current = r.rev;
+      setUser((u) => ({ ...u, p: r.p }));
+      return r.p;
     } catch (e) {
       tell(e.message);
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
-  const queued = useRef(null),
-    count = useRef(0),
-    auto = useRef(),
-    queue = useRef(Promise.resolve());
-  const [sync, setSync] = useState("");
-  function flush() {
-    clearTimeout(auto.current);
-    const task = queue.current.then(async () => {
-      const draft = queued.current;
-      if (!draft) return;
-      const r = await api("save", { p: draft, rev: rev.current });
-      rev.current = r.rev;
-      if (queued.current === draft) {
-        queued.current = null;
-        count.current = 0;
-        setSync("");
-      }
-    });
-    queue.current = task.catch((e) => setSync(e.message));
-    return task;
-  }
   useEffect(() => {
+    const away = () =>
+      document.hidden && draft.current && flush().catch(() => {});
     const leave = (e) => {
-      if (queued.current) {
+      if (draft.current) {
+        flush().catch(() => {});
         e.preventDefault();
-        e.returnValue = "";
       }
     };
-    const hidden = () => {
-      if (document.hidden && queued.current) flush().catch(() => {});
-    };
+    document.addEventListener("visibilitychange", away);
     window.addEventListener("beforeunload", leave);
-    document.addEventListener("visibilitychange", hidden);
     return () => {
+      document.removeEventListener("visibilitychange", away);
       window.removeEventListener("beforeunload", leave);
-      document.removeEventListener("visibilitychange", hidden);
     };
   }, []);
-  async function save(next, share = false) {
-    return act(async () => {
-      if (offline) {
-        localStorage.ikiva = JSON.stringify(next);
-        P(next);
-      } else {
-        if (screen === "Test") {
-          queued.current = next;
-          P(next);
-          setSync("Değişiklikler kaydediliyor…");
-          clearTimeout(auto.current);
-          if (++count.current >= 6) {
-            await flush();
-          } else auto.current = setTimeout(() => flush().catch(() => {}), 3500);
-          return true;
-        }
-        await flush();
-        let r = await api("save", { p: next, rev: rev.current, share });
-        rev.current = r.rev;
-        P(r.p);
-      }
-      return true;
-    });
-  }
-  async function register(e) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    act(async () => {
-      if (f.get("mode") === "local") {
-        local.current = true;
-        const next = localStorage.ikiva
-          ? JSON.parse(localStorage.ikiva)
-          : { ...blank, name: "Misafir" };
-        localStorage.ikiva = JSON.stringify(next);
-        P(next);
-        begin(next.step);
-        return;
-      }
-      const username = f.get("username").trim().toLowerCase();
-      const { salt } = await api("salt", { username });
-      const proof = await derive(f.get("password"), salt);
-      let r = loginMode
-        ? await api("login", { username, proof })
-        : await api("signup", {
-            username,
-            proof,
-            code: f.get("code").trim(),
-            name: f.get("name"),
-            birth: f.get("birth"),
-            transfer: f.has("transfer")
-              ? JSON.parse(localStorage.ikiva)
-              : undefined,
-            consent: true,
-          });
-      if (f.has("transfer")) localStorage.removeItem("ikiva");
-      local.current = false;
-      rev.current = r.rev;
-      P(r.p);
-      setHidden(!!r.hidden);
-      A(r.admin);
-      go(token.current ? "Davet" : "Profil");
-    });
-  }
+
+  // The socket only says "something changed". Every read is checked again by the server.
+  const online = !!p && !user.hidden;
   useEffect(() => {
-    if (!p?.notify || offline || screen === "home" || screen === "Test") return;
-    let live = true;
-    const load = () => {
-      if (!document.hidden)
-        api("matches")
-          .then((x) => {
-            if (live) U(x.list.reduce((a, b) => a + b.unread, 0));
-          })
-          .catch(() => {});
-    };
-    load();
-    window.addEventListener("ikiva-refresh", load);
-    let t = setInterval(load, 150000);
-    return () => {
-      live = false;
-      window.removeEventListener("ikiva-refresh", load);
-      clearInterval(t);
-    };
-  }, [!!p, p?.notify, offline, screen]);
-  useEffect(() => {
-    if (!p || offline || hidden || screen === "home" || screen === "Test")
-      return;
+    if (!online) return;
     let closed = false,
       ws,
       t,
@@ -242,18 +168,16 @@ export default function Site() {
         refresh();
       };
       ws.onclose = () => {
-        if (!closed && !document.hidden) {
-          clearTimeout(t);
-          t = setTimeout(connect, delay);
-          delay = Math.min(120000, delay * 2);
-        }
+        if (closed || document.hidden) return;
+        clearTimeout(t);
+        t = setTimeout(connect, delay);
+        delay = Math.min(120000, delay * 2);
       };
     }
     function visible() {
       clearTimeout(t);
-      if (document.hidden) {
-        ws?.close();
-      } else if (!ws || ws.readyState > 1) connect();
+      if (document.hidden) ws?.close();
+      else if (!ws || ws.readyState > 1) connect();
       else refresh();
     }
     connect();
@@ -264,1063 +188,804 @@ export default function Site() {
       ws?.close();
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [!!p, offline, hidden, screen === "home" || screen === "Test"]);
-  if (screen === "home") return <Home {...{ start, login, theme, has: !!p }} />;
-  const ctx = {
-    p,
-    go,
-    begin,
-    save,
-    offline,
-    act,
-    api,
-    tell,
-    admin,
-    token,
-    busy: pending,
-    index,
-  };
-  let tabs = offline
-    ? ["Profil", "Ayarlar"]
-    : ["Profil", "Keşfet", "Mesajlar", "Davet", "Ayarlar"];
-  return (
-    <>
-      <header className="wrap">
-        <Brand />
-        <div className="row">
-          <Theme {...theme} />
-          {p && !offline && (
-            <button
-              className="outline"
-              disabled={pending}
-              onClick={() =>
-                act(async () => {
-                  await flush();
-                  await api("logout");
-                  location.replace("/");
-                })
-              }
-            >
-              Çıkış
-            </button>
-          )}
-        </div>
-      </header>
-      <main className="desk stack">
-        {sync && (
-          <div className="between">
-            <small>{sync}</small>
-            <button className="link" onClick={() => act(flush)}>
-              Şimdi kaydet
-            </button>
-          </div>
-        )}
-        {hidden && (
-          <p>
-            Hesabın incelemede. Sosyal özellikler kapalı. Kişisel verilerine
-            ayarlardan erişebilirsin.
-          </p>
-        )}
-        {toast && (
-          <div role="status" className="toast" onClick={() => T("")}>
-            {toast}
-          </div>
-        )}
-        {screen === "register" ? (
-          <div className="sheet stack">
-            <div className="eyebrow">Özel sürüm · 18+</div>
-            <h2>
-              {loginMode ? "Tekrar hoş geldin." : "Nasıl başlamak istersin?"}
-            </h2>
-            <p>
-              Keşif başlangıçta kapalı. Testi sadece bu cihazda çözebilir veya
-              ilerlemeni hesabına kaydedebilirsin. Deneme için kurgusal bilgiler
-              kullan.
-            </p>
-            {!token.current && !loginMode && (
-              <form onSubmit={register} className="stack">
-                <input type="hidden" name="mode" value="local" />
-                <label className="check">
-                  <input required type="checkbox" />
-                  18 yaşımı doldurdum. Yanıtlarım bu tarayıcıda saklansın.
-                </label>
-                <button disabled={pending || !ready} className="primary">
-                  Bu cihazda teste başla
-                </button>
-              </form>
-            )}
-            <div className="tabs">
-              <button
-                className={loginMode ? "on" : ""}
-                onClick={() => loginSet(true)}
-              >
-                Giriş yap
-              </button>
-              <button
-                className={!loginMode ? "on" : ""}
-                onClick={() => loginSet(false)}
-              >
-                Pilot hesabı aç
-              </button>
-            </div>
-            {!ready ? (
-              <p>Oturum kontrol ediliyor…</p>
-            ) : (
-              <form
-                key={String(loginMode)}
-                className="stack"
-                onSubmit={register}
-              >
-                <label>
-                  Kullanıcı adı
-                  <input
-                    name="username"
-                    autoComplete="username"
-                    required
-                    minLength={4}
-                    maxLength={26}
-                    pattern="[A-Za-z0-9_]{4,26}"
-                    placeholder="İngilizce harf, rakam ve alt çizgi"
-                  />
-                </label>
-                <label>
-                  Şifre
-                  <input
-                    type="password"
-                    name="password"
-                    required
-                    autoComplete={
-                      loginMode ? "current-password" : "new-password"
-                    }
-                    minLength={12}
-                    maxLength={128}
-                    placeholder="En az 12 karakter"
-                  />
-                </label>
-                {!loginMode && (
-                  <>
-                    <small>
-                      Gerçek bilgilerini kullanma. Pilot sürümde şifre kurtarma
-                      yok. Benzersiz bir şifre seçip güvenle sakla.
-                    </small>
-                    <label>
-                      Pilot erişim kodu
-                      <input
-                        type="password"
-                        name="code"
-                        required
-                        autoComplete="off"
-                      />
-                    </label>
-                    <label>
-                      Takma ad
-                      <input
-                        name="name"
-                        required
-                        minLength={2}
-                        maxLength={32}
-                      />
-                    </label>
-                    <label>
-                      Doğum tarihi
-                      <input required type="date" name="birth" />
-                    </label>
-                    <label className="check">
-                      <input required type="checkbox" />
-                      18 yaşımı doldurdum. Profilimin ve yanıtlarımın hesabıma
-                      kaydedilmesini kabul ediyorum.
-                    </label>
-                    {typeof window !== "undefined" && localStorage.ikiva && (
-                      <label className="check">
-                        <input name="transfer" type="checkbox" />
-                        Bu cihazdaki misafir yanıtlarımı hesabıma taşı ve yerel
-                        kopyayı kaldır.
-                      </label>
-                    )}
-                  </>
-                )}
-                <button className="primary" disabled={pending}>
-                  {pending
-                    ? "İşleniyor…"
-                    : loginMode
-                      ? "Giriş yap"
-                      : "Hesabımı oluştur"}
-                </button>
-              </form>
-            )}
-            <a className="link" href="/gizlilik" target="_blank">
-              Gizlilik ve veri kullanımı
-            </a>
-          </div>
-        ) : (
-          p && (
-            <>
-              {screen !== "Test" && (
-                <div className="tabs">
-                  {tabs.map((t) => (
-                    <button
-                      disabled={pending}
-                      key={t}
-                      className={t === screen ? "on" : ""}
-                      onClick={() => go(t)}
-                    >
-                      {t}
-                      {p.notify && t === "Mesajlar" && unread > 0
-                        ? " (" + unread + ")"
-                        : ""}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {offline && screen !== "Test" && (
-                <p>
-                  Yalnızca bu tarayıcıda ·{" "}
-                  <button
-                    className="link"
-                    onClick={() => {
-                      local.current = false;
-                      P(null);
-                      loginSet(false);
-                      go("register");
-                    }}
-                  >
-                    Hesap oluştur veya yanıtlarımı taşı
-                  </button>
-                </p>
-              )}
-              {screen === "Test" ? (
-                <Quiz {...ctx} />
-              ) : screen === "Profil" ? (
-                <Dashboard {...ctx} />
-              ) : screen === "Ayarlar" ? (
-                <Settings {...ctx} />
-              ) : (
-                <Social key={screen} {...ctx} screen={screen} />
-              )}
-            </>
-          )
-        )}
-      </main>
-    </>
+  }, [online]);
+  useEffect(() => {
+    if (!online) return;
+    const load = () =>
+      !document.hidden &&
+      api("matches")
+        .then((x) => setUnread(x.list.reduce((a, b) => a + b.unread, 0)))
+        .catch(() => {});
+    load();
+    window.addEventListener("ikiva-refresh", load);
+    const t = setInterval(load, 120000);
+    return () => {
+      window.removeEventListener("ikiva-refresh", load);
+      clearInterval(t);
+    };
+  }, [online]);
+
+  async function join(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    try {
+      const base = {
+        consent: true,
+        age: +f.get("age"),
+        code: f.get("code") || undefined,
+      };
+      if (mode === "guest")
+        return enter(
+          await api("guest", { ...base, name: f.get("name").trim() }),
+        );
+      const username = f.get("username").trim().toLowerCase();
+      const { salt } = await api("salt", { username });
+      const proof = await derive(f.get("password"), salt);
+      enter(
+        mode === "login"
+          ? await api("login", { username, proof })
+          : await api("signup", { ...base, username, proof, name: username }),
+      );
+    } catch (x) {
+      tell(x.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!ready) return <div className="center muted full">ikiva</div>;
+  const Toast = toast && (
+    <div role="status" className="toast" onClick={() => setToast("")}>
+      {toast}
+    </div>
   );
-}
-function Settings({
-  p,
-  save,
-  go,
-  begin,
-  offline,
-  api,
-  tell,
-  act,
-  admin,
-  busy,
-}) {
-  const [v, V] = useState(p),
-    put = (k, x) => V({ ...v, [k]: x });
-  function field(k, label, n) {
+  if (!p)
     return (
-      <label>
-        {label}
-        <input
-          value={v[k]}
-          maxLength={n}
-          onChange={(e) => put(k, e.target.value)}
-        />
-      </label>
+      <>
+        {screen === "join" ? (
+          <Join
+            {...{ mode, setMode, join, busy, config }}
+            back={() => setScreen("landing")}
+          />
+        ) : (
+          <Landing
+            start={(m) => {
+              setMode(m);
+              setScreen("join");
+            }}
+          />
+        )}
+        {Toast}
+      </>
     );
-  }
-  function check(k, title) {
-    return (
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={v[k]}
-          onChange={(e) => put(k, e.target.checked)}
-        />
-        {title}
-      </label>
-    );
-  }
-  function pick(k, title, opts) {
-    return (
-      <Select
-        title={title}
-        options={opts}
-        value={v[k]}
-        onChange={(x) => put(k, x)}
+
+  const exitTest = () =>
+    go(p.visible ? "me" : next(p) === "test" ? "me" : next(p));
+  let view;
+  if (screen === "about")
+    view = <About {...{ p, save, busy }} done={(q) => go(next(q))} />;
+  else if (screen === "test" || screen === "detail") {
+    const keys = screen === "test" ? quick : full;
+    view = (
+      <Test
+        key={screen + at}
+        keys={keys}
+        at={at || resume(p, keys)}
+        p={p}
+        stage={stage}
+        onExit={() => {
+          setAt(0);
+          exitTest();
+        }}
+        onDone={() => {
+          setAt(0);
+          go(p.visible ? (screen === "test" ? "swipe" : "me") : "golive");
+        }}
       />
     );
-  }
+  } else if (screen === "golive")
+    view = (
+      <GoLive
+        {...{ p, busy }}
+        more={() => go("test")}
+        publish={async () => {
+          const q = await save({ ...p, visible: true }, true);
+          if (q?.visible) go("swipe");
+        }}
+        later={() => go("me")}
+      />
+    );
+  else if (user.hidden && ["swipe", "chats", "invite"].includes(screen))
+    view = (
+      <div className="empty page">
+        <h2>Hesabın incelemede.</h2>
+        <p className="muted">
+          Bir şikâyet nedeniyle sosyal özellikler geçici olarak kapalı.
+          Verilerine profil sayfasından ulaşabilirsin.
+        </p>
+      </div>
+    );
+  else if (screen === "swipe")
+    view = p.visible ? (
+      <Deck
+        p={p}
+        tell={tell}
+        go={(s) => {
+          if (s === "detail") setAt(0);
+          go(s);
+        }}
+        openChat={(q) => {
+          setChat({ common: [], ...q });
+          go("chats");
+        }}
+      />
+    ) : (
+      <div className="empty page">
+        <h2>Keşif kapalı.</h2>
+        <p className="muted">Profilin şu an kimseye görünmüyor.</p>
+        <button
+          className="primary"
+          onClick={() => go(next(p) === "swipe" ? "golive" : next(p))}
+        >
+          Keşfe çık
+        </button>
+      </div>
+    );
+  else if (screen === "chats")
+    view = <Chats tell={tell} go={go} open={chat} setOpen={setChat} />;
+  else if (screen === "report")
+    view = (
+      <Dashboard
+        p={p}
+        back={() => go("me")}
+        begin={(i) => {
+          setAt(i);
+          go("detail");
+        }}
+      />
+    );
+  else if (screen === "invite")
+    view = <Invites tell={tell} token={invite} back={() => go("me")} />;
+  else if (screen === "moderation")
+    view = <Moderation tell={tell} back={() => go("me")} />;
+  else
+    view = (
+      <Me
+        {...{ user, setUser, save, busy, tell, flush }}
+        go={(s, i = 0) => {
+          setAt(i);
+          go(s);
+        }}
+      />
+    );
+
+  const nav = social.includes(screen) && !(screen === "chats" && chat);
   return (
-    <div className="stack">
-      {!offline && (
-        <div className="sheet stack">
-          <h2>Ayarlar</h2>
-          {field("name", "Takma ad", 32)}
-          {field("city", "Şehir", 50)}
-          {field("tags", "İlgi alanları · virgülle ayır", 140)}
-          <label>
-            Hakkımda
-            <textarea
-              maxLength={400}
-              rows={3}
-              value={v.bio}
-              onChange={(e) => put("bio", e.target.value)}
-            />
-          </label>
-          {pick("tone", "Monogram rengi", [
-            "Lavanta",
-            "Şeftali",
-            "Nane",
-            "Mavi",
-          ])}
-          {pick("gender", "Cinsiyetim", genders)}
-          <h3>Kimlerle tanışmak istersin?</h3>
-          <p>
-            Seçim yapmazsan tüm seçeneklere açıksın. Seçtiklerin kesin koşul
-            sayılır.
-          </p>
-          {genders.map((x, i) => (
-            <label className="check" key={i}>
-              <input
-                type="checkbox"
-                checked={v.seek.includes(i)}
-                onChange={(e) =>
-                  put(
-                    "seek",
-                    e.target.checked
-                      ? [...v.seek, i]
-                      : v.seek.filter((n) => n !== i),
-                  )
-                }
-              />
-              {i === 3 ? "Belirtmeyenler" : x}
-            </label>
+    <div
+      className={
+        "app" + (nav ? " withnav" : "") + (screen === "swipe" ? " fixed" : "")
+      }
+    >
+      {nav && (
+        <header className="top">
+          <Brand />
+          {!user.username && (
+            <button className="pill" onClick={() => go("me")}>
+              Misafir
+            </button>
+          )}
+        </header>
+      )}
+      <main>{view}</main>
+      {nav && (
+        <nav className="tabbar">
+          {[
+            ["swipe", Layers, "Keşfet"],
+            ["chats", MessageCircle, "Mesajlar"],
+            ["me", User, "Profil"],
+          ].map(([s, Icon, label]) => (
+            <button
+              key={s}
+              className={screen === s ? "on" : ""}
+              onClick={() => {
+                if (s === "chats") setChat(null);
+                go(s);
+              }}
+            >
+              <Icon size={22} />
+              <span>{label}</span>
+              {s === "chats" && unread > 0 && <i className="dot">{unread}</i>}
+            </button>
           ))}
-          <div className="row">
-            {["min", "max"].map((k, i) => (
-              <label key={k}>
-                {i ? "En yüksek yaş" : "En düşük yaş"}
+        </nav>
+      )}
+      {Toast}
+    </div>
+  );
+}
+
+function Join({ mode, setMode, join, busy, config, back }) {
+  const guest = mode === "guest",
+    login = mode === "login";
+  return (
+    <div className="app">
+      <div className="page join stack">
+        <div className="pagehead">
+          <button className="icon" aria-label="Geri" onClick={back}>
+            <ArrowLeft />
+          </button>
+          <Brand />
+        </div>
+        <h1 className="title">
+          {guest ? "Hemen başla." : login ? "Tekrar hoş geldin." : "Hesap aç."}
+        </h1>
+        <p className="muted">
+          {guest
+            ? "Kayıt yok. Profilin bu tarayıcının çerezinde durur. Çerezleri silersen profilin ve sohbetlerin de silinir."
+            : login
+              ? "Kullanıcı adın ve şifrenle gir."
+              : "Kullanıcı adı, şifre, yaş. Hepsi bu."}
+        </p>
+        <form key={mode} className="stack" onSubmit={join}>
+          {guest ? (
+            <label>
+              Takma ad
+              <input
+                name="name"
+                required
+                minLength={2}
+                maxLength={32}
+                autoComplete="nickname"
+              />
+            </label>
+          ) : (
+            <>
+              <label>
+                Kullanıcı adı
                 <input
-                  type="number"
-                  min="18"
-                  max="110"
-                  value={v[k] || ""}
-                  onChange={(e) => put(k, +e.target.value)}
+                  name="username"
+                  required
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  minLength={4}
+                  maxLength={26}
+                  pattern="[A-Za-z0-9_]{4,26}"
+                  title="4–26 karakter: harf, rakam, alt çizgi"
                 />
               </label>
-            ))}
-          </div>
-          {pick("ageWeight", "Yaş aralığı", priority)}
-          {pick("cityWeight", "Aynı şehirde olmak", priority)}
-          <p>
-            İlişki amacın ·{" "}
-            {sections[2][0].split("|")[p.answers["2-0"]?.x] ||
-              "Henüz seçilmedi"}
-          </p>
-          <button className="outline" onClick={() => begin(60)}>
-            Yaşam hedeflerini düzenle
-          </button>
-          <small>Bölüm değiştirmeden önce ayarlarını kaydet.</small>
-          {check("notify", "Okunmamış mesaj sayısını menüde göster")}
-          {check(
-            "research",
-            "İkimiz de izin verirsek öneri sırasını, gününü, uyum puanını ve isteğe bağlı ilişki değerlendirmelerimi model araştırması için sakla. İzni kapatırsam ilgili değerlendirmeleri sil.",
+              <label>
+                Şifre
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete={login ? "current-password" : "new-password"}
+                />
+              </label>
+            </>
           )}
-          {check(
-            "visible",
-            "Keşfi aç. Takma adım, yaşım, şehrim, tanıtımım, ilgi alanlarım ve karşılıklı uyum özetim uygun adaylara gösterilsin.",
+          {!login && (
+            <>
+              <label>
+                Yaş
+                <input
+                  name="age"
+                  type="number"
+                  inputMode="numeric"
+                  required
+                  min={18}
+                  max={99}
+                />
+              </label>
+              {config.code && (
+                <label>
+                  Davet kodu
+                  <input name="code" required autoComplete="off" />
+                </label>
+              )}
+              <label className="check">
+                <input type="checkbox" required />
+                <span>
+                  18 yaşından büyüğüm,{" "}
+                  <a href="/gizlilik" target="_blank" className="link">
+                    gizlilik metnini
+                  </a>{" "}
+                  okudum.
+                </span>
+              </label>
+            </>
           )}
-          <p>
-            Keşif için şehir ve ilişki amacı gerekli. Keşfi durdurmak mevcut
-            eşleşmelerini etkilemez.
-          </p>
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={async () => {
-              if (await save(v, true)) tell("Ayarların kaydedildi.");
-            }}
-          >
-            Ayarları kaydet
+          {!login && !guest && (
+            <small className="muted">
+              Şifreni unutursan geri alma yolu yok. Sakla.
+            </small>
+          )}
+          <button className="primary wide" disabled={busy}>
+            {busy
+              ? "Bekle…"
+              : guest
+                ? "Başla"
+                : login
+                  ? "Giriş yap"
+                  : "Hesabı aç"}
           </button>
-          {admin && (
-            <button className="outline" onClick={() => go("Yönetim")}>
-              Moderasyon
+        </form>
+        <div className="switch">
+          {!guest && (
+            <button className="link" onClick={() => setMode("guest")}>
+              Kayıtsız devam et
+            </button>
+          )}
+          {mode !== "signup" && (
+            <button className="link" onClick={() => setMode("signup")}>
+              Hesap aç
+            </button>
+          )}
+          {!login && (
+            <button className="link" onClick={() => setMode("login")}>
+              Giriş yap
             </button>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function Chips({ options, value, multi, set }) {
+  return (
+    <div className="chips wide">
+      {options.map((t, i) => {
+        const on = multi ? value.includes(i) : value === i;
+        return (
+          <button
+            type="button"
+            key={t}
+            className={"chip" + (on ? " on" : "")}
+            onClick={() =>
+              set(
+                multi ? (on ? value.filter((x) => x !== i) : [...value, i]) : i,
+              )
+            }
+          >
+            {t}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function About({ p, save, busy, done }) {
+  const mine = age(p.birth);
+  const [v, setV] = useState({
+    ...p,
+    min: p.min === 18 && p.max === 99 ? Math.max(18, mine - 8) : p.min,
+    max: p.min === 18 && p.max === 99 ? Math.min(99, mine + 8) : p.max,
+  });
+  const put = (k, x) => setV((o) => ({ ...o, [k]: x }));
+  return (
+    <div className="app">
+      <form
+        className="page stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const q = await save(v);
+          if (q) done(q);
+        }}
+      >
+        <span className="kicker">1 / 2</span>
+        <h1 className="title">Seni tanıyalım.</h1>
+        <label>
+          Takma ad
+          <input
+            value={v.name}
+            required
+            minLength={2}
+            maxLength={32}
+            onChange={(e) => put("name", e.target.value)}
+          />
+        </label>
+        <label>
+          Şehir
+          <input
+            list="cities"
+            value={v.city}
+            required
+            minLength={2}
+            maxLength={50}
+            onChange={(e) => put("city", e.target.value)}
+          />
+          <datalist id="cities">
+            {cities.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+        <div className="field">
+          <span>Ben</span>
+          <Chips options={me_} value={v.gender} set={(x) => put("gender", x)} />
+        </div>
+        <div className="field">
+          <span>Görmek istediklerim · seçmezsen herkes</span>
+          <Chips
+            options={them}
+            value={v.seek}
+            multi
+            set={(x) => put("seek", x)}
+          />
+        </div>
+        <div className="field">
+          <span>Yaş aralığı</span>
+          <div className="row">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={18}
+              max={99}
+              value={v.min}
+              onChange={(e) => put("min", +e.target.value)}
+              aria-label="En düşük yaş"
+            />
+            <span className="muted">–</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={18}
+              max={99}
+              value={v.max}
+              onChange={(e) => put("max", +e.target.value)}
+              aria-label="En yüksek yaş"
+            />
+          </div>
+        </div>
+        <button className="primary wide" disabled={busy}>
+          Devam
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function GoLive({ p, busy, publish, later, more }) {
+  const n = answered(p, quick);
+  return (
+    <div className="app">
+      <div className="page stack golive">
+        <span className="kicker">2 / 2</span>
+        <h1 className="title">
+          Hazırsın,
+          <br />
+          <span className="hot">{p.name}.</span>
+        </h1>
+        <p>Kaydırmaya başladığında kartında şunlar görünür:</p>
+        <ul className="plain">
+          <li>Takma adın, yaşın, şehrin</li>
+          <li>Yazdıysan kısa tanıtımın ve ilgi alanların</li>
+          <li>Karşındakiyle aranızdaki uyum puanı</li>
+        </ul>
+        <p className="muted">
+          Tek tek cevapların kimseye gösterilmez. Keşfi profilinden istediğin an
+          kapatabilirsin.
+        </p>
+        {n < quick.length && (
+          <button className="link" onClick={more}>
+            {quick.length - n} soru boş kaldı. Doldurursan puanlar daha isabetli
+            olur.
+          </button>
+        )}
+        <button className="primary wide" disabled={busy} onClick={publish}>
+          Kaydırmaya başla
+        </button>
+        <button className="quiet" onClick={later}>
+          Şimdilik sadece profilim
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Me({ user, setUser, save, busy, tell, go, flush }) {
+  const p = user.p;
+  const [v, setV] = useState(p);
+  const [claim, setClaim] = useState(false);
+  useEffect(() => setV(p), [p]);
+  const put = (k, x) => setV((o) => ({ ...o, [k]: x }));
+  const qn = answered(p, quick),
+    fn = answered(p, full);
+  return (
+    <div className="page stack">
+      <section className="hero-me">
+        <Avatar q={p} big />
+        <div>
+          <h1 className="title">{p.name}</h1>
+          <p className="muted">
+            {age(p.birth)} · {p.city || "Şehir yok"}
+            {user.username ? " · @" + user.username : ""}
+          </p>
+        </div>
+      </section>
+
+      {!user.username && (
+        <section className="panel warn stack">
+          <strong>Misafir profilisin.</strong>
+          <p className="small">
+            Her şey bu tarayıcının çerezinde. Çerezleri silersen ya da 30 gün
+            girmezsen profilin, testin ve sohbetlerin silinir. Kullanıcı adı ve
+            şifre eklersen kalıcı olur.
+          </p>
+          {!claim ? (
+            <button className="primary" onClick={() => setClaim(true)}>
+              Kalıcı yap
+            </button>
+          ) : (
+            <form
+              className="stack"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                try {
+                  const username = f.get("username").trim().toLowerCase();
+                  const { salt } = await api("salt", { username });
+                  const proof = await derive(f.get("password"), salt);
+                  const r = await api("claim", { username, proof });
+                  setUser((u) => ({ ...u, username: r.username }));
+                  tell("Hesabın hazır. Artık her cihazdan girebilirsin.");
+                } catch (x) {
+                  tell(x.message);
+                }
+              }}
+            >
+              <input
+                name="username"
+                required
+                placeholder="Kullanıcı adı"
+                autoCapitalize="none"
+                autoComplete="username"
+                minLength={4}
+                maxLength={26}
+                pattern="[A-Za-z0-9_]{4,26}"
+              />
+              <input
+                name="password"
+                type="password"
+                required
+                placeholder="Şifre (en az 8)"
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+              />
+              <button className="primary">Kaydet</button>
+            </form>
+          )}
+        </section>
       )}
-      <div className="sheet stack">
-        <h3>Verilerim</h3>
-        <a href="/gizlilik" className="link">
-          Gizlilik koşulları
+
+      <section className="panel stack">
+        <div className="between">
+          <strong>Keşifte görün</strong>
+          <button
+            role="switch"
+            aria-checked={p.visible}
+            className={"toggle" + (p.visible ? " on" : "")}
+            disabled={busy}
+            onClick={() =>
+              p.visible ? save({ ...p, visible: false }) : go("golive")
+            }
+          >
+            <i />
+          </button>
+        </div>
+        <p className="muted small">
+          Kapatınca yeni kişilere görünmezsin. Mevcut sohbetlerin kalır.
+        </p>
+      </section>
+
+      <section className="panel stack">
+        <strong>Testler</strong>
+        <button className="item" onClick={() => go("test", 0)}>
+          <span className="grow">Hızlı test</span>
+          <span className="muted">
+            {qn}/{quick.length}
+          </span>
+        </button>
+        <button className="item" onClick={() => go("detail", 0)}>
+          <span className="grow">
+            Detaylı test · kişilik, değerler, yakınlık
+          </span>
+          <span className="muted">
+            {fn}/{full.length}
+          </span>
+        </button>
+        <button className="item" onClick={() => go("report")}>
+          <span className="grow">Raporum</span>
+        </button>
+      </section>
+
+      <form
+        className="panel stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (await save(v, true)) tell("Kaydedildi.");
+        }}
+      >
+        <strong>Profil</strong>
+        <label>
+          Takma ad
+          <input
+            value={v.name}
+            minLength={2}
+            maxLength={32}
+            required
+            onChange={(e) => put("name", e.target.value)}
+          />
+        </label>
+        <label>
+          Şehir
+          <input
+            list="cities"
+            value={v.city}
+            maxLength={50}
+            onChange={(e) => put("city", e.target.value)}
+          />
+          <datalist id="cities">
+            {cities.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+        <label>
+          Hakkımda
+          <textarea
+            rows={3}
+            maxLength={400}
+            value={v.bio}
+            placeholder="Kısa, sana benzeyen bir şey."
+            onChange={(e) => put("bio", e.target.value)}
+          />
+        </label>
+        <label>
+          İlgi alanları · virgülle ayır
+          <input
+            value={v.tags}
+            maxLength={140}
+            placeholder="kitap, koşu, caz"
+            onChange={(e) => put("tags", e.target.value)}
+          />
+        </label>
+        <div className="field">
+          <span>Ben</span>
+          <Chips options={me_} value={v.gender} set={(x) => put("gender", x)} />
+        </div>
+        <div className="field">
+          <span>Görmek istediklerim · seçmezsen herkes</span>
+          <Chips
+            options={them}
+            value={v.seek}
+            multi
+            set={(x) => put("seek", x)}
+          />
+        </div>
+        <div className="field">
+          <span>Yaş aralığı</span>
+          <div className="row">
+            <input
+              type="number"
+              min={18}
+              max={99}
+              value={v.min}
+              onChange={(e) => put("min", +e.target.value)}
+              aria-label="En düşük yaş"
+            />
+            <span className="muted">–</span>
+            <input
+              type="number"
+              min={18}
+              max={99}
+              value={v.max}
+              onChange={(e) => put("max", +e.target.value)}
+              aria-label="En yüksek yaş"
+            />
+          </div>
+        </div>
+        <div className="field">
+          <span>Kart rengi</span>
+          <Chips
+            options={["Turuncu", "Kırmızı", "Kum", "Beyaz"]}
+            value={v.tone}
+            set={(x) => put("tone", x)}
+          />
+        </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={v.research}
+            onChange={(e) => put("research", e.target.checked)}
+          />
+          <span className="small">
+            Araştırmaya katıl: ikimiz de izin verirsek öneri sırası, puan ve
+            isteğe bağlı değerlendirmelerim modeli geliştirmek için saklansın.
+            Kapatınca silinir.
+          </span>
+        </label>
+        <button className="primary" disabled={busy}>
+          Kaydet
+        </button>
+      </form>
+
+      <section className="panel stack">
+        <button className="item" onClick={() => go("invite")}>
+          <span className="grow">Bir arkadaşınla uyumunuza bak</span>
+        </button>
+        {user.admin && (
+          <button className="item" onClick={() => go("moderation")}>
+            <span className="grow">Moderasyon</span>
+          </button>
+        )}
+        <a className="item" href="/bilim">
+          <span className="grow">Puan nasıl hesaplanıyor?</span>
         </a>
+        <a className="item" href="/gizlilik">
+          <span className="grow">Gizlilik</span>
+        </a>
+      </section>
+
+      <section className="stack">
         <button
           className="outline"
-          onClick={() =>
-            act(async () => {
-              let a = document.createElement("a");
+          onClick={async () => {
+            try {
+              const a = document.createElement("a");
               a.href = URL.createObjectURL(
-                new Blob(
-                  [JSON.stringify(offline ? p : await api("export"), null, 2)],
-                  { type: "application/json" },
-                ),
+                new Blob([JSON.stringify(await api("export"), null, 2)], {
+                  type: "application/json",
+                }),
               );
               a.download = "ikiva.json";
               a.click();
               setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-            })
-          }
-        >
-          <Download />
-          Verilerimi indir
-        </button>
-        <button
-          className="danger quiet"
-          onClick={() =>
-            act(async () => {
-              if (
-                prompt("Bu işlem geri alınamaz. Onaylamak için SİL yaz.") !==
-                "SİL"
-              )
-                return;
-              if (offline) localStorage.removeItem("ikiva");
-              else await api("delete", { confirm: "SİL" });
-              location.assign("/");
-            })
-          }
-        >
-          {offline ? "Bu cihazdaki yanıtları sil" : "Hesabımı sil"}
-        </button>
-      </div>
-    </div>
-  );
-}
-function Result({ result: r }) {
-  const areas = r.parts.filter((x) => x.score !== null);
-  const describe = (a, b) =>
-    areas
-      .filter((x) => x.score >= a && x.score <= b)
-      .map((x) => x.label)
-      .join(", ");
-  return (
-    <div className="stack result">
-      <div className="between">
-        <strong>
-          {r.score == null
-            ? "Henüz yeterli veri yok"
-            : "Uyum endeksi · " + r.score + " / 100"}
-        </strong>
-        <small>Kapsam · {r.coverage}/100</small>
-      </div>
-      {r.conflict && <p>Bazı kesin tercihler uyuşmuyor veya eksik.</p>}
-      {r.directions && (
-        <p>
-          Senin beklentilerin · {r.directions[0]}
-          <br />
-          Diğer kişinin beklentileri · {r.directions[1]}
-        </p>
-      )}
-      {describe(80, 100) && <p>Örtüşen alanlar · {describe(80, 100)}</p>}
-      {describe(0, 59) && <p>Konuşmaya değer farklar · {describe(0, 59)}</p>}
-      <details>
-        <summary>Puanı incele</summary>
-        {r.parts.map((x) => (
-          <div className="summary" key={x.label}>
-            <div className="between">
-              <span>{x.label}</span>
-              <strong>{x.score ?? "Eksik"}</strong>
-            </div>
-            {x.score != null && (
-              <>
-                <progress value={x.score} max={100} />
-                <small>Etkin ağırlık · {x.weight}</small>
-              </>
-            )}
-          </div>
-        ))}
-        <p>
-          {r.version} · Deneysel endeks. İlişki başarısı olasılığı vermez.{" "}
-          <a className="link" href="/bilim" target="_blank">
-            Hesaplama
-          </a>
-        </p>
-      </details>
-    </div>
-  );
-}
-function Avatar({ q }) {
-  return (
-    <span className={"avatar tone" + q.tone}>
-      {q.name.slice(0, 1).toLocaleUpperCase("tr")}
-    </span>
-  );
-}
-function Social({ p, screen, api, act, tell, busy, go, token }) {
-  const [data, D] = useState(null),
-    [chat, C] = useState(null),
-    [msgs, M] = useState([]),
-    [body, V] = useState(""),
-    [error, E] = useState(""),
-    [reason, R] = useState(null),
-    [invite, J] = useState(token.current);
-  const thread = useRef(),
-    last = useRef(null);
-  const op = {
-    Keşfet: "discover",
-    Davet: "links",
-    Mesajlar: "matches",
-    Yönetim: "moderate",
-  }[screen];
-  async function load(after) {
-    if (op === "discover" && !p.visible) return;
-    try {
-      D(await api(op, { after }));
-      E("");
-    } catch (e) {
-      E(e.message);
-    }
-  }
-  useEffect(() => {
-    load();
-    if (op === "matches" && !chat) {
-      const t = setInterval(() => {
-        if (!document.hidden) load();
-      }, 90000);
-      const reload = () => load();
-      window.addEventListener("ikiva-refresh", reload);
-      return () => {
-        clearInterval(t);
-        window.removeEventListener("ikiva-refresh", reload);
-      };
-    }
-  }, [chat?.id]);
-  useEffect(() => {
-    if (!chat) return;
-    let live = true;
-    async function poll() {
-      if (document.hidden) return;
-      try {
-        const { messages } = await api("messages", {
-          id: chat.id,
-          since: last.current || 0,
-        });
-        if (!live) return;
-        M((old) =>
-          [
-            ...old.filter((m) => !messages.some((n) => n.id === m.id)),
-            ...messages,
-          ].sort((a, b) => a.id - b.id),
-        );
-      } catch (e) {
-        if (live) {
-          M([]);
-          C(null);
-          tell(e.message);
-        }
-      }
-    }
-    poll();
-    window.addEventListener("ikiva-refresh", poll);
-    let t = setInterval(poll, 60000);
-    return () => {
-      live = false;
-      window.removeEventListener("ikiva-refresh", poll);
-      clearInterval(t);
-    };
-  }, [chat?.id]);
-  useEffect(() => {
-    const end = msgs.at(-1)?.id;
-    if (last.current !== end && thread.current)
-      thread.current.scrollTop = thread.current.scrollHeight;
-    last.current = end;
-  }, [msgs]);
-  function process(action, args = {}) {
-    act(async () => {
-      const r = await api(action, args);
-      if (["like", "pass", "block"].includes(action)) {
-        if (chat) {
-          C(null);
-          M([]);
-        } else if (data.cards)
-          D({ ...data, cards: data.cards.filter((x) => x.id !== args.id) });
-        else await load();
-        tell(
-          r.paired
-            ? "Eşleştiniz! Mesajlar bölümünden yazabilirsin."
-            : action === "block"
-              ? "Engellendi."
-              : action === "like"
-                ? "Beğenin kaydedildi."
-                : "Geçtin.",
-        );
-      } else if (action === "report") {
-        tell("Şikâyetin inceleme sırasına alındı.");
-        R(null);
-      } else {
-        if (action === "accept") {
-          token.current = "";
-          J("");
-          history.replaceState({}, "", "/?panel=1");
-        }
-        await load();
-      }
-    });
-  }
-  function safety(id) {
-    return (
-      <>
-        <div className="row">
-          <button
-            className="quiet danger"
-            disabled={busy}
-            onClick={() => {
-              if (
-                confirm(
-                  "Bu kişiyle iletişimi ve karşılaştırmayı kapatmak istiyor musun?",
-                )
-              )
-                process("block", { id });
-            }}
-          >
-            Engelle
-          </button>
-          <button
-            className="quiet"
-            onClick={() => R(reason === id ? null : id)}
-          >
-            Şikâyet et
-          </button>
-        </div>
-        {reason === id && (
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              process("report", { id, reason: e.target.reason.value });
-            }}
-          >
-            <label>
-              Ne oldu? Yalnızca bu açıklama yönetime gider.
-              <textarea name="reason" required minLength={3} maxLength={350} />
-            </label>
-            <button className="outline" disabled={busy}>
-              Şikâyeti gönder
-            </button>
-          </form>
-        )}
-      </>
-    );
-  }
-  if (op === "discover" && !p.visible)
-    return (
-      <div className="sheet stack">
-        <Motif n={1} />
-        <h2>Keşif kapalı</h2>
-        <p>
-          Görünür olmak için yaşam hedeflerinde ilişki amacını seç, ardından
-          ayarlarda şehrini gir ve keşfi aç.
-        </p>
-        <button className="primary" onClick={() => go("Ayarlar")}>
-          Ayarları aç
-        </button>
-      </div>
-    );
-  if (error)
-    return (
-      <div className="sheet stack">
-        <p>{error}</p>
-        <button className="outline" onClick={() => load()}>
-          Tekrar dene
-        </button>
-      </div>
-    );
-  if (!data) return <p>Yükleniyor…</p>;
-  if (op === "discover")
-    return (
-      <>
-        <h2>Keşfet</h2>
-        <p>
-          Kesin tercihlerinizi karşılıklı sağlayan profiller. Her grupta önce
-          uyum endeksi yüksek olanları görürsün.
-        </p>
-        {!data.cards.length && (
-          <div className="sheet stack">
-            <Motif n={1} />
-            <h3>
-              {data.after
-                ? "Bu grupta başka öneri yok."
-                : "Şimdilik yeni öneri yok."}
-            </h3>
-            <p>
-              Yeni biri katıldığında tekrar bakabilir ya da tanıdığın biriyle
-              karşılaştırma yapabilirsin.
-            </p>
-            <button className="outline" onClick={() => go("Davet")}>
-              Davet oluştur
-            </button>
-          </div>
-        )}
-        {data.cards.map((q) => (
-          <div className="sheet stack" key={q.id}>
-            <div className="row">
-              <Avatar q={q} />
-              <div>
-                <h3>
-                  {q.name}, {q.age}
-                </h3>
-                <p>{q.city}</p>
-              </div>
-            </div>
-            <p>{q.bio}</p>
-            <strong>{q.tags}</strong>
-            <Result result={q.result} />
-            <div className="between">
-              <button
-                className="outline"
-                disabled={busy}
-                onClick={() => process("pass", { id: q.id })}
-              >
-                Geç
-              </button>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => process("like", { id: q.id })}
-              >
-                Beğen
-              </button>
-            </div>
-            {safety(q.id)}
-          </div>
-        ))}
-        {data.after && (
-          <button
-            onClick={() => {
-              load(data.after);
-              window.scrollTo(0, 0);
-            }}
-            className="outline"
-          >
-            Sonraki grup
-          </button>
-        )}
-      </>
-    );
-  if (op === "links")
-    return (
-      <>
-        <div className="sheet stack">
-          <h2>Birlikte karşılaştır</h2>
-          <p>
-            Davet edilen kişi kabul ettiğinde takma adlarınız görünür. Davet
-            sahibi de onayladığında güncel uyum özetiniz iki tarafa açılır. Ham
-            yanıtlarınız gizli kalır. Bağlantı yedi gün geçerli. Özel yayında
-            yalnızca siteye erişimi olanlar katılabilir.
-          </p>
-          {invite ? (
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() =>
-                process("accept", { token: invite, consent: true })
-              }
-            >
-              Adımı ve uyum özetimi paylaşmayı kabul et
-            </button>
-          ) : (
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => process("invite")}
-            >
-              Yeni davet bağlantısı oluştur
-            </button>
-          )}
-        </div>
-        {data.list.map((l) => (
-          <div className="sheet stack" key={l.token}>
-            <small>
-              Son gün · {new Date(l.expires).toLocaleDateString("tr")}
-            </small>
-            {!l.summary ? (
-              <>
-                <input
-                  aria-label="Davet bağlantısı"
-                  readOnly
-                  onFocus={(e) => e.target.select()}
-                  value={location.origin + "/#davet=" + l.token}
-                />
-                <button
-                  className="outline"
-                  onClick={() =>
-                    act(async () => {
-                      await navigator.clipboard.writeText(
-                        location.origin + "/#davet=" + l.token,
-                      );
-                      tell("Bağlantı kopyalandı.");
-                    })
-                  }
-                >
-                  Bağlantıyı kopyala
-                </button>
-              </>
-            ) : (
-              <>
-                <h3>{l.summary.name}</h3>
-                {l.summary.result ? (
-                  <Result result={l.summary.result} />
-                ) : l.mine ? (
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      process("confirm", { token: l.token, consent: true })
-                    }
-                  >
-                    Karşılaştırmayı ve özet paylaşımını onayla
-                  </button>
-                ) : (
-                  <p>Karşı tarafın onayı bekleniyor.</p>
-                )}
-                {safety(l.summary.id)}
-              </>
-            )}
-            <button
-              className="quiet"
-              onClick={() => process("revoke", { token: l.token })}
-            >
-              Daveti ve paylaşımı iptal et
-            </button>
-          </div>
-        ))}
-      </>
-    );
-  if (op === "moderate")
-    return (
-      <>
-        <h2>Moderasyon</h2>
-        <p>
-          {data.usage.accounts} hesap · {data.usage.visible || 0} keşif açık
-        </p>
-        {!data.queue.length && <p>Bekleyen şikâyet yok.</p>}
-        {data.queue.map((q) => (
-          <div className="sheet stack" key={q.id}>
-            <small>{new Date(q.at).toLocaleDateString("tr")}</small>
-            <p>{q.reason}</p>
-            {q.state === "open" ? (
-              <>
-                <button
-                  className="outline"
-                  onClick={() =>
-                    process("moderate", { id: q.id, state: "closed" })
-                  }
-                >
-                  Kapat
-                </button>
-                <button
-                  className="danger"
-                  onClick={() =>
-                    process("moderate", { id: q.id, state: "suspended" })
-                  }
-                >
-                  Hesabı askıya al
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() =>
-                  process("moderate", { id: q.id, state: "restored" })
-                }
-              >
-                Askıyı kaldır
-              </button>
-            )}
-          </div>
-        ))}
-      </>
-    );
-  if (!chat)
-    return (
-      <div className="sheet stack">
-        <h2>Mesajlar</h2>
-        {!data.list.length && (
-          <>
-            <p>Karşılıklı beğendiğin kişiler burada görünür.</p>
-            <button className="outline" onClick={() => go("Keşfet")}>
-              Keşfe git
-            </button>
-          </>
-        )}
-        {data.list.map((q) => (
-          <button
-            className="module"
-            key={q.id}
-            onClick={() => {
-              V("");
-              M([]);
-              C(q);
-            }}
-          >
-            <span>
-              <Avatar q={q} />
-              {q.name}
-            </span>
-            <span>{q.unread ? q.unread + " yeni" : "Sohbeti aç"}</span>
-          </button>
-        ))}
-      </div>
-    );
-  return (
-    <div className="sheet stack">
-      <div className="row">
-        <button
-          className="icon"
-          aria-label="Konuşmalara dön"
-          onClick={() => {
-            C(null);
-            M([]);
+            } catch (x) {
+              tell(x.message);
+            }
           }}
         >
-          <ChevronLeft />
+          <Download size={18} /> Verilerimi indir
         </button>
-        <Avatar q={chat} />
-        <h3>{chat.name}</h3>
-      </div>
-      <div className="thread stack" ref={thread}>
-        {msgs.length >= 60 && (
-          <button
-            className="link"
-            onClick={() =>
-              act(async () => {
-                let r = await api("messages", {
-                  id: chat.id,
-                  before: msgs[0].id,
-                });
-                if (!r.messages.length) tell("Konuşmanın başındasın.");
-                else M((m) => [...r.messages, ...m]);
-              })
-            }
-          >
-            Önceki mesajlar
-          </button>
-        )}
-        {!msgs.length && (
+        {user.username && (
           <button
             className="outline"
-            onClick={() =>
-              V(
-                chat.common[0]
-                  ? chat.common[0] + " ilgini nasıl çekmeye başladı?"
-                  : "Son zamanlarda seni en çok ne heyecanlandırdı?",
-              )
-            }
-          >
-            Sohbet başlatıcı öner
-          </button>
-        )}
-        {msgs.map((m) => (
-          <div key={m.id} className={"bubble " + (m.mine ? "mine" : "")}>
-            {m.body}
-            <small>
-              {new Date(m.at).toLocaleString("tr", {
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </small>
-          </div>
-        ))}
-      </div>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          act(async () => {
-            await api("send", { id: chat.id, body });
-            V("");
-            const r = await api("messages", {
-              id: chat.id,
-              since: last.current || 0,
-            });
-            M((old) => [
-              ...old.filter((m) => !r.messages.some((x) => x.id === m.id)),
-              ...r.messages,
-            ]);
-          });
-        }}
-      >
-        <input
-          aria-label="Mesaj"
-          value={body}
-          onChange={(e) => V(e.target.value)}
-          placeholder="Mesaj yaz…"
-          maxLength={1200}
-          required
-        />
-        <button className="primary" disabled={busy || !body.trim()}>
-          Gönder
-        </button>
-      </form>
-      {safety(chat.id)}
-      {chat.feedback && (
-        <details>
-          <summary>İsteğe bağlı değerlendirme</summary>
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              let f = new FormData(e.target);
-              act(async () => {
-                await api("feedback", {
-                  id: chat.id,
-                  stage: +f.get("stage"),
-                  data: {
-                    met: f.has("met"),
-                    fit: +f.get("fit"),
-                    communication: +f.get("communication"),
-                  },
-                });
-                tell("Değerlendirmen kaydedildi.");
-              });
+            onClick={async () => {
+              await flush().catch(() => {});
+              await api("logout").catch(() => {});
+              location.replace("/");
             }}
           >
-            <label>
-              Dönem
-              <select name="stage">
-                {[0, 7, 30, 90, 180]
-                  .filter((x) => x <= chat.days)
-                  .map((x) => (
-                    <option value={x} key={x}>
-                      {x ? x + ". gün" : "İlk izlenim"}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="check">
-              <input type="checkbox" name="met" />
-              Buluştuk
-            </label>
-            <label>
-              Algıladığın uyum · 1–5
-              <input name="fit" type="number" required min="1" max="5" />
-            </label>
-            <label>
-              İletişim kalitesi · 1–5
-              <input
-                name="communication"
-                type="number"
-                required
-                min="1"
-                max="5"
-              />
-            </label>
-            <button className="outline">Kaydet</button>
-          </form>
-        </details>
-      )}
+            Çıkış yap
+          </button>
+        )}
+        <button
+          className="quiet danger"
+          onClick={async () => {
+            if (
+              prompt(
+                "Profilin, testin ve sohbetlerin silinecek. Onay için SİL yaz.",
+              ) !== "SİL"
+            )
+              return;
+            try {
+              await api("delete", { confirm: "SİL" });
+              location.replace("/");
+            } catch (x) {
+              tell(x.message);
+            }
+          }}
+        >
+          Profilimi sil
+        </button>
+      </section>
     </div>
   );
 }

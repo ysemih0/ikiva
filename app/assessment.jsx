@@ -1,371 +1,336 @@
-import { useState } from "react";
-import {
-  sections,
-  traits,
-  names,
-  endpoints,
-  intros,
-  priority,
-} from "../core/tr.mjs";
+import { useEffect, useRef, useState } from "react";
+import { sections, traits, names, endpoints, priority } from "../core/tr.mjs";
 import { profile } from "../core/model.mjs";
-import { Download, PenLine, Check } from "lucide-react";
-const offsets = sections.map((_, g) => sections.slice(0, g).flat().length);
-const often = ["Hiç", "Az", "Orta", "Çok", "Çok fazla"];
-export function Select({ title, options, value, onChange }) {
-  return (
-    <label>
-      {title}
-      <select value={value} onChange={(e) => onChange(+e.target.value)}>
-        {options.map((x, i) => (
-          <option key={i} value={i}>
-            {x}
-          </option>
-        ))}
-      </select>
-    </label>
+import { ArrowLeft, Download, X } from "lucide-react";
+
+// Every item keeps its catalogue id ("group-index"), so a short form and the full form feed the same model.
+export const full = sections.flatMap((items, g) =>
+  items.map((_, i) => g + "-" + i),
+);
+// Quick form: goals, needs, conversation and lifestyle items that carry matching weight (see DECISIONS.md).
+export const quick = [
+  "2-0",
+  "2-1",
+  "2-2",
+  "2-3",
+  "4-0",
+  "4-2",
+  "4-3",
+  "4-7",
+  "3-2",
+  "3-3",
+  "3-4",
+  "3-7",
+  "5-0",
+  "5-3",
+  "5-5",
+  "5-6",
+];
+export const answered = (p, keys) => keys.filter((k) => p.answers[k]?.x).length;
+export const resume = (p, keys) =>
+  Math.max(
+    0,
+    keys.findIndex((k) => !p.answers[k]?.x),
   );
-}
-function Meter({ value, max = 5, label }) {
+
+const often = ["Hiç", "Az", "Orta", "Çok", "Çok fazla"];
+const agree = [
+  "Hiç doğru değil",
+  "Pek doğru değil",
+  "Ne doğru ne yanlış",
+  "Oldukça doğru",
+  "Çok doğru",
+];
+const importance = ["Önemsiz", "Az önemli", "Orta", "Önemli", "Çok önemli"];
+const hints = [
+  "Bu cümle seni ne kadar anlatıyor?",
+  "Hayatında bu ne kadar önemli?",
+  "Sen ne istiyorsun, karşındakinden ne bekliyorsun?",
+  "Günlük hayatında buna ne kadar yer veriyorsun?",
+  "İlişkide sen ne kadar yaparsın, karşındakinden ne beklersin?",
+  "Tipik bir haftanda buna ne kadar yer var?",
+  "Yakın ilişkilerinde bu seni ne kadar anlatıyor? Sadece sen görürsün.",
+];
+
+export function Test({ keys, at = 0, p, stage, onDone, onExit }) {
+  const [i, setI] = useState(at);
+  const timer = useRef();
+  const key = keys[i];
+  const [g, n] = key.split("-").map(Number);
+  const [label, ...opts] = sections[g][n].split("|");
+  const r = p.answers[key] || {};
+  const pair = g >= 2 && g <= 5;
+  const scale = g === 2 ? opts : pair ? often : g === 1 ? importance : agree;
+  const [weight, setWeight] = useState(r.w || 1);
+  useEffect(() => {
+    setWeight(p.answers[key]?.w || 1);
+    return () => clearTimeout(timer.current);
+  }, [key]);
+  const locked = key === "2-0" && !r.x;
+  function move(d) {
+    clearTimeout(timer.current);
+    const j = i + d;
+    if (j < 0) return onExit();
+    if (j >= keys.length) return onDone();
+    setI(j);
+  }
+  function later() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => move(1), 280);
+  }
+  function put(patch) {
+    const next = { ...r, ...patch };
+    const answers = { ...p.answers };
+    if (!next.x && !next.want) delete answers[key];
+    else answers[key] = next;
+    stage({ ...p, answers, step: full.indexOf(key) });
+  }
+  function want(v) {
+    if (!v) put({ want: 0, w: 0 });
+    else
+      put({
+        want: v,
+        w: weight,
+        ...(g > 2 && r.tol == null ? { tol: 1 } : {}),
+      });
+    if (r.x) later();
+  }
+  function cycle() {
+    const w = (weight % 3) + 1;
+    setWeight(w);
+    if (r.want) put({ w });
+  }
   return (
-    <div>
-      <div className="between">
-        <span>{label}</span>
-        <strong>
-          {value ?? "—"} / {max}
-        </strong>
+    <div className="test">
+      <div className="testbar">
+        <button className="icon" aria-label="Geri" onClick={() => move(-1)}>
+          <ArrowLeft />
+        </button>
+        <div className="track">
+          <i style={{ width: ((i + 1) / keys.length) * 100 + "%" }} />
+        </div>
+        <span className="count">
+          {i + 1}/{keys.length}
+        </span>
+        <button className="icon" aria-label="Kapat" onClick={onExit}>
+          <X />
+        </button>
       </div>
-      <progress value={value || 0} max={max} />
+      <div className="qa" key={key}>
+        <span className="kicker">{names[g]}</span>
+        <h2>{label}</h2>
+        <p className="muted">{hints[g]}</p>
+        {!pair ? (
+          <div className="scale">
+            {scale.map((t, j) => (
+              <button
+                key={j}
+                className={"opt" + (r.x === j + 1 ? " on" : "")}
+                onClick={() => {
+                  put({ x: j + 1 });
+                  later();
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="rowlabel">Sen</div>
+            <div className={"chips" + (g === 2 ? " wide" : "")}>
+              {scale.map((t, j) => (
+                <button
+                  key={j}
+                  className={"chip" + (r.x === j + 1 ? " on" : "")}
+                  onClick={() => put({ x: j + 1 })}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <div className="rowlabel between">
+              <span>Karşındaki</span>
+              <button
+                className={"weight w" + weight}
+                onClick={cycle}
+                title="Önem derecesini değiştir"
+              >
+                {priority[weight]}
+              </button>
+            </div>
+            <div className={"chips" + (g === 2 ? " wide" : "")}>
+              {scale.map((t, j) => (
+                <button
+                  key={j}
+                  className={"chip" + (r.want === j + 1 ? " on" : "")}
+                  onClick={() => want(j + 1)}
+                >
+                  {t}
+                </button>
+              ))}
+              <button
+                className={"chip ghost" + (r.x && !r.want ? " on" : "")}
+                onClick={() => want(0)}
+              >
+                Fark etmez
+              </button>
+            </div>
+            {weight === 3 && (
+              <p className="note">
+                Kesin şart: buna uymayan kişiler sana hiç gösterilmez.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <div className="testfoot">
+        <button
+          className="primary wide"
+          disabled={locked}
+          onClick={() => move(1)}
+        >
+          {i === keys.length - 1
+            ? "Bitir"
+            : r.x || r.want
+              ? "İleri"
+              : locked
+                ? "Bunu seçmen lazım"
+                : "Atla"}
+        </button>
+      </div>
     </div>
   );
 }
+
+function Meter({ value, max = 5, label }) {
+  return (
+    <div className="meter">
+      <div className="between">
+        <span>{label}</span>
+        <strong>{value ?? "—"}</strong>
+      </div>
+      <div className="track">
+        <i style={{ width: ((value || 0) / max) * 100 + "%" }} />
+      </div>
+    </div>
+  );
+}
+
 function card(scores) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1350;
   const c = canvas.getContext("2d");
-  function txt(x, y, s, t, color = "#302444") {
+  const txt = (x, y, s, t, color = "#f4efe9", w = 700) => {
     c.fillStyle = color;
-    c.font = s + "px Georgia";
+    c.font = w + " " + s + "px system-ui, sans-serif";
     c.fillText(t, x, y);
-  }
-  c.fillStyle = "#f4efff";
+  };
+  c.fillStyle = "#0b0b0b";
   c.fillRect(0, 0, 1080, 1350);
-  txt(90, 125, 58, "ikiva", "#6a43c2");
-  txt(90, 280, 76, "Kişilik profilim");
+  txt(90, 140, 64, "ikiva", "#ff5b14", 900);
+  txt(90, 290, 78, "Kişilik profilim", "#f4efe9", 900);
   scores.forEach((x, i) => {
-    let y = 410 + i * 151;
-    txt(90, y, 40, traits[i]);
-    txt(882, y, 39, x.toFixed(1));
-    c.fillStyle = "#dfd5f4";
-    c.fillRect(90, y + 32, 900, 22);
-    c.fillStyle = ["#8257df", "#e58b60", "#50a393", "#8877d4", "#b671a8"][i];
-    c.fillRect(90, y + 32, 180 * x, 22);
+    const y = 420 + i * 150;
+    txt(90, y, 38, traits[i]);
+    txt(900, y, 38, x.toFixed(1), "#ff5b14");
+    c.fillStyle = "#262626";
+    c.fillRect(90, y + 30, 900, 22);
+    c.fillStyle = "#ff5b14";
+    c.fillRect(90, y + 30, 180 * x, 22);
   });
-  txt(90, 1220, 32, "IPIP · 1–5 arası öz değerlendirme", "#675e77");
   txt(
     90,
-    1275,
-    29,
-    "Deneysel Türkçe form · Klinik değerlendirme değildir.",
-    "#675e77",
+    1250,
+    30,
+    "1–5 arası öz değerlendirme · klinik değil",
+    "#8f8a84",
+    500,
   );
-  let a = document.createElement("a");
+  const a = document.createElement("a");
   a.href = canvas.toDataURL();
   a.download = "ikiva.png";
   a.click();
 }
-export function Dashboard({ p, go, begin }) {
-  let { scores, centered, attach, flat } = profile(p);
-  let selected = sections.map((items, g) =>
-    items
-      .map((v, i) => ({ r: p.answers[g + "-" + i], item: v.split("|") }))
-      .filter(({ r }) => r?.x || r?.want),
-  );
-  let count = selected.flat().length,
-    total = sections.flat().length;
+
+export function Dashboard({ p, begin, back }) {
+  const { scores, centered, attach, flat } = profile(p);
   return (
-    <div className="stack">
-      <div className="sheet stack">
-        <div className="eyebrow">Sana özel</div>
-        <h2>Merhaba, {p.name}.</h2>
-        <Meter value={count} max={total} label="Yanıtladığın sorular" />
-        <p>
-          İstediğin bölümden başlayabilirsin. İlk üç bölüm temel profilini
-          oluşturur. Diğerleri isteğe bağlı.
-        </p>
-        <button className="primary" onClick={() => begin(p.step)}>
-          {count ? "Kaldığım yerden devam et" : "Değerlendirmeye başla"}
+    <div className="page stack">
+      <div className="pagehead">
+        <button className="icon" aria-label="Geri" onClick={back}>
+          <ArrowLeft />
         </button>
-        {names.map((n, g) => (
-          <button
-            className="between module"
-            key={n}
-            onClick={() =>
-              begin(
-                offsets[g] +
-                  Math.max(
-                    0,
-                    sections[g].findIndex((_, i) => !p.answers[g + "-" + i]),
-                  ),
-              )
-            }
-          >
-            <span>{n}</span>
-            <span>
-              {selected[g].length} / {sections[g].length} <PenLine size={16} />
-            </span>
-          </button>
-        ))}
+        <h2>Raporum</h2>
       </div>
-      <div className="sheet stack">
-        <h3>Big Five profilin</h3>
-        <p>
-          Her boyut için 10 yanıt gerekiyor. Puanlar yalnızca kendi yanıtlarının
-          ortalaması.
-        </p>
-        {flat && (
-          <p>
-            Tüm ifadeleri aynı işaretledin. Ters yönlü ifadeleri gözden geçir.
+      <section className="panel stack">
+        <h3>Kişilik</h3>
+        {scores.every((x) => x == null) && (
+          <p className="muted">
+            Kişilik bölümünü bitirince beş boyuttaki ortalaman burada çıkar.
           </p>
+        )}
+        {flat && (
+          <p className="note">Hepsine aynı cevabı vermişsin. Bir göz at.</p>
         )}
         {scores.map((x, i) => (
           <div key={i}>
             <Meter label={traits[i]} value={x} />
-            {!!x && (
-              <p>
-                {x >= 3.5 || x <= 2.5
-                  ? endpoints[i][Number(x >= 3.5)] +
-                    " yanıtlarında öne çıkıyor."
-                  : "Bu boyutta ortalaman ölçeğin orta bölgesinde."}
-              </p>
+            {!!x && (x >= 3.5 || x <= 2.5) && (
+              <p className="muted small">{endpoints[i][Number(x >= 3.5)]}</p>
             )}
           </div>
         ))}
         {scores.every(Boolean) && (
-          <>
-            <p>
-              İndireceğin kart yalnızca bu beş puanı içerir. Takma adın ve
-              yanıtların eklenmez.
-            </p>
-            <button className="outline" onClick={() => card(scores)}>
-              <Download />
-              Sonuç kartını indir
-            </button>
-          </>
+          <button className="outline" onClick={() => card(scores)}>
+            <Download size={18} /> Kartı indir
+          </button>
         )}
-      </div>
-      <div className="sheet stack">
+        <button className="link" onClick={() => begin(full.indexOf("0-0"))}>
+          Kişilik sorularına git
+        </button>
+      </section>
+      <section className="panel stack">
         <h3>Değerlerin</h3>
         {centered ? (
-          <>
-            {centered
-              .map((x, i) => ({ x, label: sections[1][i] }))
-              .sort((a, b) => b.x - a.x)
-              .map(({ x, label }) => (
-                <div key={label} className="between">
-                  <span>{label}</span>
-                  <strong>
-                    {x > 0 ? "+" : ""}
-                    {x.toFixed(1)}
-                  </strong>
-                </div>
-              ))}
-            <p>
-              Kendi ortalamana göre farklar. Artı işareti, o değere görece daha
-              çok öncelik verdiğini gösterir.
-            </p>
-          </>
+          centered
+            .map((x, i) => ({ x, label: sections[1][i] }))
+            .sort((a, b) => b.x - a.x)
+            .map(({ x, label }) => (
+              <div key={label} className="between small">
+                <span>{label}</span>
+                <strong className={x > 0 ? "hot" : ""}>
+                  {x > 0 ? "+" : ""}
+                  {x.toFixed(1)}
+                </strong>
+              </div>
+            ))
         ) : (
-          <p>
-            On değeri de değerlendirdiğinde öncelik sıranı görebilirsin. Eşit
-            puanlardan bir sıralama çıkarmıyoruz.
+          <p className="muted">
+            On değerin hepsini puanlayınca sıralaman çıkar.
           </p>
         )}
-      </div>
-      <div className="sheet stack">
-        <h3>İdeal partner profilin</h3>
-        <p>
-          Kendin için seçtiklerin ve karşındaki kişiden beklediklerin. Önemli
-          farklar sohbet için bir başlangıç olabilir.
-        </p>
-        {[2, 3, 4, 5].map((g) => (
-          <details key={g}>
-            <summary>
-              {names[g]} · {selected[g].length}
-            </summary>
-            {selected[g].map(({ r, item }) => {
-              let opts = g === 2 ? item : ["", ...often];
-              return (
-                <div className="summary" key={item[0]}>
-                  <strong>{item[0]}</strong>
-                  <p>
-                    Ben · {opts[r.x] || "—"}
-                    <br />
-                    Beklentim · {opts[r.want] || "—"}{" "}
-                    {r.w ? " · " + priority[r.w] : ""}{" "}
-                    {r.tol ? " ±" + r.tol : ""}
-                  </p>
-                  {g > 2 &&
-                    r.w > 0 &&
-                    r.x > 0 &&
-                    Math.abs(r.x - r.want) > (r.tol || 0) && (
-                      <p>
-                        Bu konuda karşındaki kişiden kendi alışkanlığından{" "}
-                        {r.want > r.x ? "daha fazlasını" : "daha azını"}{" "}
-                        istiyorsun.
-                      </p>
-                    )}
-                </div>
-              );
-            })}
-            <button className="link" onClick={() => begin(offsets[g])}>
-              Yanıtları düzenle
-            </button>
-          </details>
-        ))}
-      </div>
-      <div className="sheet stack">
-        <h3>Yakınlık ve bağlanma</h3>
+        <button className="link" onClick={() => begin(full.indexOf("1-0"))}>
+          Değer sorularına git
+        </button>
+      </section>
+      <section className="panel stack">
+        <h3>Yakınlık</h3>
         {attach.map((x, i) => (
           <Meter key={i} label={i ? "Kaçınma" : "Kaygı"} value={x} />
         ))}
-        <p>
-          Üçer ifade üzerinden öz gözlem. Kaygı uzaklaşma endişesini, kaçınma
-          duyguları paylaşmaktan geri durmayı anlatır. Sonuçlar tanı koymaz ve
-          sıralamanı etkilemez.
+        <p className="muted small">
+          Sadece kendin için. Kimseye gösterilmez, eşleşmeyi etkilemez, tanı
+          koymaz.
         </p>
-      </div>
+        <button className="link" onClick={() => begin(full.indexOf("6-0"))}>
+          Yakınlık sorularına git
+        </button>
+      </section>
       <a href="/bilim" className="link">
-        Yöntemi ve sınırlarını incele
+        Nasıl hesaplıyoruz?
       </a>
-    </div>
-  );
-}
-export function Quiz({ p, index, begin, save, go, busy }) {
-  const g = offsets.findLastIndex((v) => v <= index),
-    i = index - offsets[g],
-    key = g + "-" + i;
-  const simple = g < 2 || g === 6,
-    [label, ...opts] = sections[g][i].split("|");
-  const choices =
-    g === 2
-      ? opts
-      : g === 1
-        ? [
-            "Hiç önemli değil",
-            "Az önemli",
-            "Orta derecede önemli",
-            "Önemli",
-            "Çok önemli",
-          ]
-        : simple
-          ? [
-              "Hiç doğru değil",
-              "Pek doğru değil",
-              "Ne doğru ne yanlış",
-              "Oldukça doğru",
-              "Çok doğru",
-            ]
-          : often;
-  const r = p.answers[key] || { x: 0, w: 0, want: 0, tol: 0 };
-  const last = i === sections[g].length - 1;
-  async function change(patch, advance = false) {
-    const step = advance ? (index + 1) % sections.flat().length : index;
-    const answers = { ...p.answers, [key]: { ...r, ...patch } };
-    if (!answers[key].x && !answers[key].want) delete answers[key];
-    const ok = await save({ ...p, answers, step });
-    if (ok && advance) {
-      if (last) go("Profil");
-      else begin(step);
-    }
-  }
-  return (
-    <div className="sheet stack">
-      <div className="between">
-        <span className="eyebrow">{names[g]}</span>
-        <span>
-          {i + 1} / {sections[g].length}
-        </span>
-      </div>
-      <progress value={i + 1} max={sections[g].length} />
-      <p>{intros[g]}</p>
-      <h2 className="question">{label}</h2>
-      <fieldset disabled={busy} className="stack">
-        {simple ? (
-          choices.map((text, j) => (
-            <button
-              key={j}
-              className={"answer " + (r.x === j + 1 ? "on" : "")}
-              onClick={() => change({ x: j + 1 }, true)}
-            >
-              {text}
-              {r.x === j + 1 && <Check />}
-            </button>
-          ))
-        ) : (
-          <>
-            <Select
-              title="Ben"
-              value={r.x}
-              options={["Yanıtlamak istemiyorum", ...choices]}
-              onChange={(x) => change({ x })}
-            />
-            <Select
-              title="Partnerimden beklentim"
-              value={r.want || 0}
-              options={["Fark etmez", ...choices]}
-              onChange={(want) => change({ want, w: want ? r.w || 1 : 0 })}
-            />
-            {!!r.want && (
-              <>
-                <Select
-                  title="Benim için önemi"
-                  value={r.w || 0}
-                  options={priority}
-                  onChange={(w) => change({ w })}
-                />
-                {g !== 2 && !!r.w && (
-                  <Select
-                    title="Kabul ettiğim fark"
-                    value={r.tol || 0}
-                    options={[
-                      "Aynı düzey",
-                      "±1 basamak",
-                      "±2 basamak",
-                      "±3 basamak",
-                    ]}
-                    onChange={(tol) => change({ tol })}
-                  />
-                )}
-              </>
-            )}
-            <button className="primary" onClick={() => change({}, true)}>
-              {last ? "Bölümü bitir" : "Devam et"}
-            </button>
-          </>
-        )}
-        <div className="between">
-          <button
-            className="quiet"
-            onClick={() => (i ? begin(index - 1) : go("Profil"))}
-          >
-            Geri
-          </button>
-          <button
-            className="quiet"
-            onClick={() => change({ x: 0, want: 0, w: 0 }, true)}
-          >
-            {r.x || r.want ? "Yanıtı sil ve geç" : "Atla"}
-          </button>
-        </div>
-      </fieldset>
-      <small>
-        {busy ? "Kaydediliyor…" : "Her seçim otomatik kaydedilir."} ·{" "}
-        {g ? "Deneysel modül" : "IPIP-50 · Türkçe deneme formu"}
-      </small>
-      <button className="link" disabled={busy} onClick={() => go("Profil")}>
-        Profilime dön
-      </button>
     </div>
   );
 }

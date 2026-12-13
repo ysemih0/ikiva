@@ -4,7 +4,7 @@ export const metadata = {
 };
 export default function Science() {
   return (
-    <article className="desk stack">
+    <article className="doc stack">
       <Brand />
       <h2>Uyumu nasıl ölçüyoruz?</h2>
       <p>
@@ -18,6 +18,16 @@ export default function Science() {
         ters puanlanır. Her boyutta 10 yanıt tamamlandığında ortalamayı
         gösteririz. Türkçe çevirimiz deneysel. Düşük ya da yüksek sonuç kişinin
         ilişki değerini belirlemez.
+      </p>
+      <h3>Hızlı test</h3>
+      <p>
+        Hızlı test, eşleştirmede ağırlığı olan dört bölümden (yaşam hedefleri,
+        ilişki ihtiyaçları, zihin ve sohbet, yaşam tarzı) seçilmiş 16 sorudur.
+        Detaylı testteki soruların aynısıdır, aynı şekilde puanlanır. Bir
+        beklenti seçtiğinde önemi varsayılan olarak “Esnek” sayılır. Sıralı
+        sorularda bir basamak fark tolerans içinde kabul edilir. Önemi soru
+        ekranında değiştirebilirsin. Kişilik, değerler ve yakınlık soruları
+        detaylı testte, raporun için.
       </p>
       <h3>Değerler ve bağlanma</h3>
       <p>
@@ -71,8 +81,8 @@ export default function Science() {
           {t}
         </a>
       ))}
-      <a href="/?panel=1" className="primary">
-        Ücretsiz teste başla
+      <a href="/" className="primary">
+        Teste başla
       </a>
     </article>
   );

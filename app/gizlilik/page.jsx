@@ -2,31 +2,34 @@ import { Brand } from "../home";
 export const metadata = { title: "Gizlilik | İkiva" };
 export default function Privacy() {
   return (
-    <article className="desk stack">
+    <article className="doc stack">
       <Brand />
       <h2>Gizlilik ve kontrol</h2>
       <p>
-        Bu sürüm yalnızca proje sahibinin denemesi içindir. Kurgusal bilgiler
-        kullan. Gerçek kişisel, mahrem veya sağlık bilgisi girme. Yaş beyanı
-        kimlik doğrulaması sağlamaz.
+        İkiva deneme aşamasında bir proje. Yaş beyanı kimlik doğrulaması
+        sağlamaz. Sağlık bilgisi veya başkalarına ait bilgi girme.
       </p>
-      <h3>Bu cihazda</h3>
+      <h3>Kayıtsız kullandığında</h3>
       <p>
-        Hesapsız testte yanıtlar yalnız bu tarayıcıda saklanır. Cihazı paylaşan
-        başkaları bunları görebilir. Ayarlardan kaldırabilirsin.
+        Takma adını, yaşından hesaplanan yaklaşık doğum tarihini, ayarlarını ve
+        test cevaplarını sunucuda bir profil olarak tutarız. Bu profile sadece
+        tarayıcındaki oturum çereziyle ulaşılır. Çerez silinirse profile geri
+        dönülemez. 30 gün kullanılmayan kayıtsız profiller, mesajları ve
+        eşleşmeleriyle birlikte silinir.
       </p>
       <h3>Hesap açtığında</h3>
       <p>
-        Kullanıcı adını, şifre doğrulama kaydını, yaş hesabı için doğum tarihini,
-        takma adını, ayarlarını ve yanıtlarını sunucuda tutarız. Barındırma ve
-        oturum için Cloudflare Workers, veri saklamak için D1 kullanılır. Yurt dışında
-        işleme söz konusu olabilir. Profilin başlangıçta gizli.
+        Yukarıdakilere ek olarak kullanıcı adını ve şifreden türetilmiş bir
+        doğrulama kaydını tutarız. Şifrenin kendisi sunucuya gelmez. Barındırma
+        ve veri saklama için Cloudflare Workers ve D1 kullanılır. Veriler yurt
+        dışında işlenebilir.
       </p>
       <p>
         Keşfi açarsan takma ad, yaş, şehir, tanıtım, ilgi alanları ve karşılıklı
-        uyum özetin uygun adaylara görünür. Ham cevaplar paylaşılmaz. Özetlerden
-        bazı tercihlerin çıkarılabilir. Keşfi kapatmak mevcut bağlantılarını
-        sonlandırmaz. Davetler yedi gün geçerli ve ayrıca iptal edilebilir.
+        uyum özetin sana uyan kişilere görünür. Tek tek cevapların paylaşılmaz.
+        Özetlerden bazı tercihlerin tahmin edilebilir. Keşfi kapatmak mevcut
+        sohbetlerini sonlandırmaz. Davetler yedi gün geçerli ve iptal
+        edilebilir.
       </p>
       <h3>Mesajlar ve araştırma</h3>
       <p>
@@ -38,9 +41,10 @@ export default function Privacy() {
       </p>
       <h3>Verilerini yönet</h3>
       <p>
-        Hesap açık kaldıkça profil ve konuşmalar saklanır. Kendi verilerini
-        indirip hesabı sildiğinde aktif veritabanındaki bağlantılı kayıtlar da
-        kaldırılır. Sağlayıcının yedekleri ayrı sürelere tabi olabilir.
+        Profilin açık kaldıkça profil ve konuşmalar saklanır. Verilerini profil
+        sayfasından indirebilirsin. Profilini sildiğinde aktif veritabanındaki
+        bağlantılı kayıtlar da kaldırılır. Sağlayıcının yedekleri ayrı sürelere
+        tabi olabilir.
       </p>
       <a className="link" href="/">
         Ana sayfa

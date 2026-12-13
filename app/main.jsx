@@ -9,6 +9,4 @@ const Page =
     : location.pathname === "/gizlilik"
       ? Privacy
       : Site;
-if (Page !== Site && localStorage.theme === "dark")
-  document.documentElement.dataset.theme = "dark";
 createRoot(document.getElementById("root")).render(<Page />);
