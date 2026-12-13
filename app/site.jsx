@@ -251,7 +251,6 @@ export default function Site() {
         adult: f.has("adult"),
         informed: f.has("informed"),
         consent: f.has("account"),
-        hosting: f.has("hosting"),
         trial: f.has("trial"),
         invitation: policy?.invited ? entry.invitation : undefined,
         setup: setup || undefined,
@@ -703,15 +702,6 @@ function Join({
                             : "Hesap bilgilerimin, profilimin ve cevaplarımın hesap hizmeti ve uyum analizi için işlenmesine izin veriyorum."}
                         </span>
                       </label>
-                      {!setup && !policy.test && !policy.invited && (
-                        <label className="check">
-                          <input name="hosting" type="checkbox" required />
-                          <span className="small">
-                            Verilerimin Cloudflare altyapısında tutulacağını ve
-                            yurt dışında işlenebileceğini okudum.
-                          </span>
-                        </label>
-                      )}
                       {policy.invited && !guest && (
                         <label className="check">
                           <input name="trial" type="checkbox" required />

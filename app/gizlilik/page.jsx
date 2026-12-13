@@ -59,19 +59,28 @@ export default function Privacy() {
       <p>
         Kullanıcı adını, şifreden cihazında türetilen doğrulama kaydını,
         kurtarma anahtarının özetini, yaş hesabı için yaklaşık doğum tarihini,
-        takma adını, ayarlarını ve yanıtlarını sunucuda tutarız. Barındırma ve
-        oturum için Cloudflare Workers, veri saklamak için D1 kullanılır. Yurt
-        dışında işleme söz konusu olabilir. Yurt dışı aktarımına ilişkin hukuki
-        inceleme henüz tamamlanmadı. Hizmet sağlayıcısı ve yasal olarak yetkili
-        makamlar dışında, diğer üyeler yalnızca paylaşmayı seçtiğin bilgileri ve
-        onlara gönderdiğin mesajları görür. Oturum çerezi kullanıldıkça uzar ve
-        30 gün kullanılmazsa geçersiz olur. Profilin başlangıçta gizli.
+        takma adını, ayarlarını ve yanıtlarını sunucuda tutarız. Hizmet
+        sağlayıcısı ve yasal olarak yetkili makamlar dışında, diğer üyeler
+        yalnızca paylaşmayı seçtiğin bilgileri ve onlara gönderdiğin mesajları
+        görür. Oturum çerezi kullanıldıkça uzar ve 30 gün kullanılmazsa geçersiz
+        olur. Profilin başlangıçta gizli.
       </p>
       <p>
         Keşfi açarsan takma ad, yaş, şehir, tanıtım, ilgi alanları ve karşılıklı
         uyum özetin uygun adaylara görünür. Ham cevaplar paylaşılmaz. Özetlerden
         bazı tercihlerin çıkarılabilir. Keşfi kapatmak mevcut bağlantılarını
         sonlandırmaz. Davetler yedi gün geçerli ve ayrıca iptal edilebilir.
+      </p>
+      <h3>Barındırma ve yurt dışına aktarım</h3>
+      <p>
+        İkiva Cloudflare, Inc. altyapısında çalışır. Kayıtlı ya da kayıtsız
+        kullanımda; sayfa istekleri, oturum ve uygulama Cloudflare Pages ve
+        Workers, profil, cevap, fotoğraf ve mesajlar Cloudflare D1 veritabanı
+        üzerinden işlenir ve saklanır. Veritabanı Doğu Avrupa bölgesindedir.
+        Cloudflare'in küresel ağı nedeniyle istekler ve bu veriler Türkiye
+        dışındaki sunucularda işlenebilir. Cloudflare bu hizmeti veri işleyen
+        sıfatıyla, kendi veri işleme sözleşmesi kapsamında sunar. Yurt dışı
+        aktarımına ilişkin hukuki inceleme henüz tamamlanmadı.
       </p>
       <h3>Reveal fotoğrafı</h3>
       <p>

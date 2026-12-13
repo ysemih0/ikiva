@@ -60,13 +60,11 @@ try {
     name: "Test",
     birth: "1990-01-01",
   };
-  await api("signup", form, 400);
-  form.hosting = true;
   await api("signup", { ...form, birth: "2020-01-01" }, 400);
   const result = await api("signup", form, 200);
   assert.equal(result.admin, false);
   assert.equal(result.p.visible, false);
-  assert.equal(result.p.permissions.hosting, true);
+  assert.equal(result.p.permissions.notice, notice);
   console.log(
     "PASS isolated public signup, disclosure, age, roles, visibility",
   );
