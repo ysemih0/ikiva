@@ -1,0 +1,2 @@
+# Kararlar
+Tek Worker, platform kimliği ve SQLite ek servis gerektirmiyor. Taşınabilir çekirdek için sağlayıcıya özgü API dışında saf ESM. Tek kişinin bakımına uygun. Kesin şehir karşılaştırması GPS toplamaz. İngilizcede yazılabilir İkiva çalışma adı, iki kişiye gönderme. [Benzer yabancı kayıt](https://www.quickcompany.in/trademarks/4702156-ikiva) nedeniyle marka uygunluğu kesin değil. Özel pilotta kal.

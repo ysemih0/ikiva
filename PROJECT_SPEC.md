@@ -1,0 +1,3 @@
+# Ürün sözleşmesi
+Türkçe, mobil öncelikli, açık/koyu, fotoğrafsız, 18+ ve ücretsiz. Dating açmadan kademeli test, özel profil, anonim kart ve iki tarafın onayladığı davet. Keşif ancak isteyerek katılımla. Takma ad, şehir, yaş, ilgi ve izinli uyum özeti. Kesin koşulları iki yönde uygula. Sonlu aday grupları, beğen/geç, çift beğeniyle yazışma, engel, şikâyet, sınırlı moderasyon. Ayarlardan veriyi indir, görünürlüğü kapat ve sil. Mesajları model girdisi yapma. Satış, hedefli reklam, sahte üyeler, sağlık tanısı, kesin başarı olasılığı ve popülerlik sırası yok.
+Başarı ölçütü karşılıklı tatmin. Gelecekte izinli takip ve kullanıcıları ayıran doğrulama. İlk yayında harcama yok. Kamu açılışından önce mevzuat ve sağlayıcı incelemesi gerekiyor.
