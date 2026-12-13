@@ -4,7 +4,9 @@
 
 ## Devralma
 
-ZIP'i açın. Kodlar doğrudan kullanılabilir. Git geçmişini de açmak için arşivin kökünde aşağıdakileri çalıştırın.
+GitHub üzerinden çalışıyorsanız daveti kabul edin. Code menüsünden depoyu klonlayın ve cloudflare dalında olduğunuzu kontrol edin. Proje dizininde npm ci, npm test ve npm run build çalıştırın. Değişiklikler için ayrı bir dal açıp cloudflare dalına pull request gönderin. GitHub'a kod göndermek canlı siteyi otomatik güncellemez. Yerel geliştirme için canlı sistemin pilot koduna veya Cloudflare erişimine gerek yoktur.
+
+Git geçmişini içeren ayrı dağıtım ZIP'i ile başlıyorsanız arşivin kökünde aşağıdakileri çalıştırın. GitHub'ın Download ZIP çıktısı ikiva.bundle içermez.
 
 ```sh
 git clone -b cloudflare ikiva.bundle ikiva-dev

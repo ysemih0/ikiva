@@ -16,3 +16,4 @@
 14. Son doğrulama npm run publish:pilot bağlantı ayarı, npm test 12/12, npm run build başarılı. Arşiv ayrı Git geçmişi içeriyor.
 15. Pages geçidi ve iki Worker'lı yerel doğrulama hazır. npm test 13/13, npm run build:pages ve npm run build başarılı. Yerel bağımsız D1 üzerinde giriş, çıkış, beğeni, gerçek WebSocket sinyali, mesaj aktarımı, engelleme ve silme geçti. Uzak yayın sonucu sonraki kayıtta.
 16. 13 Aralık 2026 · https://ikiva.pages.dev yayında. Cloudflare üretim bağlantısı PILOT → ikiva-pilot doğrulandı. İlk proje oluşturma Workers akışına yönlendi, yalnızca ilk oluşturma için Pages --force ile çözüldü. Hesap açılışı hâlâ özel pilot kapsamında.
+17. GitHub ekip çalışması için klonlama ve katkı akışı belgelendi. npm test 13/13 başarılı. Git geçmişinde pilot kodu ve taranan yaygın anahtar kalıplarına rastlanmadı. Üretim dağıtımı manuel kalıyor.
