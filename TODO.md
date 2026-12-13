@@ -1,4 +1,4 @@
-**1.3** · Kodsuz yerel kayıt, kurtarma anahtarı, onay sürümü, yönetici kurulumu ve form kontrolleri tamam. Genel kayıt kapalı. Öncelik yönetici ilk oturumu, iki bağımsız tarayıcıda uçtan uca kontrol, itiraz hattı, hukuki kapsam ve yük testleri.
+**1.3** · Kodsuz yerel kayıt, kurtarma anahtarı, onay sürümü, yönetici kurulumu ve form kontrolleri tamam. 1.3.2 genel kayıt açık. Öncelik yönetici ilk oturumu, iki bağımsız tarayıcıda uçtan uca kontrol, itiraz hattı, hukuki kapsam ve yük testleri.
 
 # Devralma sırası
 

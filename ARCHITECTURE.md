@@ -1,3 +1,5 @@
+**1.3.2 güncel durum** · Açık beta etkin. Davet gerekli değil. Yönetici kurulumu bekliyor. Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve aktarım dayanağı halen açık. Erişim kararı hukuki uygunluk beyanı değildir. Eski kapalı sürüm notları tarihseldir.
+
 # Mimari
 React 19 + Vite statik dosyaları ve bağımsız Worker → tek sunucu katmanı → D1 (SQLite). core/tr.mjs Türkçe madde kataloğu, core/model.mjs saf alan mantığı. db/schema.ts ve drizzle/ şema kaynağı. people özel sahiplik eşlemesi ve versiyonlu profil, actions yönlü ilişkiler, chat metin geçmişi, reports inceleme kuyruğu, links onaylı davet, outcomes izinli sonuç, limits kota sayaçları. Hesap silinince alt satırlar zincirle silinir. İstemci SQL erişimi almaz. D1 yerel PostgreSQL RLS desteklemez, eşdeğer satır kısıtları sorgu katmanının sorumluluğudur.
 

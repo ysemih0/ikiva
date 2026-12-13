@@ -29,3 +29,4 @@ Cloudflare izole testinde ilk sentetik kullanıcı adındaki tire reddedildi, so
 
 Yerelde yalnız geçici D1 ile scripts/check-admin.mjs çalıştırmak için QA_NONCE değişkenine rastgele 32 bayt hex değer, yerel Worker MODERATOR_HASH değerine bu metnin SHA-256 hex özetini verin. API Worker tek başına 127.0.0.1:8791 üzerinde olmalı. Yetkisiz kayıt, onaylı kurulum, ikinci kayıt reddi, oturum ve rol ayrımı doğrulandı.
 1.3.1 · 18 test, npm run build ve npm run build:pages, yerel iki hesap ve check-admin geçti. Kayıt daveti için izinsiz üretim, çakışan ad, tekrar kullanım ve silme sonrası tekrar deneme test edildi.
+1.3.2 · npm run build ardından node scripts/check-registration.mjs ile gerçek kökeni taklit eden izole Worker ve boş D1 üzerinde bildirimsiz kayıt ve küçük yaş reddedildi. Davetsiz kullanıcı gizli, yetkisiz üye olarak kaydoldu. Test sistemi Wrangler içindeki Miniflare v5 seçenek dönüştürücüsünü kullanır.

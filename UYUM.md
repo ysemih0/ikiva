@@ -1,3 +1,5 @@
+**1.3.2 güncel durum** · Açık beta etkin. Davet gerekli değil. Yönetici kurulumu bekliyor. Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve aktarım dayanağı halen açık. Erişim kararı hukuki uygunluk beyanı değildir. Eski kapalı sürüm notları tarihseldir.
+
 **1.1 güncellemesi** · Bu incelemenin Sites bölümü ilk sürüme aittir. Mevcut Worker doğrudan Cloudflare hesabında. Açık cihaz testinde bile bağlantı verileri barındırma sağlayıcısından geçer. 1.3 sürümünde pilot kodu kaldırıldı, genel üyelik kapalı. Yurt dışı aktarım ve yaş doğrulama değerlendirmesi halen açık.
 
 # İkiva • Gerçek kullanıcılara açılmadan önce
