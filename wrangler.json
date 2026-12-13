@@ -1,0 +1,60 @@
+{
+  "name": "ikiva-pilot",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api",
+      "/live"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ikiva-pilot",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOM",
+        "class_name": "Room"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Room"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "ratelimits": [
+    {
+      "name": "REQUESTS",
+      "namespace_id": "521",
+      "simple": {
+        "limit": 150,
+        "period": 60
+      }
+    },
+    {
+      "name": "LOGIN",
+      "namespace_id": "522",
+      "simple": {
+        "limit": 15,
+        "period": 60
+      }
+    }
+  ]
+}

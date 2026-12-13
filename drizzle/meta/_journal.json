@@ -15,6 +15,13 @@
       "when": 1797157988584,
       "tag": "0001_condemned_dreaming_celestial",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797159220405,
+      "tag": "0002_smart_tyger_tiger",
+      "breakpoints": true
     }
   ]
 }

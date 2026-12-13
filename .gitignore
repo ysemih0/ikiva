@@ -43,3 +43,6 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+/wrangler.live.json
+/worker-dist/
+/*.bundle
