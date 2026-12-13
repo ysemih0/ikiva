@@ -73,3 +73,17 @@ test('kota',async()=>{
  for(let i=0;i<4;i++)await f('AA','invite')
  await assert.rejects(f('AA','invite'),{status:429})
 })
+test('görünürlük, şikâyet ve üçüncü kişinin mesaj sınırı',async()=>{
+ let f=fixture()
+ let p=await setup(f,'AA')
+ await setup(f,'BB');await f('CC','start',info)
+ let id=(await f('AA','discover')).cards[0].id
+ await f('AA','like',{id})
+ await f('BB','like',{id:(await f('BB','discover')).cards[0].id})
+ await assert.rejects(f('CC','messages',{id}))
+ await assert.rejects(f('CC','send',{id,body:'deneme'}))
+ await assert.rejects(f('CC','report',{id,reason:'spam'}))
+ await f('AA','save',{p:{...p,visible:false},rev:2})
+ await assert.rejects(f('AA','discover'))
+ assert.equal((await f('AA','matches')).list.length,1)
+})

@@ -29,3 +29,31 @@ assert.equal(x.score,y.score);assert.deepEqual(x.directions,y.directions?.revers
 for(let n of [x.score,x.coverage,...x.parts.map(t=>t.score)])assert.ok(n==null||n>=0&&n<=100)
 }
 })
+import {benchmark,partition,quota} from '../core/evaluation.mjs'
+test('tek yön, tolerans, koşul, sıfır varyans',()=>{
+ let a=person(),b=person()
+ for(let i=0;i<10;i++)a.answers['1-'+i]={x:5}
+ assert.equal(profile(a).centered,null)
+ for(let g of [3,4])for(let i=0;i<4;i++){
+ a.answers[g+'-'+i]={x:1,w:2,want:5}
+ b.answers[g+'-'+i]={x:5,w:2,want:5}
+ }
+ let r=match(a,b)
+ assert.deepEqual(r.directions,[100,0]);assert.equal(r.score,0)
+ for(let x of Object.values(b.answers))x.tol=2
+ assert.equal(match(a,b).score,67)
+ b.answers['3-1'].w=3
+ assert.equal(match(a,b),null)
+ assert.equal(match(a,b,true).conflict,true)
+})
+test('demografi, aday karşılaştırma, sızıntı ve kota',()=>{
+ let a=person(),b=person(),c=person()
+ a.cityWeight=3;a.city='İZMİT';b.city='İzmit';c.city='Bursa'
+ assert.ok(match(b,a));assert.equal(match(c,a),null)
+ a.seek=[1];b.gender=0;assert.equal(match(a,b),null);b.gender=1
+ let runs=benchmark(a,[{id:1,p:b},{id:2,p:c}])
+ for(let ids of Object.values(runs))assert.deepEqual(ids,[1])
+ let sets=partition([{actor:1,peer:2},{actor:2,peer:3},{actor:3,peer:4}],new Set([3,4]))
+ assert.equal(sets.test.length,1);assert.equal(sets.excluded.length,1);assert.equal(sets.train.length,1)
+ assert.deepEqual([0,70,85,95,100].map(n=>quota(n,100)),['normal','watch','reduce','critical','stop'])
+})
