@@ -118,7 +118,7 @@ export const sessions = table(
     digest: text().primaryKey(),
     owner: text()
       .notNull()
-      .references(() => credentials.owner, { onDelete: "cascade" }),
+      .references(() => people.owner, { onDelete: "cascade" }),
     expires: num().notNull(),
   },
   (t) => [

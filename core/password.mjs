@@ -2,10 +2,10 @@
 export async function derive(password, salt) {
   if (
     typeof password !== "string" ||
-    password.length < 12 ||
+    password.length < 8 ||
     password.length > 128
   )
-    throw Error("Şifre 12–128 karakter olmalı.");
+    throw Error("Şifre en az 8 karakter olmalı.");
   const encode = (x) => new TextEncoder().encode(x);
   const key = await crypto.subtle.importKey(
     "raw",

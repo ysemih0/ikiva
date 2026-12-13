@@ -19,7 +19,8 @@ async function sign(secret, text) {
   return toHex(await crypto.subtle.sign("HMAC", key, bytes(text)));
 }
 const same = (a, b) => crypto.subtle.timingSafeEqual(bytes(a), bytes(b));
-const ttl = 7 * 86400;
+// Sessions slide: an active browser keeps its session, an abandoned guest expires with it.
+const ttl = 30 * 86400;
 const respond = (value, status = 200, token) => {
   const headers = {
     "Cache-Control": "no-store",
@@ -98,12 +99,16 @@ async function handle(req, env, ctx) {
     if (hash) await sql("DELETE FROM sessions WHERE digest=?", hash).run();
     return respond({}, 200, "");
   }
-  if (["salt", "signup", "login"].includes(b.op)) {
+  // PILOT_CODE is optional. While the secret exists, new profiles need it. Removing it opens sign-up.
+  if (b.op === "config") return respond({ code: !!env.PILOT_CODE });
+  const gate = async () =>
     check(
-      env.AUTH_PEPPER?.length >= 32,
-      "Hesap erişimi yapılandırılmadı.",
-      503,
+      !env.PILOT_CODE ||
+        (env.PILOT_CODE.length >= 16 &&
+          same(await digest(env.PILOT_CODE), await digest(String(b.code)))),
+      "Davet kodunu kontrol et.",
     );
+  const username = () => {
     const user = String(b.username || "")
       .trim()
       .toLowerCase();
@@ -112,19 +117,31 @@ async function handle(req, env, ctx) {
       "Kullanıcı adı 4–26 karakter olmalı. İngilizce harf, rakam ve alt çizgi kullan.",
       400,
     );
-    if (b.op === "salt")
-      return respond({ salt: await sign(env.AUTH_PEPPER, "salt:" + user) });
-    await limit(env.LOGIN, "ip:" + ip);
-    await limit(env.LOGIN, "account:" + (await digest(user)));
+    return user;
+  };
+  const verify = async (user) => {
     check(
       typeof b.proof === "string" && /^[a-f0-9]{64}$/.test(b.proof),
       "Bilgileri kontrol et.",
       400,
     );
-    const verifier = await sign(
-      env.AUTH_PEPPER,
-      "account:" + user + ":" + b.proof,
+    return sign(env.AUTH_PEPPER, "account:" + user + ":" + b.proof);
+  };
+  if (["salt", "signup", "login", "guest", "claim"].includes(b.op))
+    check(
+      env.AUTH_PEPPER?.length >= 32,
+      "Hesap erişimi yapılandırılmadı.",
+      503,
     );
+  if (b.op === "salt")
+    return respond({
+      salt: await sign(env.AUTH_PEPPER, "salt:" + username()),
+    });
+  if (["signup", "login", "guest"].includes(b.op)) {
+    const user = b.op === "guest" ? null : username();
+    await limit(env.LOGIN, "ip:" + ip);
+    if (user) await limit(env.LOGIN, "account:" + (await digest(user)));
+    const verifier = user ? await verify(user) : null;
     const session = random(),
       key = await digest(session);
     let owner = crypto.randomUUID(),
@@ -132,25 +149,7 @@ async function handle(req, env, ctx) {
       rev,
       hidden = false;
     const tasks = [sql("DELETE FROM sessions WHERE expires<=?", now)];
-    if (b.op === "signup") {
-      check(
-        env.PILOT_CODE?.length >= 16 &&
-          same(await digest(env.PILOT_CODE), await digest(String(b.code))),
-        "Pilot kodunu kontrol et.",
-      );
-      p = initialProfile(b, now);
-      rev = 1;
-      tasks.push(
-        sql(
-          "INSERT INTO people VALUES(?,?,?,0,0,1,?)",
-          crypto.randomUUID(),
-          owner,
-          now,
-          JSON.stringify(p),
-        ),
-        sql("INSERT INTO credentials VALUES(?,?,?,1)", owner, user, verifier),
-      );
-    } else {
+    if (b.op === "login") {
       const row = await sql(
         "SELECT p.owner,p.data,p.hidden,p.rev,c.verifier FROM credentials c JOIN people p ON c.owner=p.owner WHERE c.username=?",
         user,
@@ -171,6 +170,40 @@ async function handle(req, env, ctx) {
           owner,
         ),
       );
+    } else {
+      await gate();
+      // A guest profile lives only as long as its cookie. Abandoned ones are removed with their chats.
+      const hour = Math.floor(now / 3600000);
+      const made = await sql(
+        "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits",
+        "new:" + (await digest(ip)) + ":" + hour,
+        now + 7200000,
+      ).first();
+      check(
+        made.hits <= 60,
+        "Bu ağdan çok fazla profil açıldı. Biraz sonra dene.",
+        429,
+      );
+      p = initialProfile(b, now);
+      rev = 1;
+      tasks.push(
+        sql(
+          "DELETE FROM people WHERE id IN (SELECT p.id FROM people p WHERE p.created<? AND NOT EXISTS(SELECT 1 FROM credentials c WHERE c.owner=p.owner) AND NOT EXISTS(SELECT 1 FROM sessions s WHERE s.owner=p.owner AND s.expires>?) LIMIT 50)",
+          now - 3600000,
+          now,
+        ),
+        sql(
+          "INSERT INTO people VALUES(?,?,?,0,0,1,?)",
+          crypto.randomUUID(),
+          owner,
+          now,
+          JSON.stringify(p),
+        ),
+      );
+      if (user)
+        tasks.push(
+          sql("INSERT INTO credentials VALUES(?,?,?,1)", owner, user, verifier),
+        );
     }
     tasks.push(
       sql("INSERT INTO sessions VALUES(?,?,?)", key, owner, now + ttl * 1000),
@@ -179,18 +212,24 @@ async function handle(req, env, ctx) {
       await env.DB.batch(tasks);
     } catch (e) {
       if (String(e).includes("credentials.username"))
-        return respond({ error: "Bu kullanıcı adı kullanılamıyor." }, 409);
+        return respond({ error: "Bu kullanıcı adı alınmış." }, 409);
       throw e;
     }
     return respond(
-      { p, rev, hidden, admin: owner === env.MODERATOR_ID },
+      {
+        p,
+        rev,
+        hidden,
+        username: user,
+        admin: owner === env.MODERATOR_ID,
+      },
       200,
       session,
     );
   }
   check(hash, "Lütfen giriş yap.", 401);
   const session = await sql(
-    "SELECT s.owner,p.id,p.hidden FROM sessions s JOIN people p ON p.owner=s.owner WHERE s.digest=? AND s.expires>?",
+    "SELECT s.owner,s.expires,p.id,p.hidden,c.username FROM sessions s JOIN people p ON p.owner=s.owner LEFT JOIN credentials c ON c.owner=s.owner WHERE s.digest=? AND s.expires>?",
     hash,
     now,
   ).first();
@@ -200,6 +239,35 @@ async function handle(req, env, ctx) {
     return room(env, session.id).fetch(req);
   }
   check(b.op !== "start");
+  // Turns the cookie-only guest into an account without moving any row.
+  if (b.op === "claim") {
+    check(!session.username, "Bu profil zaten bir hesaba bağlı.", 409);
+    const user = username();
+    await limit(env.LOGIN, "ip:" + ip);
+    await limit(env.LOGIN, "account:" + (await digest(user)));
+    try {
+      await sql(
+        "INSERT INTO credentials VALUES(?,?,?,1)",
+        session.owner,
+        user,
+        await verify(user),
+      ).run();
+    } catch (e) {
+      if (String(e).includes("credentials.username"))
+        return respond({ error: "Bu kullanıcı adı alınmış." }, 409);
+      throw e;
+    }
+    return respond({ username: user });
+  }
+  let renew;
+  if (session.expires - now < (ttl * 1000) / 2 && b.op !== "delete") {
+    await sql(
+      "UPDATE sessions SET expires=? WHERE digest=?",
+      now + ttl * 1000,
+      hash,
+    ).run();
+    renew = token;
+  }
   const events = {
     notify(...ids) {
       for (const id of ids)
@@ -218,7 +286,8 @@ async function handle(req, env, ctx) {
     now,
     events,
   );
-  return respond(result, 200, b.op === "delete" ? "" : undefined);
+  if (b.op === "me") result.username = session.username || null;
+  return respond(result, 200, b.op === "delete" ? "" : renew);
 }
 export default {
   async fetch(req, env, ctx) {

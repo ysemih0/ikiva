@@ -52,9 +52,19 @@ function validate(p) {
       "Keşif için şehir ve ilişki amacı gerekli.",
     );
 }
+function fromAge(years, now) {
+  const d = new Date(now);
+  d.setUTCFullYear(d.getUTCFullYear() - years);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
 export function initialProfile(b, now) {
   valid(b.consent === true);
-  const birth = z.string().date().parse(b.birth);
+  // Sign-up asks only for age. The stored date keeps that age until the same day next year.
+  const birth =
+    b.age != null
+      ? fromAge(int(0, 130).parse(b.age), now)
+      : z.string().date().parse(b.birth);
   valid(age(birth) >= 18 && age(birth) <= 110, "İkiva 18 yaş ve üzeri için.");
   const name = str(32).min(2).parse(b.name);
   const p = {

@@ -1,10 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { service } from "../core/service.mjs";
+import { age } from "../core/model.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-function fixture() {
-  const s = new DatabaseSync(":memory:");
+function fixture(s = new DatabaseSync(":memory:")) {
   for (const file of readdirSync("drizzle")
     .filter((x) => x.endsWith(".sql"))
     .sort())
@@ -158,4 +158,18 @@ test("yalnız yanıtlar taşınır, keşif kapalı kalır", async () => {
       transfer: { answers: { "0-0": { x: 99 } }, step: 1 },
     }),
   );
+});
+test("yaşla kayıt, reşit olmayan ret ve oturumun profil silinince kalkması", async () => {
+  const s = new DatabaseSync(":memory:");
+  const f = fixture(s);
+  const { p } = await f("AA", "start", { age: 25, name: "Ada", consent: true });
+  assert.equal(age(p.birth), 25);
+  for (const x of [17, 3, "25"])
+    await assert.rejects(
+      f("BB", "start", { age: x, name: "Bora", consent: true }),
+    );
+  s.prepare("INSERT INTO sessions VALUES('d','AA',?)").run(Date.now() + 1e6);
+  assert.equal(s.prepare("SELECT count(*) n FROM sessions").get().n, 1);
+  await f("AA", "delete", { confirm: "SİL" });
+  assert.equal(s.prepare("SELECT count(*) n FROM sessions").get().n, 0);
 });
