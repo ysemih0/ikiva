@@ -4,3 +4,4 @@
 3. Giriş sayfası, yöntem, gizlilik, SVG ve tema. 7 test geçti. Masaüstünde tarayıcı kontrolü yapıldı. CTA ve panel bağlantısı sonraki aşamada.
 4. Yedi modül, hesap ve tarayıcı modu, profil, PNG ve ayarlar. npm test 7/7, npm run build başarılı. Bağlantı ekranları sırada.
 5. Keşif, moderasyon, davet, sohbet ve takip ekranları bağlandı. npm test 7/7. tsc --noEmit hata vermedi. Tarayıcı kontrolü devam ediyor.
+6. 390×810 tarayıcı çerçevesinde açık/koyu tema, misafir testi, yenileme ve yaşam hedefleri incelendi. İlk denemede Panelim yerel /signin-with-chatgpt yoluna gitti (404). Misafir oturumu denetimi düzeltildi, ikinci denemede panelde 1/105 ve ikinci soru görüldü. Dekoratif taşma için yatay kırpma eklendi. Gerçek telefon testi yapılmadı.

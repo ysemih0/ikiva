@@ -124,3 +124,4 @@ progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress
 .bubble small{display:block;font-size:.78rem;margin-top:3px}
 .mine{align-self:flex-end;background:var(--soft)}
 form.row input{flex:1;min-width:95px;margin:0}
+body{overflow-x:clip}.art{clip-path:inset(-10% -3%)}

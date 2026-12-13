@@ -26,7 +26,7 @@ export default function Site(){
  api('me').then(r=>{auth.current=true;A(r.admin);rev.current=r.rev;if(!r.p&&localStorage.ikiva&&!enter){local.current=true;P(JSON.parse(localStorage.ikiva))}else P(r.p);if(enter)go(r.p?token.current?'Davet':'Profil':'register')}).catch(e=>{auth.current=e.status===401?false:null;if(localStorage.ikiva&&!enter){local.current=true;P(JSON.parse(localStorage.ikiva))}if(enter)go('register')})
  },[])
  function start(){go(p?'Profil':'register')}
- function login(){if(auth.current===true)start();else signin()}
+ function login(){if(p||auth.current===true)start();else signin()}
  const [index,I]=useState(0),[unread,U]=useState(0)
  const offline=local.current
  function begin(i){I(i);go('Test')}
