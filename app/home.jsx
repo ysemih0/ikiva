@@ -103,6 +103,9 @@ export function Home({ start, login, theme, has }) {
           <a href="#nasil">Nasıl çalışır?</a>
           <a href="/bilim">Bilimsel yaklaşım</a>
           <a href="#sss">Sıkça sorulanlar</a>
+          <a className="mobile" href="/?yonetim=1">
+            Yönetim
+          </a>
         </nav>
         <div className="row">
           <Theme {...theme} />
@@ -133,10 +136,17 @@ export function Home({ start, login, theme, has }) {
               Kişiliğin, değerlerin ve ilişki beklentilerin üzerinden sana
               uyabilecek insanlarla tanış. Fotoğrafsız, kendi hızında.
             </p>
-            <button className="primary big" onClick={start}>
-              <Sparkles size={21} />
-              {has ? "Profilime dön" : "Ücretsiz teste başla"}
-            </button>
+            <div className="heroActions">
+              <button className="primary big" onClick={start}>
+                <Sparkles size={21} />
+                {has ? "Profilime dön" : "Ücretsiz teste başla"}
+              </button>
+              {!has && (
+                <a className="link" href="/kayit">
+                  Yeni üye oluştur →
+                </a>
+              )}
+            </div>
             <div className="meta">
               <span>
                 <Clock3 />
@@ -222,6 +232,8 @@ export function Home({ start, login, theme, has }) {
         <Brand />
         <a href="/bilim">Yöntem ve kaynaklar</a>
         <a href="/gizlilik">Gizlilik</a>
+        <a href="/kayit">Yeni üye oluştur</a>
+        <a href="/?yonetim=1">Yönetim</a>
         <span>18+</span>
       </footer>
     </>

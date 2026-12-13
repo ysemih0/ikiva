@@ -854,3 +854,6 @@ body {
   clip-path: inset(-10% -3%);
 }
 .secretKey{overflow-wrap:anywhere;padding:1rem;background:#8767ac19;border-radius:12px;user-select:all;font-size:1rem} input[hidden]{display:none}
+.heroActions{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+.heroActions .link{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+@media(max-width:760px){.heroActions{justify-content:center;gap:4px 18px}.heroActions .big{margin:0}}

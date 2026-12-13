@@ -5,6 +5,7 @@ const hex = (b) =>
     "",
   );
 export function Setup({ enable, api, login }) {
+  const [copied, copy] = useState("");
   const [status, statusSet] = useState(null);
   async function verify(id) {
     statusSet(null);
@@ -28,6 +29,19 @@ export function Setup({ enable, api, login }) {
       .digest("SHA-256", new TextEncoder().encode(secret))
       .then((x) => set(hex(x)));
   }, []);
+  if (status?.registered)
+    return (
+      <section className="sheet stack">
+        <h2>Yönetim</h2>
+        <p>
+          Üyelik davetlerini ve şikâyetleri yönetmek için yönetici hesabınla
+          giriş yap.
+        </p>
+        <button className="primary" onClick={login}>
+          Yönetici girişi
+        </button>
+      </section>
+    );
   return (
     <section className="sheet stack">
       <h2>Yönetici kurulumu</h2>
@@ -39,28 +53,29 @@ export function Setup({ enable, api, login }) {
       <code className="secretKey">{id}</code>
       <button
         className="outline"
-        onClick={() => navigator.clipboard.writeText(id)}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(id);
+            copy("Kopyalandı");
+          } catch {
+            copy("Yukarıdaki metni basılı tutarak kopyala");
+          }
+        }}
       >
-        Parmak izini kopyala
+        {copied || "Parmak izini kopyala"}
       </button>
       <p role="status">
         {!status
           ? "Yetki kontrol ediliyor…"
           : status.error
             ? "Bağlantı kurulamadı."
-            : status.registered
-              ? "Yönetici hesabı zaten oluşturulmuş."
-              : status.approved
-                ? "Bu sekme onaylandı. Yönetici hesabını oluşturabilirsin."
-                : !status.configured
-                  ? "Sunucuda henüz yönetici onayı yok."
-                  : "Bu sekmenin parmak izi sunucudakiyle eşleşmiyor. İlk sekmeye dön veya yukarıdaki yeni parmak izini ilet."}
+            : status.approved
+              ? "Bu sekme onaylandı. Yönetici hesabını oluşturabilirsin."
+              : !status.configured
+                ? "Sunucuda henüz yönetici onayı yok."
+                : "Bu sekmenin parmak izi sunucudakiyle eşleşmiyor. İlk sekmeye dön veya yukarıdaki yeni parmak izini ilet."}
       </p>
-      {status?.registered ? (
-        <button className="primary" onClick={login}>
-          Giriş yap
-        </button>
-      ) : status?.approved ? (
+      {status?.approved ? (
         <button
           className="primary"
           onClick={() => enable(sessionStorage.ikivaSetup)}
@@ -171,5 +186,50 @@ export function Reset({ api, act, busy, rotate = false, cancel }) {
         </button>
       )}
     </form>
+  );
+}
+
+export function IssueMember({ act, api, busy, tell }) {
+  const [link, update] = useState("");
+  return (
+    <section className="sheet stack">
+      <h3>Yeni üye oluştur</h3>
+      <p>
+        Kapalı test için tek kişilik bağlantı oluştur. Bağlantıyı yalnızca
+        güvendiğin bir yetişkine gönder. Şifresini kendisi belirler. Kurgusal
+        bilgilerle deneme içindir.
+      </p>
+      {link && (
+        <>
+          <label>
+            24 saat geçerli · Tek kullanım
+            <input readOnly value={link} onFocus={(e) => e.target.select()} />
+          </label>
+          <button
+            className="primary"
+            onClick={() =>
+              act(async () => {
+                await navigator.clipboard.writeText(link);
+                tell("Davet bağlantısı kopyalandı.");
+              })
+            }
+          >
+            Bağlantıyı kopyala
+          </button>
+        </>
+      )}
+      <button
+        disabled={busy}
+        className={link ? "outline" : "primary"}
+        onClick={() =>
+          act(async () => {
+            const { invitation } = await api("issueEnrollment");
+            update(location.origin + "/kayit#uyelik=" + invitation);
+          })
+        }
+      >
+        {link ? "Başka bir davet oluştur" : "Üyelik daveti oluştur"}
+      </button>
+    </section>
   );
 }

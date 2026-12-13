@@ -1,5 +1,6 @@
 "use client";
-import { KeyCard, Setup, Reset } from "./access";
+import { route, trialLink } from "../core/routes.mjs";
+import { IssueMember, KeyCard, Setup, Reset } from "./access";
 import { derive } from "../core/password.mjs";
 import { Quiz, Dashboard, Select } from "./assessment";
 import { useEffect, useState, useRef } from "react";
@@ -18,6 +19,8 @@ async function api(op, data = {}) {
   return v;
 }
 export default function Site() {
+  const [entry] = useState(() => route(location));
+  const [join, setJoin] = useState(entry.register);
   const [policy, setPolicy] = useState(null),
     [setup, enable] = useState(""),
     [key, setKey] = useState("");
@@ -25,7 +28,9 @@ export default function Site() {
   const [hidden, setHidden] = useState(false);
   const [ready, readySet] = useState(false);
   const [dark, D] = useState(false),
-    [screen, S] = useState("home"),
+    [screen, S] = useState(
+      entry.admin ? "Setup" : entry.register ? "register" : "home",
+    ),
     [p, P] = useState(null),
     [admin, A] = useState(false),
     [toast, T] = useState(""),
@@ -51,13 +56,16 @@ export default function Site() {
   }
   const theme = { dark, toggle: () => mode(!dark) };
   useEffect(() => {
-    if (location.pathname === "/yonetim") go("Setup");
-    api("policy")
+    api("policy", { invitation: entry.invitation || undefined })
       .then(setPolicy)
       .catch(() => setPolicy({ open: false }));
     mode(localStorage.theme === "dark");
     token.current = location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1] || "";
-    const enter = location.search.includes("panel=1") || !!token.current;
+    const enter =
+      entry.admin ||
+      entry.register ||
+      location.search.includes("panel=1") ||
+      !!token.current;
     api("me")
       .then((r) => {
         setHidden(!!r.hidden);
@@ -67,6 +75,11 @@ export default function Site() {
           local.current = true;
           P(JSON.parse(localStorage.ikiva));
         } else P(r.p);
+        if (entry.admin || entry.register) {
+          if (r.p)
+            go(r.admin ? "Yönetim" : entry.admin ? "NoAccess" : "Profil");
+          return;
+        }
         if (r.p) S((old) => (old === "register" ? "Profil" : old));
         if (enter) go(r.p ? (token.current ? "Davet" : "Profil") : "register");
       })
@@ -75,7 +88,7 @@ export default function Site() {
           local.current = true;
           P(JSON.parse(localStorage.ikiva));
         }
-        if (enter) go("register");
+        if (enter && !entry.admin) go("register");
       })
       .finally(() => readySet(true));
   }, []);
@@ -193,6 +206,8 @@ export default function Site() {
             username,
             proof,
             notice: policy?.notice,
+            invitation: policy?.invited ? entry.invitation : undefined,
+            trial: f.has("trial"),
             setup: setup || undefined,
             adult: f.has("adult"),
             informed: f.has("informed"),
@@ -212,12 +227,21 @@ export default function Site() {
       P(r.p);
       setHidden(!!r.hidden);
       A(r.admin);
+      if (entry.register && r.recovery) history.replaceState(null, "", "/");
       if (r.recovery) {
         setKey(r.recovery);
         sessionStorage.removeItem("ikivaSetup");
         enable("");
       }
-      go(r.admin ? "Yönetim" : token.current ? "Davet" : "Profil");
+      go(
+        r.admin
+          ? "Yönetim"
+          : entry.admin
+            ? "NoAccess"
+            : token.current
+              ? "Davet"
+              : "Profil",
+      );
     });
   }
   useEffect(() => {
@@ -325,7 +349,7 @@ export default function Site() {
                 act(async () => {
                   await flush();
                   await api("logout");
-                  location.replace("/");
+                  location.replace(entry.admin ? "/yonetim" : "/");
                 })
               }
             >
@@ -356,12 +380,25 @@ export default function Site() {
         )}
         {key ? (
           <KeyCard value={key} done={() => setKey("")} />
+        ) : screen === "NoAccess" ? (
+          <section className="sheet stack">
+            <h2>Yönetici girişi</h2>
+            <p>
+              Bu hesapta yönetim yetkisi yok. Üstteki Çıkış düğmesini kullanıp
+              yönetici hesabınla giriş yap.
+            </p>
+          </section>
         ) : screen === "Setup" ? (
           <Setup
             api={api}
-            login={login}
+            login={() => {
+              enable("");
+              loginSet(true);
+              go("register");
+            }}
             enable={(s) => {
               enable(s);
+              loginSet(false);
               go("register");
             }}
           />
@@ -376,16 +413,28 @@ export default function Site() {
           <div className="sheet stack">
             <div className="eyebrow">İkiva · 18+</div>
             <h2>
-              {loginMode ? "Tekrar hoş geldin." : "Nasıl başlamak istersin?"}
+              {loginMode
+                ? entry.admin
+                  ? "Yönetici girişi"
+                  : "Tekrar hoş geldin."
+                : setup
+                  ? "Yönetici hesabı oluştur"
+                  : join
+                    ? "Yeni üye oluştur"
+                    : "Nasıl başlamak istersin?"}
             </h2>
             <p>
               {setup
                 ? "Yönetici hesabı keşifte görünmez."
-                : policy?.open
-                  ? "Keşif isteğe bağlı. Testi hesabın olmadan da çözebilirsin."
-                  : "Ücretsiz testi bu tarayıcıda çözebilirsin. Yeni üye kaydı ve yeni üyeler için eşleşme henüz açılmadı."}
+                : policy?.invited
+                  ? "Davet geçerli. Yalnız kurgusal bilgilerle dene. Üyelik sonrası keşfi Ayarlar’dan açabilirsin."
+                  : join && !loginMode && !policy?.open
+                    ? "Üyelik şu anda kapalı test davetiyle açılıyor. Davet bağlantını doğrudan açabilir veya buraya yapıştırabilirsin."
+                    : policy?.open
+                      ? "Keşif isteğe bağlı. Testi hesabın olmadan da çözebilirsin."
+                      : "Ücretsiz testi bu tarayıcıda çözebilirsin. Yeni hesap için test daveti gerekiyor."}
             </p>
-            {!setup && !token.current && !loginMode && (
+            {!join && !setup && !token.current && !loginMode && (
               <form onSubmit={register} className="stack">
                 <input type="hidden" name="mode" value="local" />
                 <label className="check">
@@ -398,27 +447,87 @@ export default function Site() {
               </form>
             )}
             <div className="tabs">
+              {!setup &&
+                !entry.admin &&
+                !entry.invitation &&
+                !token.current && (
+                  <button
+                    className={!loginMode && !join ? "on" : ""}
+                    onClick={() => {
+                      loginSet(false);
+                      setJoin(false);
+                    }}
+                  >
+                    Cihazda test
+                  </button>
+                )}
               <button
                 className={loginMode ? "on" : ""}
                 onClick={() => loginSet(true)}
               >
                 Giriş yap
               </button>
-              <button
-                className={!loginMode ? "on" : ""}
-                onClick={() => loginSet(false)}
-              >
-                {setup
-                  ? "Yönetici kaydı"
-                  : policy?.open
-                    ? "Hesap aç"
-                    : "Cihazda test"}
-              </button>
+              {(!entry.admin || setup) && (
+                <button
+                  className={!loginMode && (join || setup) ? "on" : ""}
+                  onClick={() => {
+                    loginSet(false);
+                    setJoin(true);
+                  }}
+                >
+                  {setup ? "Yönetici kaydı" : "Yeni üye oluştur"}
+                </button>
+              )}
             </div>
+            {ready &&
+              policy &&
+              join &&
+              !loginMode &&
+              !setup &&
+              !policy.open &&
+              !policy.invited && (
+                <form
+                  className="stack"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const path = trialLink(
+                      new FormData(e.currentTarget).get("url"),
+                      location.origin,
+                    );
+                    if (!path)
+                      return tell("Geçerli bir İkiva üyelik bağlantısı gir.");
+                    history.replaceState(null, "", path);
+                    location.reload();
+                  }}
+                >
+                  {entry.invitation && (
+                    <p role="alert">
+                      Bağlantı kullanılmış, geçersiz veya süresi dolmuş. Yeni
+                      bir davet iste.
+                    </p>
+                  )}
+                  <label>
+                    Üyelik daveti
+                    <input
+                      type="url"
+                      name="url"
+                      autoComplete="off"
+                      required
+                      placeholder={location.origin + "/kayit#uyelik=…"}
+                    />
+                  </label>
+                  <button className="primary">Davetle devam et</button>
+                  <a href="/" className="link">
+                    Üyeliksiz teste dön
+                  </a>
+                </form>
+              )}
             {!ready || !policy ? (
               <p>Oturum kontrol ediliyor…</p>
             ) : (
-              (loginMode || setup || policy.open) && (
+              (loginMode ||
+                setup ||
+                (join && (policy.open || policy.invited))) && (
                 <form
                   key={String(loginMode)}
                   className="stack"
@@ -503,7 +612,15 @@ export default function Site() {
                         işlenmesine izin veriyorum. Üyeliksiz test için bu izni
                         vermem gerekmiyor.
                       </label>
+                      {policy.invited && (
+                        <label className="check">
+                          <input name="trial" type="checkbox" required />
+                          Kapalı teste kurgusal bilgilerle katılıyorum. Gerçek
+                          kişisel veya hassas bilgi girmeyeceğim.
+                        </label>
+                      )}
                       {!setup &&
+                        !policy.invited &&
                         typeof window !== "undefined" &&
                         localStorage.ikiva && (
                           <label className="check">
@@ -553,7 +670,7 @@ export default function Site() {
                   ))}
                 </div>
               )}
-              {offline && policy?.open && screen !== "Test" && (
+              {offline && screen !== "Test" && (
                 <p>
                   Yalnızca bu tarayıcıda ·{" "}
                   <button
@@ -562,10 +679,11 @@ export default function Site() {
                       local.current = false;
                       P(null);
                       loginSet(false);
+                      setJoin(true);
                       go("register");
                     }}
                   >
-                    Hesap oluştur veya yanıtlarımı taşı
+                    Yeni üye oluştur
                   </button>
                 </p>
               )}
@@ -1194,6 +1312,7 @@ function Social({ p, screen, api, act, tell, busy, go, token }) {
     return (
       <>
         <h2>Moderasyon</h2>
+        <IssueMember {...{ api, act, tell, busy }} />
         <p>
           {data.usage.accounts} hesap · {data.usage.visible || 0} keşif açık
         </p>
