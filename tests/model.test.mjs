@@ -105,3 +105,58 @@ test("demografi, aday karşılaştırma, sızıntı ve kota", () => {
     ["normal", "watch", "reduce", "critical", "stop"],
   );
 });
+import { mini } from "../core/tr.mjs";
+import { categories } from "../core/model.mjs";
+test("Mini-IPIP kısa form, tam form önceliği", () => {
+  let a = person();
+  for (const t of mini) for (const i of t) a.answers["0-" + i] = { x: 4 };
+  let r = profile(a);
+  // Reverse items answered 4 score 2, keyed items 4: two of each per domain except Intellect (one +, three −).
+  assert.deepEqual(r.forms, [20, 20, 20, 20, 20]);
+  assert.deepEqual(r.scores, [3, 3, 3, 3, 2.5]);
+  big.forEach((b, i) => (a.answers["0-" + i] = { x: b.reverse ? 1 : 5 }));
+  assert.deepEqual(profile(a).forms, [50, 50, 50, 50, 50]);
+  assert.equal(
+    mini.flat().length,
+    new Set(mini.flat()).size,
+    "Mini-IPIP maddeleri tekrar etmez",
+  );
+});
+test("kategori ağırlıkları, kişilik etkisizliği ve açıklama gizliliği", () => {
+  assert.equal(
+    categories.reduce((s, c) => s + c.weight, 0),
+    100,
+  );
+  let a = person(),
+    b = person();
+  for (let i = 0; i < 4; i++) {
+    a.answers["4-" + [1, 2, 4, 5][i]] = { x: 4, want: 4, w: 2 };
+    b.answers["4-" + [1, 2, 4, 5][i]] = { x: 4, want: 1, w: 1 };
+  }
+  b.answers["2-0"] = { x: 1, want: 2, w: 1 };
+  let r = match(a, b);
+  // Notes describe only the viewer's own expectations.
+  assert.ok(
+    r.notes.every((n) => a.answers[n.key] || ["age", "city"].includes(n.key)),
+  );
+  assert.ok(!r.notes.some((n) => n.key === "2-0"));
+  const needs = r.parts.find((x) => x.id === "needs");
+  assert.deepEqual(needs.sides, [100, 25]);
+  assert.equal(r.parts.find((x) => x.id === "goals").own, false);
+  // Personality answers never change the result.
+  const before = JSON.stringify(match(a, b));
+  big.forEach((_, i) => (b.answers["0-" + i] = { x: 1 }));
+  assert.equal(JSON.stringify(match(a, b)), before);
+});
+test("ortak değer öncelikleri ve kesin şehir", () => {
+  let a = person(),
+    b = person();
+  [5, 4, 1, 1, 1, 1, 1, 1, 3, 2].forEach((x, i) => {
+    a.answers["1-" + i] = { x };
+    b.answers["1-" + i] = { x: i === 1 ? 1 : x };
+  });
+  assert.deepEqual(match(a, b).shared.sort(), [0, 8]);
+  a.cityWeight = 3;
+  a.city = "Ankara";
+  assert.equal(match(a, b), null);
+});
