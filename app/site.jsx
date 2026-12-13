@@ -98,4 +98,73 @@ function Settings({p,save,go,begin,offline,api,tell,act,admin,busy}){
  <button className="outline" onClick={()=>act(async()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(offline?p:await api('export'),null,2)],{type:'application/json'}));a.download='ikiva.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})}><Download/>Verilerimi indir</button>
  <button className="danger quiet" onClick={()=>act(async()=>{if(prompt('Bu işlem geri alınamaz. Onaylamak için SİL yaz.')!=='SİL')return;if(offline)localStorage.removeItem('ikiva');else await api('delete',{confirm:'SİL'});location.assign('/')})}>{offline?'Bu cihazdaki yanıtları sil':'Hesabımı sil'}</button></div></div>
 }
-function Social(){return null}
+function Result({result:r}){
+ const areas=r.parts.filter(x=>x.score!==null)
+ const describe=(a,b)=>areas.filter(x=>x.score>=a&&x.score<=b).map(x=>x.label).join(', ')
+ return <div className="stack result"><div className="between"><strong>{r.score==null?'Henüz yeterli veri yok':'Uyum endeksi · '+r.score+' / 100'}</strong><small>Kapsam · {r.coverage}/100</small></div>
+ {r.conflict&&<p>Bazı kesin tercihler uyuşmuyor veya eksik.</p>}
+ {r.directions&&<p>Senin beklentilerin · {r.directions[0]}<br/>Diğer kişinin beklentileri · {r.directions[1]}</p>}
+ {describe(80,100)&&<p>Örtüşen alanlar · {describe(80,100)}</p>}
+ {describe(0,59)&&<p>Konuşmaya değer farklar · {describe(0,59)}</p>}
+ <details><summary>Puanı incele</summary>{r.parts.map(x=><div className="summary" key={x.label}><div className="between"><span>{x.label}</span><strong>{x.score??'Eksik'}</strong></div>{x.score!=null&&<><progress value={x.score} max={100}/><small>Etkin ağırlık · {x.weight}</small></>}</div>)}<p>{r.version} · Deneysel endeks. İlişki başarısı olasılığı vermez. <a className="link" href="/bilim" target="_blank">Hesaplama</a></p></details></div>
+}
+function Avatar({q}){return <span className={'avatar tone'+q.tone}>{q.name.slice(0,1).toLocaleUpperCase('tr')}</span>}
+function Social({p,screen,api,act,tell,busy,go,token}){
+ const [data,D]=useState(null),[chat,C]=useState(null),[msgs,M]=useState([]),[body,V]=useState(''),[error,E]=useState(''),[reason,R]=useState(null),[invite,J]=useState(token.current)
+ const thread=useRef(),last=useRef(null)
+ const op={'Keşfet':'discover','Davet':'links','Mesajlar':'matches','Yönetim':'moderate'}[screen]
+ async function load(after){
+ if(op==='discover'&&!p.visible)return
+ try{D(await api(op,{after}));E('')}catch(e){E(e.message)}
+ }
+ useEffect(()=>{load();if(op==='matches'&&!chat){const t=setInterval(()=>{if(!document.hidden)load()},20000);return()=>clearInterval(t)}},[chat?.id])
+ useEffect(()=>{
+ if(!chat)return
+ let live=true
+ async function poll(){
+ if(document.hidden)return
+ try{
+ const {messages}=await api('messages',{id:chat.id})
+ if(!live)return
+ M(old=>[...old.filter(m=>!messages.some(n=>n.id===m.id)),...messages].sort((a,b)=>a.id-b.id))
+ }catch(e){if(live){M([]);C(null);tell(e.message)}}
+ }
+ poll();let t=setInterval(poll,9000)
+ return()=>{live=false;clearInterval(t)}
+ },[chat?.id])
+ useEffect(()=>{const end=msgs.at(-1)?.id;if(last.current!==end&&thread.current)thread.current.scrollTop=thread.current.scrollHeight;last.current=end},[msgs])
+ function process(action,args={}){
+ act(async()=>{
+ const r=await api(action,args)
+ if(['like','pass','block'].includes(action)){
+ if(chat){C(null);M([])}
+ else if(data.cards)D({...data,cards:data.cards.filter(x=>x.id!==args.id)})
+ else await load()
+ tell(r.paired?'Eşleştiniz! Mesajlar bölümünden yazabilirsin.':action==='block'?'Engellendi.':action==='like'?'Beğenin kaydedildi.':'Geçtin.')
+ }else if(action==='report'){tell('Şikâyetin inceleme sırasına alındı.');R(null)}
+ else{if(action==='accept'){token.current='';J('');history.replaceState({},'','/?panel=1')}await load()}
+ })
+ }
+ function safety(id){return <><div className="row"><button className="quiet danger" disabled={busy} onClick={()=>{if(confirm('Bu kişiyle iletişimi ve karşılaştırmayı kapatmak istiyor musun?'))process('block',{id})}}>Engelle</button><button className="quiet" onClick={()=>R(reason===id?null:id)}>Şikâyet et</button></div>{reason===id&&<form className="stack" onSubmit={e=>{e.preventDefault();process('report',{id,reason:e.target.reason.value})}}><label>Ne oldu? Yalnızca bu açıklama yönetime gider.<textarea name="reason" required minLength={3} maxLength={350}/></label><button className="outline" disabled={busy}>Şikâyeti gönder</button></form>}</>}
+ if(op==='discover'&&!p.visible)return <div className="sheet stack"><Motif n={1}/><h2>Keşif kapalı</h2><p>Görünür olmak için yaşam hedeflerinde ilişki amacını seç, ardından ayarlarda şehrini gir ve keşfi aç.</p><button className="primary" onClick={()=>go('Ayarlar')}>Ayarları aç</button></div>
+ if(error)return <div className="sheet stack"><p>{error}</p><button className="outline" onClick={()=>load()}>Tekrar dene</button></div>
+ if(!data)return <p>Yükleniyor…</p>
+ if(op==='discover')return <><h2>Keşfet</h2><p>Kesin tercihlerinizi karşılıklı sağlayan profiller. Her grupta önce uyum endeksi yüksek olanları görürsün.</p>
+ {!data.cards.length&&<div className="sheet stack"><Motif n={1}/><h3>{data.after?'Bu grupta başka öneri yok.':'Şimdilik yeni öneri yok.'}</h3><p>Yeni biri katıldığında tekrar bakabilir ya da tanıdığın biriyle karşılaştırma yapabilirsin.</p><button className="outline" onClick={()=>go('Davet')}>Davet oluştur</button></div>}
+ {data.cards.map(q=><div className="sheet stack" key={q.id}><div className="row"><Avatar q={q}/><div><h3>{q.name}, {q.age}</h3><p>{q.city}</p></div></div><p>{q.bio}</p><strong>{q.tags}</strong><Result result={q.result}/><div className="between"><button className="outline" disabled={busy} onClick={()=>process('pass',{id:q.id})}>Geç</button><button className="primary" disabled={busy} onClick={()=>process('like',{id:q.id})}>Beğen</button></div>{safety(q.id)}</div>)}
+ {data.after&&<button onClick={()=>{load(data.after);window.scrollTo(0,0)}} className="outline">Sonraki grup</button>}</>
+ if(op==='links')return <><div className="sheet stack"><h2>Birlikte karşılaştır</h2><p>Davet edilen kişi kabul ettiğinde takma adlarınız görünür. Davet sahibi de onayladığında güncel uyum özetiniz iki tarafa açılır. Ham yanıtlarınız gizli kalır. Bağlantı yedi gün geçerli. Özel yayında yalnızca siteye erişimi olanlar katılabilir.</p>
+ {invite?<button className="primary" disabled={busy} onClick={()=>process('accept',{token:invite,consent:true})}>Adımı ve uyum özetimi paylaşmayı kabul et</button>:<button className="primary" disabled={busy} onClick={()=>process('invite')}>Yeni davet bağlantısı oluştur</button>}</div>
+ {data.list.map(l=><div className="sheet stack" key={l.token}><small>Son gün · {new Date(l.expires).toLocaleDateString('tr')}</small>
+ {!l.summary?<><input aria-label="Davet bağlantısı" readOnly onFocus={e=>e.target.select()} value={location.origin+'/#davet='+l.token}/><button className="outline" onClick={()=>act(async()=>{await navigator.clipboard.writeText(location.origin+'/#davet='+l.token);tell('Bağlantı kopyalandı.')})}>Bağlantıyı kopyala</button></>:<><h3>{l.summary.name}</h3>{l.summary.result?<Result result={l.summary.result}/>:l.mine?<button className="primary" onClick={()=>process('confirm',{token:l.token,consent:true})}>Karşılaştırmayı ve özet paylaşımını onayla</button>:<p>Karşı tarafın onayı bekleniyor.</p>}{safety(l.summary.id)}</>}
+ <button className="quiet" onClick={()=>process('revoke',{token:l.token})}>Daveti ve paylaşımı iptal et</button></div>)}</>
+ if(op==='moderate')return <><h2>Moderasyon</h2><p>{data.usage.accounts} hesap · {data.usage.visible||0} keşif açık</p>{!data.queue.length&&<p>Bekleyen şikâyet yok.</p>}{data.queue.map(q=><div className="sheet stack" key={q.id}><small>{new Date(q.at).toLocaleDateString('tr')}</small><p>{q.reason}</p>{q.state==='open'?<><button className="outline" onClick={()=>process('moderate',{id:q.id,state:'closed'})}>Kapat</button><button className="danger" onClick={()=>process('moderate',{id:q.id,state:'suspended'})}>Hesabı askıya al</button></>:<button onClick={()=>process('moderate',{id:q.id,state:'restored'})}>Askıyı kaldır</button>}</div>)}</>
+ if(!chat)return <div className="sheet stack"><h2>Mesajlar</h2>{!data.list.length&&<><p>Karşılıklı beğendiğin kişiler burada görünür.</p><button className="outline" onClick={()=>go('Keşfet')}>Keşfe git</button></>}{data.list.map(q=><button className="module" key={q.id} onClick={()=>{V('');M([]);C(q)}}><span><Avatar q={q}/>{q.name}</span><span>{q.unread?q.unread+' yeni':'Sohbeti aç'}</span></button>)}</div>
+ return <div className="sheet stack"><div className="row"><button className="icon" aria-label="Konuşmalara dön" onClick={()=>{C(null);M([])}}><ChevronLeft/></button><Avatar q={chat}/><h3>{chat.name}</h3></div>
+ <div className="thread stack" ref={thread}>{msgs.length>=60&&<button className="link" onClick={()=>act(async()=>{let r=await api('messages',{id:chat.id,before:msgs[0].id});if(!r.messages.length)tell('Konuşmanın başındasın.');else M(m=>[...r.messages,...m])})}>Önceki mesajlar</button>}
+ {!msgs.length&&<button className="outline" onClick={()=>V(chat.common[0]?chat.common[0]+' ilgini nasıl çekmeye başladı?':'Son zamanlarda seni en çok ne heyecanlandırdı?')}>Sohbet başlatıcı öner</button>}
+ {msgs.map(m=><div key={m.id} className={'bubble '+(m.mine?'mine':'')}>{m.body}<small>{new Date(m.at).toLocaleString('tr',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>)}</div>
+ <form className="row" onSubmit={e=>{e.preventDefault();act(async()=>{await api('send',{id:chat.id,body});V('');const r=await api('messages',{id:chat.id});M(old=>[...old.filter(m=>!r.messages.some(x=>x.id===m.id)),...r.messages])})}}><input aria-label="Mesaj" value={body} onChange={e=>V(e.target.value)} placeholder="Mesaj yaz…" maxLength={1200} required/><button className="primary" disabled={busy||!body.trim()}>Gönder</button></form>
+ {safety(chat.id)}
+ {chat.feedback&&<details><summary>İsteğe bağlı değerlendirme</summary><form className="stack" onSubmit={e=>{e.preventDefault();let f=new FormData(e.target);act(async()=>{await api('feedback',{id:chat.id,stage:+f.get('stage'),data:{met:f.has('met'),fit:+f.get('fit'),communication:+f.get('communication')}});tell('Değerlendirmen kaydedildi.')})}}><label>Dönem<select name="stage">{[0,7,30,90,180].filter(x=>x<=chat.days).map(x=><option value={x} key={x}>{x?x+'. gün':'İlk izlenim'}</option>)}</select></label><label className="check"><input type="checkbox" name="met"/>Buluştuk</label><label>Algıladığın uyum · 1–5<input name="fit" type="number" required min="1" max="5"/></label><label>İletişim kalitesi · 1–5<input name="communication" type="number" required min="1" max="5"/></label><button className="outline">Kaydet</button></form></details>}</div>
+}

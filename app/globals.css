@@ -116,3 +116,11 @@ progress::-webkit-progress-bar{background:var(--soft)}progress::-webkit-progress
 .danger{color:#c34a48}
 .toast{position:fixed;z-index:10;bottom:25px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:15px 24px;border-radius:18px;width:max-content;max-width:90%}
 @media(max-width:530px){.tabs button{font-size:.82rem;padding:12px 1px}.desk{margin-top:10px}.sheet .row{flex-wrap:wrap}.sheet .row label{flex:1}.sheet{gap:16px}.between{flex-wrap:wrap}.sheet .quiet{padding:9px}.desk .eyebrow{font-size:.73rem}}
+.avatar{display:grid;place-items:center;min-width:54px;height:54px;background:var(--soft);color:var(--ink);font:28px var(--title);border-radius:45% 55% 40% 60%}
+.tone1{background:var(--peach)}.tone2{background:var(--mint)}.tone3{background:#badbfb;color:#1a2853}
+.result{background:var(--soft);padding:20px;border-radius:20px;gap:12px}.result progress{background:var(--paper)}
+.thread{max-height:47vh;min-height:180px;overflow:auto;padding:12px;gap:10px}
+.bubble{padding:12px 18px;border-radius:20px;background:var(--mint);max-width:85%;align-self:flex-start;white-space:pre-wrap}
+.bubble small{display:block;font-size:.78rem;margin-top:3px}
+.mine{align-self:flex-end;background:var(--soft)}
+form.row input{flex:1;min-width:95px;margin:0}
