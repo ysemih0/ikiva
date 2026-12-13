@@ -1,125 +1,194 @@
 import { useEffect, useRef, useState } from "react";
 import { Heart, X, Info, RotateCcw, Share2 } from "lucide-react";
-import { api, Avatar, initial } from "./api";
+import { api, Avatar } from "./api";
+import { itemLabel, valueName } from "./assessment";
 import { Safety } from "./chat";
 
+const noteLabel = (k) =>
+  k === "age" ? "Yaş aralığın" : k === "city" ? "Şehir tercihin" : itemLabel(k);
+// Turns a model result into plain reasons. Items come only from the viewer's own expectations.
+export function explain(r) {
+  const known = r.parts.filter((x) => x.score != null);
+  const strong = known.filter((x) => x.score >= 75).map((x) => x.label);
+  const reasons = [
+    ...(r.shared || []).map(
+      (i) => "İkinizin de öncelikli değeri: " + valueName(i),
+    ),
+    ...r.notes
+      .filter((n) => n.fit >= 0.75)
+      .sort((a, b) => b.w - a.w || b.fit - a.fit)
+      .map((n) => noteLabel(n.key) + " · beklentin karşılanıyor"),
+  ];
+  const gaps = [
+    ...r.notes
+      .filter((n) => n.fit < 0.5)
+      .sort((a, b) => b.w - a.w)
+      .map((n) => ({ text: noteLabel(n.key), important: n.w === 2 })),
+    ...known
+      .filter((x) => x.id === "values" && x.score < 50)
+      .map(() => ({ text: "Değer öncelikleriniz farklı", important: false })),
+    ...known
+      .filter((x) => x.id !== "values" && x.sides[1] < 50)
+      .map((x) => ({
+        text: x.label + " · onun beklentileriyle örtüşme düşük",
+        important: false,
+      })),
+  ];
+  const unknown = r.parts.filter((x) => x.score == null);
+  return { strong, reasons, gaps, unknown };
+}
+
 export function Result({ result: r }) {
-  const parts = r.parts.filter((x) => x.score != null);
+  const { reasons, gaps, unknown } = explain(r);
   return (
     <div className="stack">
       <div className="between">
         <strong>
-          {r.score == null ? "Puan için veri az" : "Uyum " + r.score + "/100"}
+          {r.score == null
+            ? "Genel endeks için veri az"
+            : "Uyum endeksi " + r.score + "/100"}
         </strong>
-        <span className="muted small">Kapsam {r.coverage}/100</span>
+        <span className="muted small">Veri kapsamı {r.coverage}/100</span>
       </div>
       {r.conflict && (
         <p className="note">Bazı kesin şartlar uymuyor ya da eksik.</p>
       )}
-      {parts.map((x) => (
-        <div className="meter" key={x.label}>
+      {r.parts.map((x) => (
+        <div className="meter" key={x.id}>
           <div className="between small">
             <span>{x.label}</span>
-            <strong>{x.score}</strong>
+            <strong>{x.score ?? "—"}</strong>
           </div>
           <div className="track">
-            <i style={{ width: x.score + "%" }} />
+            <i style={{ width: (x.score || 0) + "%" }} />
           </div>
+          <p className="muted small">
+            {x.score == null
+              ? x.own
+                ? "Henüz bilinmiyor: karşı tarafın bu alanda verisi yok."
+                : "Henüz bilinmiyor: bu modülü doldurursan değerlendirilir."
+              : x.id === "values"
+                ? "Değer önceliklerinizin benzerliği"
+                : "Senin beklentilerin " +
+                  x.sides[0] +
+                  " · onun beklentileri " +
+                  x.sides[1]}
+          </p>
         </div>
       ))}
-      {r.directions && (
+      {!!reasons.length && (
+        <div className="stack tight">
+          <span className="kicker">Örtüşen noktalar</span>
+          <ul className="plain why">
+            {reasons.slice(0, 6).map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!!gaps.length && (
+        <div className="stack tight">
+          <span className="kicker">Farklılıklar</span>
+          <ul className="plain gap">
+            {gaps.slice(0, 6).map((g) => (
+              <li key={g.text}>
+                {g.text}
+                {g.important && (
+                  <span className="hot"> · senin için önemli</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">
+            Esnek dediğin farklar sohbetle konuşulabilecek konular. Kesin
+            şartlar zaten filtrelenir.
+          </p>
+        </div>
+      )}
+      {!!unknown.length && r.score != null && (
         <p className="muted small">
-          Senin beklentilerine uyum {r.directions[0]} · onun beklentilerine{" "}
-          {r.directions[1]}
+          Henüz bilinmiyor: {unknown.map((x) => x.label).join(", ")}.
         </p>
       )}
       <p className="muted small">
-        Deneysel bir ölçü. İlişkinin tutacağını söylemez.{" "}
+        Kişilik ve yakınlık puanları bu endekse katılmaz: benzerliklerinin
+        ilişki tatminine ek katkısı araştırmalarda çok küçük. Endeks beyanların
+        karşılıklı örtüşmesidir, ilişkinin tutma olasılığı değildir.{" "}
         <a className="link" href="/bilim" target="_blank">
-          Hesaplama
+          Yöntem
         </a>
       </p>
     </div>
   );
 }
 
-const pick = (r, a, b) =>
-  r.parts
-    .filter((x) => x.score != null && x.score >= a && x.score <= b)
-    .map((x) => x.label);
-
-function Card({ q, onInfo, cardRef, onDrag, onDrop }) {
-  const start = useRef(null);
-  const close = pick(q.result, 80, 100).slice(0, 2);
-  const parts = q.result.parts.filter((x) => x.score != null).slice(0, 4);
+function Card({ q, onInfo }) {
+  const { strong, reasons, gaps, unknown } = explain(q.result);
+  const why = [
+    ...(strong.length
+      ? ["Güçlü örtüşme · " + strong.slice(0, 2).join(", ")]
+      : []),
+    ...reasons,
+  ].slice(0, 3);
+  const diff = gaps.slice(0, 2);
   const tags = q.tags
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean)
     .slice(0, 5);
   return (
-    <div
-      className={"swipecard tone" + (q.tone || 0)}
-      ref={cardRef}
-      onPointerDown={(e) => {
-        if (e.target.closest("button")) return;
-        start.current = { x: e.clientX, y: e.clientY };
-        e.currentTarget.setPointerCapture(e.pointerId);
-        e.currentTarget.classList.add("dragging");
-      }}
-      onPointerMove={(e) => {
-        if (!start.current) return;
-        onDrag(e.clientX - start.current.x, e.clientY - start.current.y);
-      }}
-      onPointerUp={(e) => {
-        if (!start.current) return;
-        e.currentTarget.classList.remove("dragging");
-        onDrop(e.clientX - start.current.x);
-        start.current = null;
-      }}
-      onPointerCancel={(e) => {
-        e.currentTarget.classList.remove("dragging");
-        start.current = null;
-        onDrop(0);
-      }}
-    >
-      <div className="glyph" aria-hidden="true">
-        {initial(q.name)}
-      </div>
-      <span className="stamp yes">BEĞEN</span>
-      <span className="stamp no">GEÇ</span>
-      <div className="score">
-        {q.result.score == null ? (
-          <small>uyum ?</small>
-        ) : (
-          <>
-            <b>{q.result.score}</b>
-            <small>uyum</small>
-          </>
-        )}
-      </div>
-      <div className="cardbody">
-        {!!parts.length && (
-          <div className="minibars">
-            {parts.map((x) => (
-              <div key={x.label}>
-                <span>{x.label}</span>
-                <div className="track">
-                  <i style={{ width: x.score + "%" }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="between">
+    <div className={"swipecard insight tone" + (q.tone || 0)}>
+      <div className="cardhead">
+        <div>
           <h2>
             {q.name}, {q.age}
           </h2>
-          <button className="infobtn" onClick={onInfo} aria-label="Ayrıntılar">
-            <Info size={20} />
-          </button>
+          <p className="muted">{q.city}</p>
         </div>
-        <p className="muted">{q.city}</p>
+        <div className="score">
+          {q.result.score == null ? (
+            <small>veri az</small>
+          ) : (
+            <>
+              <b>{q.result.score}</b>
+              <small>endeks</small>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="cardbody">
+        <div className="stack tight">
+          <span className="kicker">Neden önerildi</span>
+          {why.length ? (
+            <ul className="plain why">
+              {why.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted small">
+              Kesin şartlarınız uyuşuyor, ama ortak veri henüz az.
+            </p>
+          )}
+        </div>
+        {!!diff.length && (
+          <div className="stack tight">
+            <span className="kicker">Konuşmaya değer farklar</span>
+            <ul className="plain gap">
+              {diff.map((g) => (
+                <li key={g.text}>
+                  {g.text}
+                  {g.important && <span className="hot"> · önemli</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {!!unknown.length && (
+          <p className="muted small">
+            Henüz bilinmiyor: {unknown.map((x) => x.label).join(", ")}
+          </p>
+        )}
         {q.bio && <p className="bio">{q.bio}</p>}
         {!!tags.length && (
           <div className="tags">
@@ -128,23 +197,20 @@ function Card({ q, onInfo, cardRef, onDrag, onDrop }) {
             ))}
           </div>
         )}
-        {!!close.length && (
-          <p className="small">
-            <span className="hot">Ortak yönünüz</span> · {close.join(", ")}
-          </p>
-        )}
+        <button className="outline" onClick={onInfo}>
+          <Info size={18} /> Uyum analizinin tamamı
+        </button>
       </div>
     </div>
   );
 }
-
 export function Deck({ p, tell, openChat, go, photo }) {
   const [cards, setCards] = useState(null);
   const [after, setAfter] = useState(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState(null);
   const [matched, setMatched] = useState(null);
-  const top = useRef();
+  const [leaving, setLeaving] = useState("");
   const loading = useRef(false);
   const seen = useRef(new Set());
   async function load(cursor) {
@@ -180,32 +246,15 @@ export function Deck({ p, tell, openChat, go, photo }) {
       tell(e.message);
     }
   }
-  function drag(dx, dy) {
-    const el = top.current;
-    if (!el) return;
-    el.style.transform =
-      "translate(" + dx + "px," + dy * 0.3 + "px) rotate(" + dx / 18 + "deg)";
-    el.style.setProperty("--yes", Math.max(0, Math.min(1, dx / 110)));
-    el.style.setProperty("--no", Math.max(0, Math.min(1, -dx / 110)));
-  }
+  // No drag gesture: a decision is a deliberate button press after reading the analysis.
   function fling(kind) {
-    const el = top.current,
-      q = cards?.[0];
-    if (!q) return;
-    if (el) {
-      el.classList.add("flying");
-      drag(kind === "like" ? 600 : -600, 40);
-    }
-    setTimeout(() => decide(q, kind), el ? 220 : 0);
-  }
-  function drop(dx) {
-    if (dx > 110) fling("like");
-    else if (dx < -110) fling("pass");
-    else if (top.current) {
-      top.current.classList.add("snap");
-      drag(0, 0);
-      setTimeout(() => top.current?.classList.remove("snap"), 250);
-    }
+    const q = cards?.[0];
+    if (!q || leaving) return;
+    setLeaving(kind);
+    setTimeout(() => {
+      setLeaving("");
+      decide(q, kind);
+    }, 180);
   }
   useEffect(() => {
     const key = (e) => {
@@ -236,30 +285,9 @@ export function Deck({ p, tell, openChat, go, photo }) {
       )}
       {cards.length ? (
         <div className="stackarea">
-          {cards
-            .slice(0, 3)
-            .reverse()
-            .map((q, i, list) => {
-              const first = i === list.length - 1;
-              return first ? (
-                <Card
-                  key={q.id}
-                  q={q}
-                  cardRef={top}
-                  onInfo={() => setInfo(q)}
-                  onDrag={drag}
-                  onDrop={drop}
-                />
-              ) : (
-                <div
-                  key={q.id}
-                  className={"swipecard back tone" + (q.tone || 0)}
-                  data-depth={list.length - 1 - i}
-                >
-                  <div className="glyph">{initial(q.name)}</div>
-                </div>
-              );
-            })}
+          <div className={"cardwrap " + leaving} key={cards[0].id}>
+            <Card q={cards[0]} onInfo={() => setInfo(cards[0])} />
+          </div>
         </div>
       ) : (
         <div className="empty">
@@ -274,7 +302,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
             onClick={() => {
               const data = {
                 title: "ikiva",
-                text: "Önce test, sonra kaydır. Fotoğraf yok.",
+                text: "Önce kendini tanı, sonra uyumunu gör. Ücretsiz bilimsel kişilik ve değer profili.",
                 url: location.origin,
               };
               if (navigator.share) navigator.share(data).catch(() => {});
@@ -289,8 +317,8 @@ export function Deck({ p, tell, openChat, go, photo }) {
           <button className="outline" onClick={() => load(null)}>
             <RotateCcw size={18} /> Yeniden bak
           </button>
-          <button className="link" onClick={() => go("detail")}>
-            Daha çok soru cevapla, eşleşmeler netleşsin
+          <button className="link" onClick={() => go("report")}>
+            Profilini derinleştir, analizler netleşsin
           </button>
         </div>
       )}
@@ -305,13 +333,13 @@ export function Deck({ p, tell, openChat, go, photo }) {
           </button>
           <button
             className="round yes"
-            aria-label="Beğen"
+            aria-label="İlgileniyorum"
             onClick={() => fling("like")}
           >
             <Heart size={30} />
           </button>
           <p className="keys" aria-hidden="true">
-            <kbd>←</kbd> geç · <kbd>→</kbd> beğen
+            <kbd>←</kbd> geç · <kbd>→</kbd> ilgileniyorum
           </p>
         </div>
       )}
@@ -353,7 +381,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
               <Avatar q={matched} big />
             </div>
             <p className="muted">
-              Sen ve {matched.name} birbirinizi beğendiniz.{" "}
+              Sen ve {matched.name} birbirinizle ilgilendiniz.{" "}
               {photo
                 ? "10 dakika sonra fotoğraflarınız ikinize de açılacak."
                 : "Fotoğraf eklersen 10 dakika sonra ikinize de açılır."}
@@ -369,7 +397,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
               Mesaj yaz
             </button>
             <button className="outline wide" onClick={() => setMatched(null)}>
-              Kaydırmaya devam
+              Keşfe devam
             </button>
           </div>
         </div>

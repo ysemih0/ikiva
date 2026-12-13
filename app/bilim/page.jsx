@@ -10,49 +10,67 @@ export default function Science() {
       <p>
         İki insanın aynı şeyleri sevmesi, birbirinden aynı şeyleri beklediği
         anlamına gelmez. İkiva her iki kişinin ne sunduğunu, ne beklediğini ve
-        ne kadar esnek olduğunu ayrı ayrı sorar.
+        ne kadar esnek olduğunu ayrı ayrı sorar. Uyumu tek bir sayıya
+        indirgemeden, neden önerildiğinizi ve nerede farklı olduğunuzu
+        gösteririz.
       </p>
-      <h3>Big Five kişilik testi</h3>
+      <h3>Temel değerlendirme ve modüller</h3>
       <p>
-        50 ifadenin her biri 1 ile 5 arasında. Olumsuz yönde yazılmış 24 madde
-        ters puanlanır. Her boyutta 10 yanıt tamamlandığında ortalamayı
-        gösteririz. Türkçe çevirimiz deneysel. Düşük ya da yüksek sonuç kişinin
-        ilişki değerini belirlemez.
+        Temel değerlendirme yaklaşık beş dakikalık 40 sorudur: dört ilişki
+        hedefi, 20 maddelik kısa kişilik formu, on değer, dört ilişki ihtiyacı
+        ve sigara ile alkol tercihi. Sonra istediğin zaman tam kişilik profili,
+        ihtiyaçlar ve iletişim, zihin ve sohbet, yaşam tarzı, gelecek planları
+        ve yakınlık modüllerini ekleyebilirsin. Eksik modül puanı düşürmez; o
+        alan “henüz bilinmiyor” olarak kalır.
       </p>
-      <h3>Hızlı test</h3>
+      <h3>Big Five kişilik profili</h3>
       <p>
-        Hızlı test, eşleştirmede ağırlığı olan dört bölümden (yaşam hedefleri,
-        ilişki ihtiyaçları, zihin ve sohbet, yaşam tarzı) seçilmiş 16 sorudur.
-        Detaylı testteki soruların aynısıdır, aynı şekilde puanlanır. Bir
-        beklenti seçtiğinde önemi varsayılan olarak “Esnek” sayılır. Sıralı
-        sorularda bir basamak fark tolerans içinde kabul edilir. Önemi soru
-        ekranında değiştirebilirsin. Kişilik, değerler ve yakınlık soruları
-        detaylı testte, raporun için.
+        Temel değerlendirmede Mini-IPIP kullanırız: 50 maddelik IPIP Big Five
+        ölçeğinden seçilmiş, her boyutta dört maddelik, ayrıca geçerliği
+        sınanmış kısa form. Tam profil modülü kalan 30 maddeyi ekler ve
+        puanların 50 maddelik formla hesaplanır. Ters ifadeler 6’dan çıkarılarak
+        puanlanır. Türkçe çevirimiz yerel bir geçerlik çalışmasından geçmedi, bu
+        yüzden yüzdelik veya norm vermiyoruz.
       </p>
-      <h3>Değerler ve bağlanma</h3>
+      <p>
+        Kişilik puanları eşleşme endeksine katılmaz. Evli çiftlerle yapılan
+        büyük çalışmalarda kişilik benzerliği, iki kişinin kendi özellikleri
+        hesaba katıldıktan sonra ilişki tatmininin binde beşinden azını
+        açıkladı. Bazı özelliklerin tatminle bağlantısı var, ama bunu kullanmak
+        insanları “daha iyi partner” diye sıralamak olurdu. Kişilik profili
+        kendini tanıman için.
+      </p>
+      <h3>Değerler</h3>
       <p>
         On değere verdiğin puanlardan kendi ortalamanı çıkarırız. Böylece her
-        şeye aynı puanı vermek sahte bir benzerlik oluşturmaz. Kaygı ve kaçınma
-        bölümündeki altı özgün ifade sadece kendini gözlemlemen için. Klinik
-        değerlendirme yapmıyoruz.
+        şeye aynı puanı vermek sahte bir benzerlik oluşturmaz. İki kişinin
+        öncelik sıralamalarının benzerliği hesaplanır. Bu maddeler Schwartz
+        kuramından esinlenen, uygulamaya özgü deneysel ifadelerdir.
       </p>
-      <h3>İdeal partner ve ilişki uyumu</h3>
+      <h3>Karşılıklı beklentiler</h3>
       <p>
-        Önce iki tarafın kesin koşullarını kontrol ederiz. Örneğin, mesajlaşma
-        beklentin 5, karşındakinin alışkanlığı 3 ve toleransın bir basamaksa,
-        dört basamakta bir puan kaybedersiniz. Bu yöndeki örtüşme 75 olur.
-        Önemli bir tercih esnek olanın üç katı ağırlık taşır.
-      </p>
-      <p>
-        Hedefler ve ihtiyaçlar 25’er, zihinsel paylaşım 20, yaşam tarzı ve
-        değerler 15’er puan ağırlık taşır. Kapsam azaldıkça ilgili ağırlığı
-        azaltırız. 30 puanlık kapsam oluşmadan genel endeks göstermeyiz. İki
-        yönün harmonik ortalaması düşük kalan yöne daha duyarlıdır.
+        İlişki beklentileri, karşılıklı ihtiyaçlar, iletişim, entelektüel
+        paylaşım ve yaşam tarzında senin beklentinle onun kendini tanımlaması,
+        onun beklentisiyle de senin kendini tanımlaman ayrı ayrı
+        karşılaştırılır. Örneğin mesajlaşma beklentin 5, karşındakinin
+        alışkanlığı 3 ve toleransın bir basamaksa bu yöndeki örtüşme 75 olur.
+        Önemli bir tercih esnek olanın üç katı ağırlık taşır. Kesin şartlar puan
+        değil filtredir.
       </p>
       <p>
-        Bu katsayılar deneme amaçlı. Endeks bir başarı olasılığı değil. Kişilik
-        benzerliği ve bağlanma puanları sıralamaya girmez. İlk çekimi ve zamanla
-        değişen ilişki tatminini tanışmadan önce kestirmek güç.
+        İlişki beklentileri 25, karşılıklı ihtiyaçlar 20, değerler, entelektüel
+        paylaşım ve yaşam tarzı 15’er, iletişim 10 ağırlık taşır. Bu katsayılar
+        araştırmadan tahmin edilmiş etkiler değil, başlangıç hipotezleridir.
+        Veri kapsamı azaldıkça ilgili ağırlık azalır. 30 puanlık kapsam
+        oluşmadan genel endeks göstermeyiz. İki yönün harmonik ortalaması düşük
+        kalan yöne daha duyarlıdır, tek taraflı uyum yüksek sonuç vermez.
+      </p>
+      <h3>Ne söyleyemeyiz</h3>
+      <p>
+        İlk çekim ve belirli bir kişiye özgü ilgi, tanışmadan önce toplanan yüzü
+        aşkın ölçüyle bile büyük ölçüde öngörülemedi. Endeks, beyanların
+        karşılıklı örtüşmesinin özetidir; ilişkinin tutma olasılığı değildir.
+        Yakınlık (bağlanma) puanları yalnız sana görünür ve eşleşmeye katılmaz.
       </p>
       <h3>Kaynaklar</h3>
       {[
@@ -76,13 +94,26 @@ export default function Science() {
           "Joel ve arkadaşları · mevcut çiftler",
           "https://pmc.ncbi.nlm.nih.gov/articles/PMC7431040/",
         ],
+        [
+          "Donnellan ve arkadaşları · Mini-IPIP",
+          "https://pubmed.ncbi.nlm.nih.gov/16768595/",
+        ],
+        ["Mini-IPIP · anahtar", "https://ipip.ori.org/MiniIPIPKey.htm"],
+        [
+          "Eastwick ve arkadaşları · ideal partner tercihleri",
+          "https://pubmed.ncbi.nlm.nih.gov/39480282/",
+        ],
+        [
+          "Leikas ve arkadaşları · değer ve kişilik benzerliği",
+          "https://doi.org/10.1016/j.paid.2017.11.024",
+        ],
       ].map(([t, u]) => (
         <a className="link" key={u} href={u} rel="noreferrer">
           {t}
         </a>
       ))}
       <a href="/" className="primary">
-        Teste başla
+        Kendini tanımaya başla
       </a>
     </article>
   );

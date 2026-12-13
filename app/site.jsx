@@ -3,7 +3,15 @@ import { Layers, MessageCircle, User, ArrowLeft, Download } from "lucide-react";
 import { derive } from "../core/password.mjs";
 import { age } from "../core/model.mjs";
 import { Landing, Brand } from "./home";
-import { Test, Dashboard, quick, full, answered, resume } from "./assessment";
+import {
+  Test,
+  Dashboard,
+  Modules,
+  core,
+  full,
+  answered,
+  resume,
+} from "./assessment";
 import { Deck } from "./swipe";
 import { Chats, Invites, Moderation } from "./chat";
 import { api, Avatar } from "./api";
@@ -54,6 +62,7 @@ export default function Site() {
   const [chat, setChat] = useState(null);
   const wide = useWide();
   const [at, setAt] = useState(0);
+  const [run, setRun] = useState(core);
   const [photo, setPhoto] = useState(null);
   const rev = useRef(0),
     draft = useRef(null),
@@ -353,10 +362,10 @@ export default function Site() {
   if (screen === "about")
     view = <About {...{ p, save, busy }} done={(q) => go(next(q))} />;
   else if (screen === "test" || screen === "detail") {
-    const keys = screen === "test" ? quick : full;
+    const keys = screen === "test" ? run : full;
     view = (
       <Test
-        key={screen + at}
+        key={screen + at + keys[0] + keys.length}
         keys={keys}
         at={at || resume(p, keys)}
         p={p}
@@ -367,7 +376,8 @@ export default function Site() {
         }}
         onDone={() => {
           setAt(0);
-          go(p.visible ? (screen === "test" ? "swipe" : "me") : "golive");
+          // After the core assessment the person sees their own results first.
+          go(p.visible && keys === core ? "swipe" : "report");
         }}
       />
     );
@@ -375,7 +385,10 @@ export default function Site() {
     view = (
       <GoLive
         {...{ p, busy, photo, setPhoto, tell }}
-        more={() => go("test")}
+        more={() => {
+          setRun(core);
+          go("test");
+        }}
         publish={async () => {
           const q = await save({ ...p, visible: true }, true);
           if (q?.visible) go("swipe");
@@ -429,9 +442,11 @@ export default function Site() {
       <Dashboard
         p={p}
         back={() => go("me")}
-        begin={(i) => {
-          setAt(i);
-          go("detail");
+        onward={p.visible ? null : () => go("golive")}
+        start={(k) => {
+          setRun(k);
+          setAt(0);
+          go("test");
         }}
       />
     );
@@ -446,6 +461,11 @@ export default function Site() {
         go={(s, i = 0) => {
           setAt(i);
           go(s);
+        }}
+        start={(k) => {
+          setRun(k);
+          setAt(0);
+          go("test");
         }}
       />
     );
@@ -861,7 +881,7 @@ function About({ p, save, busy, done }) {
 }
 
 function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
-  const n = answered(p, quick);
+  const n = answered(p, core);
   return (
     <div className="app">
       <div className="page stack golive">
@@ -871,11 +891,14 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
           <br />
           <span className="hot">{p.name}.</span>
         </h1>
-        <p>Kaydırmaya başladığında kartında şunlar görünür:</p>
+        <p>Keşfe çıktığında kartında şunlar görünür:</p>
         <ul className="plain">
           <li>Takma adın, yaşın, şehrin</li>
           <li>Yazdıysan kısa tanıtımın ve ilgi alanların</li>
-          <li>Karşındakiyle aranızdaki uyum puanı</li>
+          <li>
+            Karşındakine göre uyum analiziniz: neden önerildiğiniz ve hangi
+            konularda farklı olduğunuz
+          </li>
         </ul>
         <p className="muted">
           Tek tek cevapların kimseye gösterilmez. Keşfi profilinden istediğin an
@@ -891,19 +914,19 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
           <PhotoPicker photo={photo} setPhoto={setPhoto} tell={tell} />
           {!photo && (
             <p className="note">
-              Fotoğrafsız da kaydırabilirsin, ama eşleşmelerinde fotoğraf
+              Fotoğrafsız da keşfedebilirsin, ama eşleşmelerinde fotoğraf
               açılmaz.
             </p>
           )}
         </section>
-        {n < quick.length && (
+        {n < core.length && (
           <button className="link" onClick={more}>
-            {quick.length - n} soru boş kaldı. Doldurursan puanlar daha isabetli
-            olur.
+            Temel değerlendirmede {core.length - n} soru boş kaldı. Doldurursan
+            analizler netleşir.
           </button>
         )}
         <button className="primary wide" disabled={busy} onClick={publish}>
-          Kaydırmaya başla
+          Keşfe çık
         </button>
         <button className="quiet" onClick={later}>
           Şimdilik sadece profilim
@@ -924,14 +947,13 @@ function Me({
   photo,
   setPhoto,
   setKey,
+  start,
 }) {
   const p = user.p;
   const [v, setV] = useState(p);
   const [claim, setClaim] = useState(false);
   useEffect(() => setV(p), [p]);
   const put = (k, x) => setV((o) => ({ ...o, [k]: x }));
-  const qn = answered(p, quick),
-    fn = answered(p, full);
   return (
     <div className="page stack">
       <section className="hero-me">
@@ -1042,24 +1064,13 @@ function Me({
       </section>
 
       <section className="panel stack">
-        <strong>Testler</strong>
-        <button className="item" onClick={() => go("test", 0)}>
-          <span className="grow">Hızlı test</span>
-          <span className="muted">
-            {qn}/{quick.length}
-          </span>
-        </button>
-        <button className="item" onClick={() => go("detail", 0)}>
-          <span className="grow">
-            Detaylı test · kişilik, değerler, yakınlık
-          </span>
-          <span className="muted">
-            {fn}/{full.length}
-          </span>
-        </button>
+        <strong>Değerlendirmelerim</strong>
         <button className="item" onClick={() => go("report")}>
-          <span className="grow">Raporum</span>
+          <span className="grow">
+            Profil analizim · kişilik, değerler, aradıkların
+          </span>
         </button>
+        <Modules p={p} start={start} />
       </section>
 
       <form

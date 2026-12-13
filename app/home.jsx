@@ -1,4 +1,4 @@
-import { quick } from "./assessment";
+import { core, minutes } from "./assessment";
 
 export function Brand() {
   return (
@@ -10,35 +10,44 @@ export function Brand() {
 
 const steps = [
   [
-    "Testi çöz",
-    quick.length +
-      " soru. Sen nasılsın, karşındakinden ne beklersin. Üç dakika.",
+    "Kendini tanı",
+    "Yaklaşık " +
+      minutes(core) +
+      " dakikalık temel değerlendirme: ilişki hedeflerin, kısa Big Five kişilik formu, değerlerin ve ihtiyaçların. Sonuçların hemen hazır.",
   ],
   [
-    "Kaydır",
-    "Kartta fotoğraf yok. Yaş, şehir, birkaç satır ve aranızdaki uyum puanı.",
+    "Uyumunu anla",
+    "Kartlarda fotoğraf yok. Her kişide neden önerildiğini, hangi beklentilerinizin karşılıklı örtüştüğünü ve nerede farklı olduğunuzu görürsün.",
   ],
   [
-    "Yaz",
-    "İkiniz de sağa kaydırdıysanız sohbet açılır. 10 dakika sonra fotoğraflarınız aynı anda açılır.",
+    "Bağ kur",
+    "İkiniz de ilgilenirseniz sohbet açılır. 10 dakika sonra fotoğraflarınız ikinize aynı anda açılır.",
   ],
 ];
 const faq = [
+  [
+    "Flört etmek istemesem de kullanabilir miyim?",
+    "Evet. Kişilik ve değer profilin, ilişkide neye ihtiyaç duyduğunun analizi ve paylaşılabilir kartın ücretsiz. Bir arkadaşını ya da partnerini davet edip, ikiniz de onaylarsanız karşılıklı uyumunuza birlikte bakabilirsiniz.",
+  ],
+  [
+    "Uyum nasıl hesaplanıyor?",
+    "Değerler, ilişki beklentileri, karşılıklı ihtiyaçlar, iletişim, entelektüel paylaşım ve yaşam tarzı ayrı ayrı ve iki yönlü değerlendirilir. O sana uyuyor ama sen ona uymuyorsan uyum düşer. Endeks bir başarı olasılığı değil; neden önerildiğinizi ve farklarınızı açıkça gösteriyoruz.",
+  ],
+  [
+    "Kişilik testim eşleşmeyi etkiliyor mu?",
+    "Hayır. Araştırmalar kişilik benzerliğinin ilişki tatminine ek katkısının çok küçük olduğunu gösteriyor. Kişilik profilin kendini tanıman için; kimseyi “daha iyi” ya da “daha kötü” partner diye sıralamıyoruz.",
+  ],
+  [
+    "Cevaplarımı kim görür?",
+    "Kimse. Diğerleri takma adını, yaşını, şehrini, yazdığın kısa tanıtımı ve aranızdaki uyumun özetini görür. Tek tek cevapların ve kişilik puanların gösterilmez.",
+  ],
   [
     "Kayıt olmadan kullanabilir miyim?",
     "Evet. Profilin bu tarayıcının çerezine bağlı kalır. Çerezleri silersen profilin ve sohbetlerin de gider. İstediğin an kullanıcı adı ve şifre ekleyip kalıcı yapabilirsin.",
   ],
   [
-    "Uyum puanı neye göre?",
-    "İkinizin cevaplarına ve birbirinizden beklentilerinize göre, iki yönlü hesaplanır. O sana uyuyor ama sen ona uymuyorsan puan düşer. Bir tahmin değil, başlangıç noktası.",
-  ],
-  [
-    "Cevaplarımı kim görür?",
-    "Kimse. Diğerleri sadece takma adını, yaşını, şehrini, yazdığın kısa tanıtımı ve aranızdaki puanı görür.",
-  ],
-  [
     "Fotoğraf hiç yok mu?",
-    "Kartlarda yok. Bir reveal fotoğrafı eklersin; sadece eşleştiğin kişi, eşleşmeden 10 dakika sonra görür. O da eklemediyse ikinize de açılmaz. Sahte ya da yapay zekâ ile yapılmış gibi duran fotoğrafı tek dokunuşla şikâyet edebilirsin.",
+    "Kartlarda yok. Bir reveal fotoğrafı eklersin; sadece eşleştiğin kişi, eşleşmeden 10 dakika sonra görür. O da eklemediyse ikinize de açılmaz.",
   ],
   ["Ücretli mi?", "Hayır. Reklam da yok."],
 ];
@@ -53,27 +62,32 @@ export function Landing({ start }) {
         </button>
       </header>
       <section className="hero">
-        <span className="kicker">Önce uyum, sonra yüz · 18+</span>
+        <span className="kicker">Bilimsel kişilik ve ilişki uyumu · 18+</span>
         <h1>
-          Önce test.
+          Önce kendini tanı.
           <br />
-          Sonra <span className="hot">kaydır.</span>
+          Sonra <span className="hot">uyumu</span> bul.
         </h1>
         <p>
-          Ne istediğini söyle, sana gerçekten uyanları öne alalım. Kayıt şart
-          değil.
+          Kişiliğin, değerlerin ve ilişkide neye ihtiyaç duyduğun üzerinden, iki
+          yönlü ve açıklanabilir uyum. Fotoğraf sonra gelir. Kayıt şart değil.
         </p>
         <div className="mock" aria-hidden="true">
-          <div className="swipecard tone0 demo">
-            <div className="glyph">D</div>
-            <div className="score">
-              <b>87</b>
-              <small>uyum</small>
+          <div className="insightdemo">
+            <div className="between">
+              <strong>Deniz, 29</strong>
+              <span className="muted small">endeks 78 · kapsam 85</span>
             </div>
-            <div className="cardbody">
-              <div className="bar w70" />
-              <div className="bar w40" />
-            </div>
+            <span className="kicker">Neden önerildi</span>
+            <ul className="plain why">
+              <li>İkinizin de öncelikli değeri: Özerklik</li>
+              <li>Çocuk sahibi olmak · beklentin karşılanıyor</li>
+              <li>Birlikte zaman geçirmek · beklentin karşılanıyor</li>
+            </ul>
+            <span className="kicker">Konuşmaya değer farklar</span>
+            <ul className="plain gap">
+              <li>Gün içinde mesajlaşmak</li>
+            </ul>
           </div>
         </div>
         <button className="primary wide big" onClick={() => start("guest")}>
