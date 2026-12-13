@@ -1402,3 +1402,143 @@ input[hidden] {
     padding: 28px 24px 40px;
   }
 }
+
+/* Analysis-first discovery and personal report */
+.stack.tight {
+  gap: 6px;
+}
+.plain.why li::before {
+  content: "+ ";
+  font-weight: 900;
+}
+.plain.gap li::before {
+  content: "≠ ";
+  color: var(--muted);
+  font-weight: 900;
+}
+.swipecard.insight {
+  justify-content: flex-start;
+  cursor: default;
+  touch-action: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-y: auto;
+  border-top: 4px solid var(--tone);
+}
+.cardhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 22px 0;
+}
+.cardhead h2 {
+  font-size: 2rem;
+}
+.insight .score {
+  position: static;
+  flex: none;
+  width: 70px;
+  height: 70px;
+}
+.insight .score b {
+  font-size: 1.6rem;
+}
+.insight .cardbody {
+  background: none;
+  padding: 16px 22px 22px;
+  gap: 14px;
+}
+.cardwrap {
+  position: absolute;
+  inset: 0;
+  transition:
+    transform 0.18s ease-in,
+    opacity 0.18s ease-in;
+}
+.cardwrap.like {
+  transform: translateX(40px);
+  opacity: 0;
+}
+.cardwrap.pass {
+  transform: translateX(-40px);
+  opacity: 0;
+}
+.item.module {
+  align-items: flex-start;
+}
+.item.module .grow {
+  display: grid;
+  gap: 2px;
+}
+.item.module strong {
+  font-weight: 700;
+}
+.tags span.on {
+  border-color: var(--hot);
+  color: var(--hot);
+}
+.valuebar {
+  display: grid;
+  grid-template-columns: 1fr 40%;
+  gap: 12px;
+  align-items: center;
+}
+.split {
+  position: relative;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--line);
+}
+.split::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--muted);
+}
+.split i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+}
+.split i.up {
+  left: 50%;
+  background: var(--hot);
+}
+.split i.down {
+  right: 50%;
+  background: var(--muted);
+}
+.panel.hotline {
+  border-color: var(--hot);
+}
+.insightdemo {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--hot);
+  border-radius: 24px;
+  padding: 20px;
+  display: grid;
+  gap: 8px;
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+.mock:has(.insightdemo) {
+  height: auto;
+}
+@media (min-width: 960px) {
+  .hero .mock:has(.insightdemo) {
+    height: auto;
+  }
+}
+@media (min-width: 960px) {
+  .actions .keys {
+    right: auto;
+    left: calc(50% + 100px);
+    white-space: nowrap;
+  }
+}

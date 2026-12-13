@@ -6,6 +6,8 @@
 
 **Tamamlandı** · Kişisel test ve sonuçlar, kademeli kayıt, karşılıklı koşullar, deterministik endeks, sonlu keşif, beğeni, mesaj, rapor, engel, moderasyon arayüzü, karşılaştırma, dışa aktarma ve izinli sonuç kaydı. Test sınırları TESTS.md içinde.
 
+**Bilimsel çekirdek (PR inceleme bekliyor)** · ikiva-2.0 ve temel değerlendirme canlıya alınınca: gerçek cihazda temel değerlendirme süresini ölç, Türkçe Mini-IPIP için bilişsel görüşme ve pilot psikometri (BILIM.md protokolü), modül tamamlama oranlarına bak.
+
 **Sıradaki doğrulama** · Canlı pilotta kullanıcı adı ile giriş ve çıkışı kontrol et. Yönetici oturumunu doğrula. Yetkili ikinci test ortamında davet, sohbet, engel ve silmeyi tarayıcıdan tekrarla. Yayın erişimi değiştirilmeden önce UYUM.md ve SECURITY.md kontrollerini tamamla.
 
 **Kamu açılışını bekletenler** · Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve gerekirse e-Devlet bağlantısı, aktarım mekanizması, sağlayıcı koşulları, saklama politikası, kullanıcı güvenliği ve itiraz operasyonu. Yaş beyanı bağımsız doğrulama sağlamıyor. Marka incelemesi. Gerçek veri toplama izni yok.

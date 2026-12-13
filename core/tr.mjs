@@ -46,6 +46,15 @@ export const big = Array.from({ length: 50 }, (_, i) => {
     j = Math.floor(i / 5);
   return { label: rows[t].split("|")[j], t, reverse: keys[t][j] === "-" };
 });
+// Mini-IPIP (Donnellan ve ark., 2006): 50 maddelik IPIP setinin içinden seçilmiş 20 madde, alan başına 4.
+// Değerler "0-i" katalog dizinidir, sıra uygulama sırasıdır (beş alan dönüşümlü). Anahtar: ipip.ori.org/MiniIPIPKey.htm
+export const mini = [
+  [0, 30, 5, 15],
+  [16, 41, 31, 21],
+  [22, 32, 27, 17],
+  [38, 28, 8, 18],
+  [14, 9, 19, 29],
+];
 export const values = [
   "Özerklik · kendi kararlarımı vermek",
   "Yenilik · bilinmeyeni denemek",

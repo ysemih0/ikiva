@@ -6,7 +6,7 @@ Bu dosya ChatGPT, Codex, Claude Code ve insan geliştiriciler için tek kural ka
 
 1. `git fetch origin && git switch cloudflare && git pull --ff-only`. Başka bir ajanın güncel işini bilmeden eski kopyayla çalışma.
 2. `git log --oneline -15` ve `git status`. Sonra sırayla oku: PROGRESS.md (son maddeler), TODO.md, PROJECT_SPEC.md, ARCHITECTURE.md, DECISIONS.md. Dağıtım için DEPLOYMENT.md, güvenlik için SECURITY.md.
-3. Bilimsel veya eşleştirme değişikliğinden önce SCIENTIFIC_METHOD.md, MATCHING_ALGORITHM.md, BILIM.md oku. Hukuki kapsam için UYUM.md.
+3. Ürün, arayüz, ölçüm veya eşleştirme değişikliğinden önce PRODUCT_VISION.md oku. Bilimsel çekirdeği (kendini tanıma, karşılıklı ve açıklanabilir uyum, kademeli ölçüm) kaldıran veya ikincil hale getiren değişiklik, önce o belgeyi açıkça güncellemeden yapılamaz. Bilimsel veya eşleştirme değişikliğinden önce SCIENTIFIC_METHOD.md, MATCHING_ALGORITHM.md, BILIM.md oku. Hukuki kapsam için UYUM.md.
 4. `npm ci && npm test` ile temiz başlangıcı doğrula. Başlangıçta kırmızıysa nedenini PROGRESS.md'ye yaz, üstüne ekleme yapma.
 
 ## 2. Dal ve PR akışı
@@ -45,7 +45,7 @@ Biçim: `npx prettier --check <değişen dosyalar>`. Test edilmeyen şeyi "doğr
 
 - `app/` React arayüzü (Vite). `app/api.jsx` /api istemcisi.
 - `worker/index.mjs` ikiva-pilot Worker: oturum, Origin, hız sınırı, WebSocket (Durable Object `Room`), `core/service.mjs`.
-- `core/` taşınabilir iş kuralları: `tr.mjs` Türkçe madde kataloğu, `model.mjs` puanlama (ikiva-1.0), `service.mjs` iş kuralları, `access.mjs` kayıt politikası, `evaluation.mjs` çevrimdışı karşılaştırma.
+- `core/` taşınabilir iş kuralları: `tr.mjs` Türkçe madde kataloğu, `model.mjs` puanlama (ikiva-2.0), `service.mjs` iş kuralları, `access.mjs` kayıt politikası, `evaluation.mjs` çevrimdışı karşılaştırma.
 - `pages/` Pages geçidi (`gateway.mjs`: /api ve /live → PILOT). `scripts/pages.mjs` Pages paketi ve yayını.
 - `db/schema.ts`, `drizzle/` şema ve migration. `tests/` node:test. `.github/workflows/` CI/CD.
 

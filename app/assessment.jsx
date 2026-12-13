@@ -1,31 +1,78 @@
 import { useEffect, useRef, useState } from "react";
-import { sections, traits, names, endpoints, priority } from "../core/tr.mjs";
-import { profile } from "../core/model.mjs";
+import {
+  sections,
+  traits,
+  names,
+  intros,
+  endpoints,
+  priority,
+  mini,
+  values,
+} from "../core/tr.mjs";
+import { profile, top, categories } from "../core/model.mjs";
 import { ArrowLeft, Download, X } from "lucide-react";
 
-// Every item keeps its catalogue id ("group-index"), so a short form and the full form feed the same model.
+// Every item keeps its catalogue id ("group-index"), so the core form, the modules and the full form feed the same model.
 export const full = sections.flatMap((items, g) =>
   items.map((_, i) => g + "-" + i),
 );
-// Quick form: goals, needs, conversation and lifestyle items that carry matching weight (see DECISIONS.md).
-export const quick = [
-  "2-0",
-  "2-1",
-  "2-2",
-  "2-3",
-  "4-0",
-  "4-2",
-  "4-3",
-  "4-7",
-  "3-2",
-  "3-3",
-  "3-4",
-  "3-7",
-  "5-0",
-  "5-3",
-  "5-5",
-  "5-6",
+const ids = (g, list) => list.map((i) => g + "-" + i);
+// Core assessment (about 6 minutes): goals, Mini-IPIP, values, key needs and two common deal-breakers.
+// Mini-IPIP is administered in its published interleaved order (E, A, C, N, I).
+export const core = [
+  ...ids(2, [0, 1, 2, 3]),
+  ...[0, 1, 2, 3].flatMap((k) => mini.map((t) => "0-" + t[k])),
+  ...ids(1, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+  ...ids(4, [1, 2, 0, 7]),
+  ...ids(5, [6, 5]),
 ];
+const rest = (g) =>
+  sections[g].map((_, i) => g + "-" + i).filter((k) => !core.includes(k));
+// Optional modules. Each one states what it adds; none is required to use the app.
+export const modules = [
+  {
+    id: "big",
+    title: "Kişilik · tam profil",
+    gain: "Kısa formdan 50 maddelik IPIP ölçümüne geçersin. Puanların daha az ölçüm hatası taşır.",
+    keys: rest(0),
+  },
+  {
+    id: "needs",
+    title: "İhtiyaçlar ve iletişim",
+    gain: "Yakınlık, destek, özel alan ve iletişim beklentilerin eşleşmeye eklenir.",
+    keys: rest(4),
+  },
+  {
+    id: "mind",
+    title: "Zihin ve sohbet",
+    gain: "Merak ve fikir paylaşımı beklentin “Entelektüel paylaşım” uyumunu açar.",
+    keys: rest(3),
+  },
+  {
+    id: "life",
+    title: "Yaşam tarzı",
+    gain: "Gündelik alışkanlıklarda hangi farkların senin için önemli olduğunu ekler.",
+    keys: rest(5),
+  },
+  {
+    id: "future",
+    title: "Gelecek planları",
+    gain: "Uzak mesafe ve yaşamak istediğin yer ilişki beklentilerine eklenir.",
+    keys: rest(2),
+  },
+  {
+    id: "attach",
+    title: "Yakınlık eğilimin",
+    gain: "Yalnız sana görünür. Eşleşmeyi etkilemez, kendini gözlemlemen için.",
+    keys: ids(6, [0, 1, 2, 3, 4, 5]),
+  },
+];
+export const minutes = (keys) =>
+  Math.max(
+    1,
+    Math.round(keys.reduce((s, k) => s + (pairs(k) ? 12 : 6), 0) / 60),
+  );
+const pairs = (k) => +k[0] >= 2 && +k[0] <= 5;
 export const answered = (p, keys) => keys.filter((k) => p.answers[k]?.x).length;
 export const resume = (p, keys) =>
   Math.max(
@@ -119,7 +166,9 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit }) {
       <div className="qa" key={key}>
         <span className="kicker">{names[g]}</span>
         <h2>{label}</h2>
-        <p className="muted">{hints[g]}</p>
+        <p className="muted">
+          {i === 0 || keys[i - 1][0] !== key[0] ? intros[g] : hints[g]}
+        </p>
         {!pair ? (
           <div className="scale">
             {scale.map((t, j) => (
@@ -203,7 +252,7 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit }) {
   );
 }
 
-function Meter({ value, max = 5, label }) {
+function Meter({ value, max = 5, label, hint }) {
   return (
     <div className="meter">
       <div className="between">
@@ -213,11 +262,23 @@ function Meter({ value, max = 5, label }) {
       <div className="track">
         <i style={{ width: ((value || 0) / max) * 100 + "%" }} />
       </div>
+      {hint && <p className="muted small">{hint}</p>}
     </div>
   );
 }
 
-function card(scores) {
+// Text of an answer on the scale used for that item.
+export function answerText(key, v) {
+  const [g, i] = key.split("-").map(Number);
+  return g === 2 ? sections[g][i].split("|")[v] : often[v - 1];
+}
+export const itemLabel = (key) => {
+  const [g, i] = key.split("-").map(Number);
+  return sections[g][i].split("|")[0];
+};
+export const valueName = (i) => values[i].split(" · ")[0];
+
+function card(scores, best) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1350;
@@ -230,21 +291,25 @@ function card(scores) {
   c.fillStyle = "#0b0b0b";
   c.fillRect(0, 0, 1080, 1350);
   txt(90, 140, 64, "ikiva", "#ff5b14", 900);
-  txt(90, 290, 78, "Kişilik profilim", "#f4efe9", 900);
+  txt(90, 270, 72, "Kişilik ve değerlerim", "#f4efe9", 900);
   scores.forEach((x, i) => {
-    const y = 420 + i * 150;
-    txt(90, y, 38, traits[i]);
-    txt(900, y, 38, x.toFixed(1), "#ff5b14");
+    const y = 380 + i * 132;
+    txt(90, y, 36, traits[i]);
+    txt(900, y, 36, x.toFixed(1), "#ff5b14");
     c.fillStyle = "#262626";
-    c.fillRect(90, y + 30, 900, 22);
+    c.fillRect(90, y + 26, 900, 20);
     c.fillStyle = "#ff5b14";
-    c.fillRect(90, y + 30, 180 * x, 22);
+    c.fillRect(90, y + 26, 180 * x, 20);
   });
+  if (best.length) {
+    txt(90, 1080, 32, "En önem verdiğim değerler", "#8f8a84", 600);
+    txt(90, 1140, 44, best.map(valueName).join(" · "), "#f4efe9", 800);
+  }
   txt(
     90,
-    1250,
-    30,
-    "1–5 arası öz değerlendirme · klinik değil",
+    1260,
+    28,
+    "1–5 arası öz değerlendirme · klinik değil · ikiva.pages.dev",
     "#8f8a84",
     500,
   );
@@ -254,80 +319,211 @@ function card(scores) {
   a.click();
 }
 
-export function Dashboard({ p, begin, back }) {
-  const { scores, centered, attach, flat } = profile(p);
+export function Modules({ p, start }) {
+  const coreLeft = core.length - answered(p, core);
+  return (
+    <div className="stack">
+      <button className="item module" onClick={() => start(core)}>
+        <span className="grow">
+          <strong>Temel değerlendirme</strong>
+          <span className="muted small">
+            Hedefler, kısa kişilik formu, değerler ve temel ihtiyaçlar.
+          </span>
+        </span>
+        <span className={coreLeft ? "muted" : "hot"}>
+          {coreLeft ? answered(p, core) + "/" + core.length : "Tamam"}
+        </span>
+      </button>
+      {modules.map((m) => {
+        const n = answered(p, m.keys);
+        return (
+          <button
+            key={m.id}
+            className="item module"
+            onClick={() => start(m.keys)}
+          >
+            <span className="grow">
+              <strong>{m.title}</strong>
+              <span className="muted small">{m.gain}</span>
+            </span>
+            <span className={n === m.keys.length ? "hot" : "muted"}>
+              {n === m.keys.length
+                ? "Tamam"
+                : n
+                  ? n + "/" + m.keys.length
+                  : "~" + minutes(m.keys) + " dk"}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Dashboard({ p, start, back, onward }) {
+  const { scores, forms, centered, attach, flat } = profile(p);
+  const best = top(centered);
+  const prefs = categories
+    .filter((c) => c.id !== "values")
+    .map((c) => ({
+      ...c,
+      items: c.keys
+        .filter((k) => p.answers[k]?.want)
+        .map((k) => ({ k, ...p.answers[k] }))
+        .sort((a, b) => (b.w || 0) - (a.w || 0)),
+    }))
+    .filter((c) => c.items.length);
+  const form = forms.every((f) => f === 50)
+    ? "IPIP · 50 madde"
+    : forms.some(Boolean)
+      ? "Mini-IPIP · alan başına 4 madde"
+      : null;
   return (
     <div className="page stack">
       <div className="pagehead">
-        <button className="icon" aria-label="Geri" onClick={back}>
-          <ArrowLeft />
-        </button>
-        <h2>Raporum</h2>
+        {back && (
+          <button className="icon" aria-label="Geri" onClick={back}>
+            <ArrowLeft />
+          </button>
+        )}
+        <h2>{onward ? "Sonuçların hazır." : "Profil analizim"}</h2>
       </div>
+      {onward && (
+        <section className="panel stack hotline">
+          <p>
+            Bu analiz sadece sana görünür. Başkaları yalnız aranızdaki uyumun
+            özetini görür, tek tek cevaplarını değil.
+          </p>
+          <button className="primary wide" onClick={onward}>
+            Uyumlu insanları keşfet
+          </button>
+        </section>
+      )}
       <section className="panel stack">
-        <h3>Kişilik</h3>
+        <div className="between">
+          <h3>Kişilik</h3>
+          {form && <span className="muted small">{form}</span>}
+        </div>
         {scores.every((x) => x == null) && (
           <p className="muted">
-            Kişilik bölümünü bitirince beş boyuttaki ortalaman burada çıkar.
+            Temel değerlendirmedeki 20 kişilik ifadesini bitirince beş boyuttaki
+            ortalaman burada çıkar.
           </p>
         )}
         {flat && (
           <p className="note">Hepsine aynı cevabı vermişsin. Bir göz at.</p>
         )}
         {scores.map((x, i) => (
-          <div key={i}>
-            <Meter label={traits[i]} value={x} />
-            {!!x && (x >= 3.5 || x <= 2.5) && (
-              <p className="muted small">{endpoints[i][Number(x >= 3.5)]}</p>
-            )}
-          </div>
+          <Meter
+            key={i}
+            label={traits[i]}
+            value={x}
+            hint={
+              !!x && (x >= 3.5 || x <= 2.5)
+                ? endpoints[i][Number(x >= 3.5)]
+                : null
+            }
+          />
         ))}
-        {scores.every(Boolean) && (
-          <button className="outline" onClick={() => card(scores)}>
-            <Download size={18} /> Kartı indir
-          </button>
-        )}
-        <button className="link" onClick={() => begin(full.indexOf("0-0"))}>
-          Kişilik sorularına git
-        </button>
+        <p className="muted small">
+          1–5 arası öz değerlendirme ortalaması. Türkçe normu olmadığı için
+          yüzdelik vermiyoruz. Yüksek ya da düşük puan iyi partner olmak
+          anlamına gelmez ve eşleşme puanına katılmaz.
+        </p>
       </section>
       <section className="panel stack">
         <h3>Değerlerin</h3>
         {centered ? (
-          centered
-            .map((x, i) => ({ x, label: sections[1][i] }))
-            .sort((a, b) => b.x - a.x)
-            .map(({ x, label }) => (
-              <div key={label} className="between small">
-                <span>{label}</span>
-                <strong className={x > 0 ? "hot" : ""}>
-                  {x > 0 ? "+" : ""}
-                  {x.toFixed(1)}
-                </strong>
-              </div>
-            ))
+          <>
+            <div className="tags">
+              {best.map((i) => (
+                <span key={i} className="on">
+                  {valueName(i)}
+                </span>
+              ))}
+            </div>
+            {centered
+              .map((x, i) => ({ x, label: values[i] }))
+              .sort((a, b) => b.x - a.x)
+              .map(({ x, label }) => (
+                <div key={label} className="valuebar small">
+                  <span>{label}</span>
+                  <div className="split">
+                    <i
+                      className={x > 0 ? "up" : "down"}
+                      style={{ width: Math.min(50, Math.abs(x) * 12.5) + "%" }}
+                    />
+                  </div>
+                </div>
+              ))}
+            <p className="muted small">
+              Puanlarını kendi ortalamana göre sıraladık. Sağa uzayanlar senin
+              için ortalamanın üstünde önemli olanlar.
+            </p>
+          </>
         ) : (
           <p className="muted">
-            On değerin hepsini puanlayınca sıralaman çıkar.
+            On değerin hepsini puanlayınca, ve hepsine aynı puanı vermediysen,
+            öncelik sıralaman çıkar.
           </p>
         )}
-        <button className="link" onClick={() => begin(full.indexOf("1-0"))}>
-          Değer sorularına git
-        </button>
       </section>
       <section className="panel stack">
-        <h3>Yakınlık</h3>
-        {attach.map((x, i) => (
-          <Meter key={i} label={i ? "Kaçınma" : "Kaygı"} value={x} />
-        ))}
-        <p className="muted small">
-          Sadece kendin için. Kimseye gösterilmez, eşleşmeyi etkilemez, tanı
-          koymaz.
-        </p>
-        <button className="link" onClick={() => begin(full.indexOf("6-0"))}>
-          Yakınlık sorularına git
-        </button>
+        <h3>İlişkide aradıkların</h3>
+        {prefs.length ? (
+          prefs.map((c) => (
+            <div key={c.id} className="stack tight">
+              <span className="kicker">{c.label}</span>
+              {c.items.map(({ k, x, want, w }) => (
+                <div key={k} className="between small">
+                  <span>
+                    {itemLabel(k)}
+                    <span className="muted">
+                      {" · "}
+                      {x ? "sen " + answerText(k, x) + ", " : ""}
+                      beklediğin {answerText(k, want)}
+                    </span>
+                  </span>
+                  <span className={"weight w" + (w || 1)}>
+                    {priority[w || 1]}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))
+        ) : (
+          <p className="muted">
+            Karşındakinden beklentilerini seçtikçe ideal partner profilin burada
+            oluşur.
+          </p>
+        )}
       </section>
+      {attach.some(Boolean) && (
+        <section className="panel stack">
+          <h3>Yakınlık eğilimin</h3>
+          {attach.map((x, i) => (
+            <Meter key={i} label={i ? "Kaçınma" : "Kaygı"} value={x} />
+          ))}
+          <p className="muted small">
+            Sadece kendin için. Kimseye gösterilmez, eşleşmeyi etkilemez, tanı
+            koymaz.
+          </p>
+        </section>
+      )}
+      <section className="panel stack">
+        <h3>Profilini derinleştir</h3>
+        <p className="muted small">
+          Her modül ayrı kaydedilir, istediğin yerde bırakıp devam edebilirsin.
+          Eksik modül uyum puanını düşürmez, sadece o alanı “henüz bilinmiyor”
+          olarak bırakır.
+        </p>
+        <Modules p={p} start={start} />
+      </section>
+      {scores.every(Boolean) && (
+        <button className="outline" onClick={() => card(scores, best)}>
+          <Download size={18} /> Paylaşılabilir kartı indir
+        </button>
+      )}
       <a href="/bilim" className="link">
         Nasıl hesaplıyoruz?
       </a>
