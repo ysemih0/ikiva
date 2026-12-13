@@ -1,11 +1,13 @@
 # İkiva · Devir Raporu (13 Aralık 2026)
 
-Bu rapor, "otomatik deployment kurulumu" oturumunu başka bir AI ajanının veya geliştiricinin sohbet geçmişine ihtiyaç duymadan devralması için yazıldı. Kalıcı proje kuralları AGENTS.md, ayrıntılı kurulum DEPLOYMENT.md, tarihçe PROGRESS.md (madde 31) içindedir. Bu rapor onların özeti ve oturumun durumudur.
+Bu rapor, "otomatik deployment kurulumu" oturumunu başka bir AI ajanının veya geliştiricinin sohbet geçmişine ihtiyaç duymadan devralması için yazıldı. Kalıcı proje kuralları AGENTS.md, ayrıntılı kurulum DEPLOYMENT.md, tarihçe PROGRESS.md (madde 32) içindedir. Bu rapor onların özeti ve oturumun durumudur.
 
 ## 1. Özet
 
 - **Görev:** Mevcut Cloudflare Pages (Direct Upload) + Worker + D1 yapısını bozmadan, `cloudflare` dalına giren değişikliklerin canlı siteyi (https://ikiva.pages.dev) otomatik güncellemesi için GitHub Actions + Wrangler CI/CD kurmak. Ajanlar arası devir belgelerini düzenlemek.
 - **Sonuç:** Kod ve belgeler yazıldı, test edildi, `claude/intelligent-cori-h5vo6g` dalına push edildi (commit `321d048`). `ci.yml` bu dalda gerçek GitHub'da başarıyla çalıştı. **Yayını açacak kullanıcı kurulumu (Cloudflare token'ları, GitHub environment/secret'lar, migration) henüz yapılmadı.** PR açılmadı, `cloudflare` dalına birleştirme yapılmadı, canlı sisteme dokunulmadı.
+
+> **Güncelleme:** Rapor yazıldıktan sonra aynı dala başka bir katkıcı "masaüstü düzeni" commit'i (231543a: app/site.jsx, app/swipe.jsx, app/globals.css) ve bir merge (23b7550) ekledi, CI/CD girişini PROGRESS.md'de 32. madde yaptı. Bu değişiklikler benim tarafımdan birleştirildi, 24/24 test ve derlemeler geçti. Aşağıdaki "madde 32" referansları artık 32.
 
 ## 2. Doğrulanan mevcut durum (depo ve yapılandırma)
 
@@ -44,7 +46,7 @@ Uygulama kodu, şema, migration ve bilimsel model **değişmedi**.
 
 ### Güncellenen dosyalar
 
-`AGENTS.md` (tüm ajanlar için ortak kurallar: başlangıç, dal/PR akışı, değişmez kurallar, doğrulama kapıları, kod haritası, devir), `README.md` (otomatik yayına işaret, elle yöntem yedek), `ARCHITECTURE.md` (CI/CD paragrafı), `DECISIONS.md`, `SECURITY.md` (token ve CI bölümü), `TESTS.md`, `TODO.md` (öncelikli kullanıcı eylemi), `PROGRESS.md` (madde 31).
+`AGENTS.md` (tüm ajanlar için ortak kurallar: başlangıç, dal/PR akışı, değişmez kurallar, doğrulama kapıları, kod haritası, devir), `README.md` (otomatik yayına işaret, elle yöntem yedek), `ARCHITECTURE.md` (CI/CD paragrafı), `DECISIONS.md`, `SECURITY.md` (token ve CI bölümü), `TESTS.md`, `TODO.md` (öncelikli kullanıcı eylemi), `PROGRESS.md` (madde 32).
 
 ## 4. Teknik kararlar ve gerekçeleri
 
