@@ -8,3 +8,4 @@
 7. Karşılaştırma stratejileri, kullanıcı ayrımlı doğrulama ve varsayımsal kota testleri. npm test 10/10. Gerçek yük testi veya model performansı ölçülmedi.
 8. Günlük kaydırılmış aday penceresi, izinli öneri kayıtları, ikinci migration. 46 adayda iki sayfa, tekrar yok. İzin iptali temizliği dahil npm test 11/11.
 9. Misafirden hesaba açık izinli yanıt taşıma ve çoklu şikâyette askı denetimi. Kod biçimlendirildi. npm test 12/12, tsc --noEmit ve üretim derlemesi geçti. İki migration yerel D1 üzerinde uygulandı. Henüz gerçek hesaba bağlanmadı.
+10. Kurulum, güvenlik, araştırma, test, borç ve devir belgeleri güncel. Hedef sahibine özel pilot. Dağıtım işleminin nihai sonucu barındırma kayıtlarından kontrol edilmeli. Kullanıcı hesabı oluşturulmadı, üretime örnek veri eklenmedi.
