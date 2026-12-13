@@ -1,0 +1,168 @@
+import {z} from 'zod'
+import {age,match,config} from './model.mjs'
+import {blank,sections} from './tr.mjs'
+const int=(n=0,m=3)=>z.number().int().min(n).max(m)
+const str=n=>z.string().trim().max(n)
+const prefs=z.object({
+ name:str(32).min(2),city:str(50),tags:str(140),bio:str(400),tone:int(),gender:int(),seek:z.array(int()).max(4),min:int(18,110),max:int(18,110),ageWeight:int(),cityWeight:int(),notify:z.boolean(),visible:z.boolean(),research:z.boolean(),step:int(0,150),
+ answers:z.record(z.string().regex(/^[0-6]-[0-9]{1,2}$/),z.object({x:int(0,5),want:int(0,5).optional(),w:int().optional(),tol:int(0,3).optional()}))
+})
+export function check(ok,msg='Bu işlem kullanılamıyor.',status=403){if(!ok)throw Object.assign(Error(msg),{status})}
+const valid=(ok,msg='Bilgileri kontrol et.')=>check(ok,msg,400)
+function validate(p){
+ valid(p.min<=p.max,'Yaş aralığını kontrol et.')
+ for(const [key,r] of Object.entries(p.answers)){
+ let [g,i]=key.split('-').map(Number),item=sections[g][i]
+ valid(item&&key===g+'-'+i)
+ if(g===2)valid(r.x<item.split('|').length&&(!r.want||r.want<item.split('|').length))
+ if(g>=2&&g<=5&&r.w)valid(r.want,'Önce bir partner tercihi seç.')
+ }
+ if(p.visible)valid(p.city.length>1&&p.answers['2-0']?.x,'Keşif için şehir ve ilişki amacı gerekli.')
+}
+const parse=row=>JSON.parse(row.data)
+const day=86400000
+const uuid=()=>crypto.randomUUID()
+export async function service(db,owner,b,admin=false,now=Date.now()){
+ check(owner,'Giriş yapmalısın.',401)
+ const sql=(s,...v)=>db.prepare(s).bind(...v)
+ const one=(...a)=>sql(...a).first(),all=async(...a)=>(await sql(...a).all()).results,run=(...a)=>sql(...a).run()
+ let {op,id,token}=b
+ valid(typeof op==='string'&&op.length<20)
+ const bucket=['send','report','invite','like','save','accept'].includes(op)?op:'other'
+ const rate=await one('INSERT INTO limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits',owner+':'+bucket+':'+Math.floor(now/60000),now+120000)
+ check(rate.hits<=({send:15,report:4,invite:4,like:15,accept:5,save:100}[bucket]||100),'Çok hızlı işlem yaptın. Bir dakika bekle.',429)
+ if(rate.hits===1)await run('DELETE FROM limits WHERE until<?',now)
+ const me=await one('SELECT * FROM people WHERE owner=?',owner)
+ if(op==='start'){
+ valid(!me&&b.consent===true)
+ const birth=z.string().date().parse(b.birth)
+ valid(age(birth)>=18&&age(birth)<=110,'İkiva 18 yaş ve üzeri için.')
+ const name=str(32).min(2).parse(b.name)
+ const p={...blank,birth,name,consent:now,instrument:config.instrument}
+ await run('INSERT INTO people VALUES(?,?,?,0,0,1,?)',uuid(),owner,now,JSON.stringify(p))
+ return {p,rev:1,admin}
+ }
+ if(op==='me'&&!me)return {p:null,admin}
+ check(me)
+ const u=me.id,p=parse(me)
+ if(op==='me')return {p,rev:me.rev,admin,hidden:!!me.hidden}
+ if(op==='delete'){
+ valid(b.confirm==='SİL')
+ await db.batch([sql('DELETE FROM people WHERE id=?',u),sql('DELETE FROM limits WHERE substr(key,1,?)=?',owner.length+1,owner+':')])
+ return {}
+ }
+ if(op==='export')return {profile:p,actions:await all('SELECT * FROM actions WHERE actor=?',u),sent:await all('SELECT * FROM chat WHERE sender=?',u),reports:await all('SELECT reason,at,state FROM reports WHERE actor=?',u),feedback:await all('SELECT * FROM outcomes WHERE actor=?',u)}
+ if(op==='moderate'){
+ check(admin)
+ if(id){
+ z.string().uuid().parse(id)
+ valid(['closed','suspended','restored'].includes(b.state))
+ let tasks=[sql('UPDATE reports SET state=? WHERE id=?',b.state,id)]
+ if(b.state!=='closed')tasks.push(sql('UPDATE people SET hidden=? WHERE id=(SELECT peer FROM reports WHERE id=?)',Number(b.state==='suspended'),id))
+ await db.batch(tasks)
+ }
+ return {queue:await all("SELECT id,reason,state,at FROM reports WHERE state IN ('open','suspended') ORDER BY at LIMIT 100"),usage:await one('SELECT count(*) accounts,sum(active) visible FROM people')}
+ }
+ if(op==='save'){
+ const next={...p,...prefs.parse(b.p)}
+ validate(next)
+ if(!p.visible&&next.visible)valid(b.share===true,'Paylaşımı onayla.')
+ if(!p.visible&&next.visible)next.sharedAt=now
+ if(!p.research&&next.research)next.optIn=now
+ const rev=int(1,1e9).parse(b.rev)
+ const tasks=[sql('UPDATE people SET data=?,active=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(next),+next.visible,u,rev)]
+ if(!next.research&&p.research)tasks.push(sql('DELETE FROM outcomes WHERE (actor=? OR peer=?) AND EXISTS(SELECT 1 FROM people WHERE id=? AND rev=? AND json_extract(data,\'$.research\')=0)',u,u,u,rev+1))
+ const [res]=await db.batch(tasks)
+ check(res.meta.changes===1,'Başka bir sekmede değişiklik var. Sayfayı yenile.',409)
+ return {p:next,rev:rev+1}
+ }
+ check(!me.hidden,'Hesabın incelemede.')
+ if(op==='discover'){
+ check(me.active,'Önce keşfi aç.')
+ const after=b.after?z.string().uuid().parse(b.after):''
+ const rows=await all(`SELECT id,data FROM people p WHERE active=1 AND hidden=0 AND id>? AND id<>? AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=? AND peer=p.id) AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=p.id AND peer=? AND kind='block') ORDER BY id LIMIT 41`,after,u,u,u)
+ const cards=rows.slice(0,40).flatMap(row=>{
+ const q=parse(row),result=match(p,q)
+ if(!result)return []
+ const {name,city,bio,tags,tone}=q
+ return [{id:row.id,name,city,bio,tags,tone,age:age(q.birth),result}]
+ }).sort((a,b)=>(b.result.score??-1)-(a.result.score??-1))
+ return {cards,after:rows.length>40?rows[39].id:null}
+ }
+ if(op==='matches'){
+ let rows=await all(`SELECT p.id,p.data,a.at,b.at otherAt,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>a.seen) unread FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer JOIN people p ON p.id=a.peer WHERE a.actor=? AND a.kind='like' AND b.kind='like' AND p.hidden=0 ORDER BY max(a.at,b.at) DESC`,u,u)
+ return {list:rows.map(r=>{let q=parse(r);return {id:r.id,name:q.name,tone:q.tone,unread:r.unread,days:Math.floor((now-Math.max(r.at,r.otherAt))/day),feedback:p.research&&q.research,common:q.tags.split(',').map(x=>x.trim()).filter(x=>x&&p.tags.split(',').map(x=>x.trim()).includes(x))}})}
+ }
+ if(op==='invite'){
+ let t=uuid()
+ await db.batch([sql('DELETE FROM links WHERE expires<=?',now),sql('INSERT INTO links VALUES(?,?,NULL,?,0)',t,u,now+day*7)])
+ return {token:t}
+ }
+ if(op==='links'){
+ let rows=await all('SELECT * FROM links WHERE (host=? OR guest=?) AND expires>?',u,u,now)
+ const list=[]
+ for(let l of rows.slice(-20)){
+ let mine=l.host===u,other=mine?l.guest:l.host,summary=null
+ if(other){
+ let q=await one("SELECT data FROM people WHERE id=? AND hidden=0 AND NOT EXISTS (SELECT 1 FROM actions WHERE kind='block' AND ((actor=? AND peer=?) OR (actor=? AND peer=?)))",other,u,other,other,u)
+ if(!q)continue
+ summary={name:parse(q).name,id:other,result:l.confirmed?match(p,parse(q),true):null}
+ }
+ list.push({token:l.token,mine,summary,expires:l.expires})
+ }
+ return {list}
+ }
+ if(['accept','confirm','revoke'].includes(op)){
+ z.string().uuid().parse(token)
+ if(op==='revoke')await run('DELETE FROM links WHERE token=? AND (host=? OR guest=?)',token,u,u)
+ else{
+ valid(b.consent===true)
+ const r=op==='accept'?await run('UPDATE links SET guest=? WHERE token=? AND host<>? AND guest IS NULL AND expires>?',u,token,u,now):await run('UPDATE links SET confirmed=1 WHERE token=? AND host=? AND guest IS NOT NULL AND expires>?',token,u,now)
+ valid(r.meta.changes,'Davet geçersiz, kullanılmış veya sana ait.')
+ }
+ return {}
+ }
+ z.string().uuid().parse(id);valid(u!==id)
+ const peer=await one('SELECT * FROM people WHERE id=? AND hidden=0',id)
+ check(peer)
+ let q=parse(peer)
+ const a=await one('SELECT * FROM actions WHERE actor=? AND peer=?',u,id)
+ const other=await one('SELECT * FROM actions WHERE actor=? AND peer=?',id,u)
+ const paired=a?.kind==='like'&&other?.kind==='like'
+ if(op==='block'){
+ await db.batch([sql("INSERT INTO actions VALUES(?,?,'block',?,0) ON CONFLICT(actor,peer) DO UPDATE SET kind='block',at=excluded.at",u,id,now),sql('DELETE FROM links WHERE (host=? AND guest=?) OR (guest=? AND host=?)',id,u,id,u)])
+ return {}
+ }
+ check(other?.kind!=='block')
+ if(op==='report'){
+ check(a||me.active&&peer.active||await one('SELECT token FROM links WHERE (host=? AND guest=?) OR (host=? AND guest=?)',u,id,id,u))
+ await run("INSERT INTO reports VALUES(?,?,?,?,?,'open')",uuid(),u,id,str(350).min(3).parse(b.reason),now)
+ return {}
+ }
+ check(!a||a.kind!=='block')
+ if(op==='like'||op==='pass'){
+ check(me.active&&peer.active&&!a&&match(p,q))
+ await run('INSERT INTO actions VALUES(?,?,?,?,0)',u,id,op,now)
+ return {paired:op==='like'&&other?.kind==='like'}
+ }
+ check(paired)
+ if(op==='send'){
+ let body=str(1200).min(1).parse(b.body)
+ const r=await run(`INSERT INTO chat(sender,recipient,body,at) SELECT ?,?,?,? WHERE (SELECT count(*) FROM actions WHERE kind='like' AND ((actor=? AND peer=?) OR (actor=? AND peer=?)))=2 AND NOT EXISTS(SELECT 1 FROM chat WHERE sender=? AND recipient=? AND at>? AND body=?)`,u,id,body,now,u,id,id,u,u,id,now-30000,body)
+ valid(r.meta.changes,'Mesaj yinelendi veya bağlantı kapandı.')
+ return {}
+ }
+ if(op==='messages'){
+ let rows=await all('SELECT id,sender,body,at FROM chat WHERE ((sender=? AND recipient=?) OR (sender=? AND recipient=?)) AND id<? ORDER BY id DESC LIMIT 60',u,id,id,u,int(1,Number.MAX_SAFE_INTEGER).parse(b.before??Number.MAX_SAFE_INTEGER))
+ if(rows.length)await run('UPDATE actions SET seen=max(seen,?) WHERE actor=? AND peer=?',rows[0].id,u,id)
+ return {messages:rows.reverse().map(({sender,...r})=>({...r,mine:sender===u}))}
+ }
+ if(op==='feedback'){
+ check(p.research&&q.research)
+ valid([0,7,30,90,180].includes(b.stage)&&now>=Math.max(a.at,other.at)+day*b.stage)
+ const data=z.object({met:z.boolean(),fit:int(1,5),communication:int(1,5)}).parse(b.data)
+ await run('INSERT OR REPLACE INTO outcomes VALUES(?,?,?,?,?)',u,id,String(b.stage),now,JSON.stringify({...data,version:config.version}))
+ return {}
+ }
+ check(false)
+}

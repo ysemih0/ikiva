@@ -1,1 +1,1 @@
-Devam ediyor: API, arayüz, kalite ve yayın. Sonra mevzuat kapısı, pilot ölçümler, ölçek doğrulama ve kontrollü deneyler.
+Tamam: sunucu ve çekirdek. Devam: UI, tarayıcı kontrolü, yayın. Sonra: UYUM.md kapıları ve pilot.
