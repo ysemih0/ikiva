@@ -2,6 +2,8 @@
 
 # Devralma sırası
 
+**Öncelikli (kullanıcı eylemi)** · DEPLOYMENT.md "Tek seferlik kurulum": iki Cloudflare token'ı, iki GitHub environment, secret'lar, `D1_LAST_APPLIED_MIGRATION`, dal koruması. Sonra 0003/0004 migration'ı Migrate D1 ile uygula ve ilk otomatik yayını doğrula. İlk gerçek Actions çalıştırması sonucunu PROGRESS.md'ye yaz (izin eksikleri, 1010 uyarısı, `--keep-vars` ile REGISTRATION korunması).
+
 **Tamamlandı** · Kişisel test ve sonuçlar, kademeli kayıt, karşılıklı koşullar, deterministik endeks, sonlu keşif, beğeni, mesaj, rapor, engel, moderasyon arayüzü, karşılaştırma, dışa aktarma ve izinli sonuç kaydı. Test sınırları TESTS.md içinde.
 
 **Sıradaki doğrulama** · Canlı pilotta kullanıcı adı ile giriş ve çıkışı kontrol et. Yönetici oturumunu doğrula. Yetkili ikinci test ortamında davet, sohbet, engel ve silmeyi tarayıcıdan tekrarla. Yayın erişimi değiştirilmeden önce UYUM.md ve SECURITY.md kontrollerini tamamla.

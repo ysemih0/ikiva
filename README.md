@@ -4,7 +4,7 @@
 
 ## Devralma
 
-GitHub üzerinden çalışıyorsanız daveti kabul edin. Code menüsünden depoyu klonlayın ve cloudflare dalında olduğunuzu kontrol edin. Proje dizininde npm ci, npm test ve npm run build çalıştırın. Değişiklikler için ayrı bir dal açıp cloudflare dalına pull request gönderin. GitHub'a kod göndermek canlı siteyi otomatik güncellemez. Yerel geliştirme için canlı sistemin pilot koduna veya Cloudflare erişimine gerek yoktur.
+GitHub üzerinden çalışıyorsanız daveti kabul edin. Code menüsünden depoyu klonlayın ve cloudflare dalında olduğunuzu kontrol edin. Proje dizininde npm ci, npm test ve npm run build çalıştırın. Değişiklikler için ayrı bir dal açıp cloudflare dalına pull request gönderin. Kurallar AGENTS.md içinde. PR'da CI (test ve derlemeler) çalışır. PR cloudflare dalına birleşince GitHub Actions canlı siteyi otomatik günceller, ayrıntı DEPLOYMENT.md. Yerel geliştirme için canlı sistemin pilot koduna veya Cloudflare erişimine gerek yoktur.
 
 Git geçmişini içeren ayrı dağıtım ZIP'i ile başlıyorsanız arşivin kökünde aşağıdakileri çalıştırın. GitHub'ın Download ZIP çıktısı ikiva.bundle içermez.
 
@@ -32,7 +32,9 @@ node scripts/check-local.mjs
 
 Tarayıcı adresi http://127.0.0.1:8791 . Yerel entegrasyon testi iki sentetik kullanıcı oluşturup kaldırır. Çok hızlı yinelenen koşularda 429 alınırsa dakika penceresinin yenilenmesini bekleyin. Vite çıktısını güncellemek için dev komutunu yeniden başlatın. Şema değişikliklerini db/schema.ts üzerinde yapıp npm run db:generate çalıştırın. Uygulanmış dosyaları değiştirmeyin.
 
-## Mevcut pilotu güncelleme
+## Mevcut pilotu güncelleme (elle, olağanüstü durum)
+
+Normal yayın GitHub Actions ile yapılır (DEPLOYMENT.md). Aşağıdaki elle yöntem yalnız Actions kullanılamadığında içindir.
 
 ```sh
 npx wrangler login --device --scopes account:read user:read workers_scripts:write d1:write
@@ -47,7 +49,7 @@ npm run publish:pilot -- --deploy
 
 ## Pages yayını
 
-Mevcut ikiva Pages projesi cloudflare dalını kullanıyor. Önce yerel D1 kurulumunu tamamlayın. Yerel deneme için npm run build:pages ardından npm run dev:pages çalıştırın. Yayın komutları aşağıda.
+Mevcut ikiva Pages projesi cloudflare dalını kullanıyor. Normal yayın deploy.yml ile otomatik yapılır, aşağıdaki elle komutlar yedektir. Önce yerel D1 kurulumunu tamamlayın. Yerel deneme için npm run build:pages ardından npm run dev:pages çalıştırın. Yayın komutları aşağıda.
 
 ```sh
 npm test && npm run build && npm run build:pages
