@@ -1217,3 +1217,188 @@ img.revealed {
 input[hidden] {
   display: none;
 }
+
+/* Desktop */
+.keys {
+  display: none;
+}
+@media (min-width: 960px) {
+  .landing {
+    max-width: 1120px;
+    border: 0;
+  }
+  .landing .top {
+    padding: 22px 32px 8px;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: 56px;
+    row-gap: 18px;
+    align-content: center;
+    padding: 48px 32px 40px;
+    min-height: min(720px, calc(100dvh - 80px));
+  }
+  .hero > * {
+    grid-column: 1;
+  }
+  .hero h1 {
+    font-size: clamp(5rem, 7.4vw, 7.2rem);
+  }
+  .hero p {
+    font-size: 1.3rem;
+  }
+  .hero .mock {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: center;
+    height: 440px;
+    margin: 0;
+  }
+  .hero .mock .demo {
+    inset: 0 8% 0 8%;
+  }
+  .hero .mock .demo .glyph {
+    font-size: 20rem;
+  }
+  .hero .mock .demo .score {
+    width: 88px;
+    height: 88px;
+  }
+  .hero .mock .demo .score b {
+    font-size: 2rem;
+  }
+  .hero > button {
+    max-width: 420px;
+  }
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    padding: 40px 32px;
+  }
+  .faq {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+    padding: 8px 32px 32px;
+  }
+  .foot {
+    padding: 24px 32px 40px;
+  }
+
+  /* Side rail instead of bottom tabs */
+  .app.withnav {
+    max-width: 1080px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    border: 0;
+  }
+  .app.withnav.fixed {
+    height: 100dvh;
+  }
+  .app.withnav > .top {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 26px 20px 18px;
+    border-right: 1px solid var(--line);
+  }
+  .app.withnav > main {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    max-width: 620px;
+    justify-self: center;
+    padding-bottom: 0;
+    min-height: 0;
+  }
+  .app.withnav > .tabbar {
+    grid-column: 1;
+    grid-row: 2;
+    position: static;
+    transform: none;
+    width: auto;
+    max-width: none;
+    height: auto;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: none;
+    backdrop-filter: none;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+  }
+  .tabbar button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 12px 14px;
+    font-size: 1rem;
+    border-radius: 14px;
+  }
+  .tabbar button:hover {
+    background: var(--card);
+    color: var(--ink);
+  }
+  .tabbar button.on {
+    background: var(--card);
+  }
+  .tabbar .dot {
+    position: static;
+    margin-left: auto;
+  }
+  .app.withnav .thread {
+    position: relative;
+    inset: auto;
+    max-width: none;
+    margin: 0;
+    height: 100%;
+    z-index: auto;
+  }
+  .deck {
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 18px 16px 18px;
+  }
+  .stackarea {
+    max-height: 720px;
+  }
+  .actions {
+    position: relative;
+  }
+  .keys {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 24px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  kbd {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-family: inherit;
+  }
+
+  /* Sheets become centred dialogs */
+  .sheet {
+    align-items: center;
+  }
+  .sheetbody {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    max-height: 82dvh;
+    padding: 26px 24px;
+  }
+  .toast {
+    bottom: 28px;
+  }
+  .page {
+    padding: 28px 24px 40px;
+  }
+}
