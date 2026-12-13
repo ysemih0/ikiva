@@ -5,6 +5,7 @@ const hex = (b) =>
     "",
   );
 export function Setup({ enable, api, login }) {
+  const [id, set] = useState("");
   const [copied, copy] = useState("");
   const [status, statusSet] = useState(null);
   async function verify(id) {
@@ -18,7 +19,6 @@ export function Setup({ enable, api, login }) {
   useEffect(() => {
     if (id) verify(id);
   }, [id]);
-  const [id, set] = useState("");
   useEffect(() => {
     let secret = sessionStorage.ikivaSetup;
     if (!secret)
