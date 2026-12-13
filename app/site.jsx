@@ -1,4 +1,5 @@
 "use client";
+import { derive } from "../core/password.mjs";
 import { Quiz, Dashboard, Select } from "./assessment";
 import { useEffect, useState, useRef } from "react";
 import { Brand, Home, Theme, Motif } from "./home";
@@ -15,12 +16,8 @@ async function api(op, data = {}) {
   if (!r.ok) throw Object.assign(Error(v.error), { status: r.status });
   return v;
 }
-const signin = () =>
-  location.assign(
-    "/signin-with-chatgpt?return_to=" +
-      encodeURIComponent("/?panel=1" + location.hash),
-  );
 export default function Site() {
+  const [loginMode, loginSet] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [ready, readySet] = useState(false);
   const [dark, D] = useState(false),
@@ -32,7 +29,6 @@ export default function Site() {
   const rev = useRef(0),
     timer = useRef(),
     local = useRef(false),
-    auth = useRef(null),
     token = useRef("");
   function tell(t) {
     clearTimeout(timer.current);
@@ -40,6 +36,7 @@ export default function Site() {
     timer.current = setTimeout(() => T(""), 4200);
   }
   function go(s) {
+    if (screen === "Test" && s !== "Test") flush().catch(() => {});
     S(s);
     window.scrollTo(0, 0);
   }
@@ -55,7 +52,6 @@ export default function Site() {
     const enter = location.search.includes("panel=1") || !!token.current;
     api("me")
       .then((r) => {
-        auth.current = true;
         setHidden(!!r.hidden);
         A(r.admin);
         rev.current = r.rev;
@@ -67,7 +63,6 @@ export default function Site() {
         if (enter) go(r.p ? (token.current ? "Davet" : "Profil") : "register");
       })
       .catch((e) => {
-        auth.current = e.status === 401 ? false : null;
         if (localStorage.ikiva && !enter) {
           local.current = true;
           P(JSON.parse(localStorage.ikiva));
@@ -77,11 +72,15 @@ export default function Site() {
       .finally(() => readySet(true));
   }, []);
   function start() {
+    loginSet(false);
     go(p ? "Profil" : "register");
   }
   function login() {
-    if (p || auth.current === true) start();
-    else signin();
+    if (p) start();
+    else {
+      loginSet(true);
+      go("register");
+    }
   }
   const [index, I] = useState(0),
     [unread, U] = useState(0);
@@ -101,12 +100,61 @@ export default function Site() {
       B(false);
     }
   }
+  const queued = useRef(null),
+    count = useRef(0),
+    auto = useRef(),
+    queue = useRef(Promise.resolve());
+  const [sync, setSync] = useState("");
+  function flush() {
+    clearTimeout(auto.current);
+    const task = queue.current.then(async () => {
+      const draft = queued.current;
+      if (!draft) return;
+      const r = await api("save", { p: draft, rev: rev.current });
+      rev.current = r.rev;
+      if (queued.current === draft) {
+        queued.current = null;
+        count.current = 0;
+        setSync("");
+      }
+    });
+    queue.current = task.catch((e) => setSync(e.message));
+    return task;
+  }
+  useEffect(() => {
+    const leave = (e) => {
+      if (queued.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    const hidden = () => {
+      if (document.hidden && queued.current) flush().catch(() => {});
+    };
+    window.addEventListener("beforeunload", leave);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("beforeunload", leave);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, []);
   async function save(next, share = false) {
     return act(async () => {
       if (offline) {
         localStorage.ikiva = JSON.stringify(next);
         P(next);
       } else {
+        if (screen === "Test") {
+          queued.current = next;
+          P(next);
+          setSync("Değişiklikler kaydediliyor…");
+          clearTimeout(auto.current);
+          if (++count.current >= 6) {
+            await flush();
+          } else auto.current = setTimeout(() => flush().catch(() => {}), 3500);
+          return true;
+        }
+        await flush();
         let r = await api("save", { p: next, rev: rev.current, share });
         rev.current = r.rev;
         P(r.p);
@@ -128,22 +176,27 @@ export default function Site() {
         begin(next.step);
         return;
       }
-      if (auth.current === false) {
-        signin();
-        return;
-      }
-      let r = await api("start", {
-        name: f.get("name"),
-        birth: f.get("birth"),
-        transfer: f.has("transfer")
-          ? JSON.parse(localStorage.ikiva)
-          : undefined,
-        consent: true,
-      });
+      const username = f.get("username").trim().toLowerCase();
+      const { salt } = await api("salt", { username });
+      const proof = await derive(f.get("password"), salt);
+      let r = loginMode
+        ? await api("login", { username, proof })
+        : await api("signup", {
+            username,
+            proof,
+            code: f.get("code").trim(),
+            name: f.get("name"),
+            birth: f.get("birth"),
+            transfer: f.has("transfer")
+              ? JSON.parse(localStorage.ikiva)
+              : undefined,
+            consent: true,
+          });
       if (f.has("transfer")) localStorage.removeItem("ikiva");
       local.current = false;
       rev.current = r.rev;
       P(r.p);
+      setHidden(!!r.hidden);
       A(r.admin);
       go(token.current ? "Davet" : "Profil");
     });
@@ -160,12 +213,58 @@ export default function Site() {
           .catch(() => {});
     };
     load();
-    let t = setInterval(load, 60000);
+    window.addEventListener("ikiva-refresh", load);
+    let t = setInterval(load, 150000);
     return () => {
       live = false;
+      window.removeEventListener("ikiva-refresh", load);
       clearInterval(t);
     };
   }, [!!p, p?.notify, offline, screen]);
+  useEffect(() => {
+    if (!p || offline || hidden || screen === "home" || screen === "Test")
+      return;
+    let closed = false,
+      ws,
+      t,
+      delay = 2000;
+    const refresh = () => window.dispatchEvent(new Event("ikiva-refresh"));
+    function connect() {
+      if (closed || document.hidden) return;
+      ws = new WebSocket(
+        (location.protocol === "https:" ? "wss://" : "ws://") +
+          location.host +
+          "/live",
+      );
+      ws.onmessage = refresh;
+      ws.onopen = () => {
+        delay = 2000;
+        refresh();
+      };
+      ws.onclose = () => {
+        if (!closed && !document.hidden) {
+          clearTimeout(t);
+          t = setTimeout(connect, delay);
+          delay = Math.min(120000, delay * 2);
+        }
+      };
+    }
+    function visible() {
+      clearTimeout(t);
+      if (document.hidden) {
+        ws?.close();
+      } else if (!ws || ws.readyState > 1) connect();
+      else refresh();
+    }
+    connect();
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      closed = true;
+      clearTimeout(t);
+      ws?.close();
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [!!p, offline, hidden, screen === "home" || screen === "Test"]);
   if (screen === "home") return <Home {...{ start, login, theme, has: !!p }} />;
   const ctx = {
     p,
@@ -180,7 +279,6 @@ export default function Site() {
     token,
     busy: pending,
     index,
-    signin,
   };
   let tabs = offline
     ? ["Profil", "Ayarlar"]
@@ -192,13 +290,31 @@ export default function Site() {
         <div className="row">
           <Theme {...theme} />
           {p && !offline && (
-            <a href="/signout-with-chatgpt?return_to=%2F" target="_top">
+            <button
+              className="outline"
+              disabled={pending}
+              onClick={() =>
+                act(async () => {
+                  await flush();
+                  await api("logout");
+                  location.replace("/");
+                })
+              }
+            >
               Çıkış
-            </a>
+            </button>
           )}
         </div>
       </header>
       <main className="desk stack">
+        {sync && (
+          <div className="between">
+            <small>{sync}</small>
+            <button className="link" onClick={() => act(flush)}>
+              Şimdi kaydet
+            </button>
+          </div>
+        )}
         {hidden && (
           <p>
             Hesabın incelemede. Sosyal özellikler kapalı. Kişisel verilerine
@@ -213,13 +329,15 @@ export default function Site() {
         {screen === "register" ? (
           <div className="sheet stack">
             <div className="eyebrow">Özel sürüm · 18+</div>
-            <h2>Nasıl başlamak istersin?</h2>
+            <h2>
+              {loginMode ? "Tekrar hoş geldin." : "Nasıl başlamak istersin?"}
+            </h2>
             <p>
               Keşif başlangıçta kapalı. Testi sadece bu cihazda çözebilir veya
               ilerlemeni hesabına kaydedebilirsin. Deneme için kurgusal bilgiler
               kullan.
             </p>
-            {!token.current && (
+            {!token.current && !loginMode && (
               <form onSubmit={register} className="stack">
                 <input type="hidden" name="mode" value="local" />
                 <label className="check">
@@ -231,38 +349,102 @@ export default function Site() {
                 </button>
               </form>
             )}
-            <hr />
-            <h3>Hesapla devam et</h3>
+            <div className="tabs">
+              <button
+                className={loginMode ? "on" : ""}
+                onClick={() => loginSet(true)}
+              >
+                Giriş yap
+              </button>
+              <button
+                className={!loginMode ? "on" : ""}
+                onClick={() => loginSet(false)}
+              >
+                Pilot hesabı aç
+              </button>
+            </div>
             {!ready ? (
               <p>Oturum kontrol ediliyor…</p>
-            ) : auth.current === false ? (
-              <button className="outline" onClick={signin}>
-                ChatGPT ile giriş yap
-              </button>
             ) : (
-              <form className="stack" onSubmit={register}>
+              <form
+                key={String(loginMode)}
+                className="stack"
+                onSubmit={register}
+              >
                 <label>
-                  Takma ad
-                  <input name="name" required minLength={2} maxLength={32} />
+                  Kullanıcı adı
+                  <input
+                    name="username"
+                    autoComplete="username"
+                    required
+                    minLength={4}
+                    maxLength={26}
+                    pattern="[A-Za-z0-9_]{4,26}"
+                    placeholder="İngilizce harf, rakam ve alt çizgi"
+                  />
                 </label>
                 <label>
-                  Doğum tarihi
-                  <input required type="date" name="birth" />
+                  Şifre
+                  <input
+                    type="password"
+                    name="password"
+                    required
+                    autoComplete={
+                      loginMode ? "current-password" : "new-password"
+                    }
+                    minLength={12}
+                    maxLength={128}
+                    placeholder="En az 12 karakter"
+                  />
                 </label>
-                <label className="check">
-                  <input required type="checkbox" />
-                  18 yaşımı doldurdum. Profilimin ve yanıtlarımın hesabıma
-                  kaydedilmesini kabul ediyorum.
-                </label>
-                {typeof window !== "undefined" && localStorage.ikiva && (
-                  <label className="check">
-                    <input name="transfer" type="checkbox" />
-                    Bu cihazdaki misafir yanıtlarımı hesabıma taşı ve yerel
-                    kopyayı kaldır.
-                  </label>
+                {!loginMode && (
+                  <>
+                    <small>
+                      Gerçek bilgilerini kullanma. Pilot sürümde şifre kurtarma
+                      yok. Benzersiz bir şifre seçip güvenle sakla.
+                    </small>
+                    <label>
+                      Pilot erişim kodu
+                      <input
+                        type="password"
+                        name="code"
+                        required
+                        autoComplete="off"
+                      />
+                    </label>
+                    <label>
+                      Takma ad
+                      <input
+                        name="name"
+                        required
+                        minLength={2}
+                        maxLength={32}
+                      />
+                    </label>
+                    <label>
+                      Doğum tarihi
+                      <input required type="date" name="birth" />
+                    </label>
+                    <label className="check">
+                      <input required type="checkbox" />
+                      18 yaşımı doldurdum. Profilimin ve yanıtlarımın hesabıma
+                      kaydedilmesini kabul ediyorum.
+                    </label>
+                    {typeof window !== "undefined" && localStorage.ikiva && (
+                      <label className="check">
+                        <input name="transfer" type="checkbox" />
+                        Bu cihazdaki misafir yanıtlarımı hesabıma taşı ve yerel
+                        kopyayı kaldır.
+                      </label>
+                    )}
+                  </>
                 )}
-                <button className="outline" disabled={pending}>
-                  Hesabımı oluştur
+                <button className="primary" disabled={pending}>
+                  {pending
+                    ? "İşleniyor…"
+                    : loginMode
+                      ? "Giriş yap"
+                      : "Hesabımı oluştur"}
                 </button>
               </form>
             )}
@@ -298,6 +480,7 @@ export default function Site() {
                     onClick={() => {
                       local.current = false;
                       P(null);
+                      loginSet(false);
                       go("register");
                     }}
                   >
@@ -605,8 +788,13 @@ function Social({ p, screen, api, act, tell, busy, go, token }) {
     if (op === "matches" && !chat) {
       const t = setInterval(() => {
         if (!document.hidden) load();
-      }, 20000);
-      return () => clearInterval(t);
+      }, 90000);
+      const reload = () => load();
+      window.addEventListener("ikiva-refresh", reload);
+      return () => {
+        clearInterval(t);
+        window.removeEventListener("ikiva-refresh", reload);
+      };
     }
   }, [chat?.id]);
   useEffect(() => {
@@ -615,7 +803,10 @@ function Social({ p, screen, api, act, tell, busy, go, token }) {
     async function poll() {
       if (document.hidden) return;
       try {
-        const { messages } = await api("messages", { id: chat.id });
+        const { messages } = await api("messages", {
+          id: chat.id,
+          since: last.current || 0,
+        });
         if (!live) return;
         M((old) =>
           [
@@ -632,9 +823,11 @@ function Social({ p, screen, api, act, tell, busy, go, token }) {
       }
     }
     poll();
-    let t = setInterval(poll, 9000);
+    window.addEventListener("ikiva-refresh", poll);
+    let t = setInterval(poll, 60000);
     return () => {
       live = false;
+      window.removeEventListener("ikiva-refresh", poll);
       clearInterval(t);
     };
   }, [chat?.id]);
@@ -1048,7 +1241,10 @@ function Social({ p, screen, api, act, tell, busy, go, token }) {
           act(async () => {
             await api("send", { id: chat.id, body });
             V("");
-            const r = await api("messages", { id: chat.id });
+            const r = await api("messages", {
+              id: chat.id,
+              since: last.current || 0,
+            });
             M((old) => [
               ...old.filter((m) => !r.messages.some((x) => x.id === m.id)),
               ...r.messages,

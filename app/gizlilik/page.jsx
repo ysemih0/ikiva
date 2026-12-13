@@ -17,9 +17,9 @@ export default function Privacy() {
       </p>
       <h3>Hesap açtığında</h3>
       <p>
-        ChatGPT oturumuna bağlı site kimliğini, yaş hesabı için doğum tarihini,
+        Kullanıcı adını, şifre doğrulama kaydını, yaş hesabı için doğum tarihini,
         takma adını, ayarlarını ve yanıtlarını sunucuda tutarız. Barındırma ve
-        oturum için OpenAI Sites, veri saklamak için D1 kullanılır. Yurt dışında
+        oturum için Cloudflare Workers, veri saklamak için D1 kullanılır. Yurt dışında
         işleme söz konusu olabilir. Profilin başlangıçta gizli.
       </p>
       <p>
@@ -40,8 +40,7 @@ export default function Privacy() {
       <p>
         Hesap açık kaldıkça profil ve konuşmalar saklanır. Kendi verilerini
         indirip hesabı sildiğinde aktif veritabanındaki bağlantılı kayıtlar da
-        kaldırılır. Sağlayıcının yedekleri ayrı sürelere tabi olabilir. Bu işlem
-        ChatGPT hesabını etkilemez.
+        kaldırılır. Sağlayıcının yedekleri ayrı sürelere tabi olabilir.
       </p>
       <a className="link" href="/">
         Ana sayfa

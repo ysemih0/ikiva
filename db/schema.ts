@@ -104,14 +104,25 @@ export const exposures = table(
     index("exposed_peer").on(t.peer),
   ],
 );
-export const credentials=table('credentials',{
- owner:text().primaryKey().references(()=>people.owner,{onDelete:'cascade'}),
- username:text().notNull().unique(),
- verifier:text().notNull(),
- version:num().notNull()
-})
-export const sessions=table('sessions',{
- digest:text().primaryKey(),
- owner:text().notNull().references(()=>credentials.owner,{onDelete:'cascade'}),
- expires:num().notNull()
-},t=>[index("session_owner").on(t.owner),index("session_expiry").on(t.expires)])
+export const credentials = table("credentials", {
+  owner: text()
+    .primaryKey()
+    .references(() => people.owner, { onDelete: "cascade" }),
+  username: text().notNull().unique(),
+  verifier: text().notNull(),
+  version: num().notNull(),
+});
+export const sessions = table(
+  "sessions",
+  {
+    digest: text().primaryKey(),
+    owner: text()
+      .notNull()
+      .references(() => credentials.owner, { onDelete: "cascade" }),
+    expires: num().notNull(),
+  },
+  (t) => [
+    index("session_owner").on(t.owner),
+    index("session_expiry").on(t.expires),
+  ],
+);

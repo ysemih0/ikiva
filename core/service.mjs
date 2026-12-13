@@ -52,35 +52,42 @@ function validate(p) {
       "Keşif için şehir ve ilişki amacı gerekli.",
     );
 }
-export function initialProfile(b,now){
-    valid(b.consent === true);
-    const birth = z.string().date().parse(b.birth);
-    valid(age(birth) >= 18 && age(birth) <= 110, "İkiva 18 yaş ve üzeri için.");
-    const name = str(32).min(2).parse(b.name);
-    const p = {
+export function initialProfile(b, now) {
+  valid(b.consent === true);
+  const birth = z.string().date().parse(b.birth);
+  valid(age(birth) >= 18 && age(birth) <= 110, "İkiva 18 yaş ve üzeri için.");
+  const name = str(32).min(2).parse(b.name);
+  const p = {
+    ...blank,
+    birth,
+    name,
+    consent: now,
+    instrument: config.instrument,
+  };
+  if (b.transfer) {
+    const imported = prefs.parse({
       ...blank,
-      birth,
       name,
-      consent: now,
-      instrument: config.instrument,
-    };
-    if (b.transfer) {
-      const imported = prefs.parse({
-        ...blank,
-        name,
-        answers: b.transfer.answers,
-        step: b.transfer.step,
-      });
-      validate(imported);
-      p.answers = imported.answers;
-      p.step = imported.step;
-    }
-    return p
+      answers: b.transfer.answers,
+      step: b.transfer.step,
+    });
+    validate(imported);
+    p.answers = imported.answers;
+    p.step = imported.step;
+  }
+  return p;
 }
 const parse = (row) => JSON.parse(row.data);
 const day = 86400000;
 const uuid = () => crypto.randomUUID();
-export async function service(db, owner, b, admin = false, now = Date.now(), events = null) {
+export async function service(
+  db,
+  owner,
+  b,
+  admin = false,
+  now = Date.now(),
+  events = null,
+) {
   check(owner, "Giriş yapmalısın.", 401);
   const sql = (s, ...v) => db.prepare(s).bind(...v);
   const one = (...a) => sql(...a).first(),
@@ -89,35 +96,39 @@ export async function service(db, owner, b, admin = false, now = Date.now(), eve
   valid(b && typeof b === "object");
   let { op, id, token } = b;
   valid(typeof op === "string" && op.length < 20);
-  if (!["me","messages","matches","links","discover"].includes(op) || !events) {
-  const bucket = [
-    "send",
-    "report",
-    "invite",
-    "like",
-    "save",
-    "accept",
-  ].includes(op)
-    ? op
-    : "other";
-  const rate = await one(
-    "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits",
-    owner + ":" + bucket + ":" + Math.floor(now / 60000),
-    now + 120000,
-  );
-  check(
-    rate.hits <=
-      ({ send: 15, report: 4, invite: 4, like: 15, accept: 5, save: 100 }[
-        bucket
-      ] || 100),
-    "Çok hızlı işlem yaptın. Bir dakika bekle.",
-    429,
-  );
-  if (rate.hits === 1) await run("DELETE FROM limits WHERE until<?", now);
+  if (
+    !["me", "messages", "matches", "links", "discover"].includes(op) ||
+    !events
+  ) {
+    const bucket = [
+      "send",
+      "report",
+      "invite",
+      "like",
+      "save",
+      "accept",
+    ].includes(op)
+      ? op
+      : "other";
+    const rate = await one(
+      "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits",
+      owner + ":" + bucket + ":" + Math.floor(now / 60000),
+      now + 120000,
+    );
+    check(
+      rate.hits <=
+        ({ send: 15, report: 4, invite: 4, like: 15, accept: 5, save: 100 }[
+          bucket
+        ] || 100),
+      "Çok hızlı işlem yaptın. Bir dakika bekle.",
+      429,
+    );
+    if (rate.hits === 1) await run("DELETE FROM limits WHERE until<?", now);
   }
   const me = await one("SELECT * FROM people WHERE owner=?", owner);
   if (op === "start") {
-    valid(!me);const p = initialProfile(b,now);
+    valid(!me);
+    const p = initialProfile(b, now);
     await run(
       "INSERT INTO people VALUES(?,?,?,0,0,1,?)",
       uuid(),
@@ -429,7 +440,8 @@ export async function service(db, owner, b, admin = false, now = Date.now(), eve
         u,
       ),
     ]);
-    events?.notify(u,id);return {};
+    events?.notify(u, id);
+    return {};
   }
   check(other?.kind !== "block");
   if (op === "report") {
@@ -458,7 +470,7 @@ export async function service(db, owner, b, admin = false, now = Date.now(), eve
   if (op === "like" || op === "pass") {
     check(me.active && peer.active && !a && match(p, q));
     await run("INSERT INTO actions VALUES(?,?,?,?,0)", u, id, op, now);
-    if(op === "like" && other?.kind==="like") events?.notify(u,id);
+    if (op === "like" && other?.kind === "like") events?.notify(u, id);
     return { paired: op === "like" && other?.kind === "like" };
   }
   check(paired);
@@ -480,7 +492,7 @@ export async function service(db, owner, b, admin = false, now = Date.now(), eve
       body,
     );
     valid(r.meta.changes, "Mesaj yinelendi veya bağlantı kapandı.");
-    events?.notify(u,id);
+    events?.notify(u, id);
     return {};
   }
   if (op === "messages") {
@@ -492,7 +504,8 @@ export async function service(db, owner, b, admin = false, now = Date.now(), eve
       u,
       int(1, Number.MAX_SAFE_INTEGER).parse(
         b.before ?? Number.MAX_SAFE_INTEGER,
-      ),int(0,Number.MAX_SAFE_INTEGER).parse(b.since??0),
+      ),
+      int(0, Number.MAX_SAFE_INTEGER).parse(b.since ?? 0),
     );
     if (rows.length && rows[0].id > a.seen)
       await run(
