@@ -1,4 +1,4 @@
-# İkiva 1.2 · Cloudflare
+# İkiva 1.3 · Cloudflare
 
 [Ana adres](https://ikiva.pages.dev) · [Eski pilot adresi](https://ikiva-pilot.semihyilmazsemih07.workers.dev) · 13 Aralık 2026. Vite, React, Workers, D1 ve Durable Objects. Tek başına çalışır. İlk Sites sürümü acfdddf commit'inde kaldı. Bu paketi Sites'a geri yüklemeyin. Gerçek kullanıcı verisi içermiyor.
 
@@ -21,7 +21,7 @@ Node 24, npm ve Git kullanın. Önce AGENTS.md, PROGRESS.md, TODO.md okuyun. Tü
 
 ## Yerel çalışma
 
-.env.example dosyasını .dev.vars olarak kopyalayın. AUTH_PEPPER için en az 32 rastgele baytın hex gösterimini, PILOT_CODE için en az 16 rastgele karakteri yalnız yerel deneme için kullanın. MODERATOR_ID boş kalabilir. Üretim değerlerini yerelde kullanmayın.
+.env.example dosyasını .dev.vars olarak kopyalayın. AUTH_PEPPER için en az 32 rastgele baytın hex gösterimini, yalnız yerel deneme için kullanın. MODERATOR_ID boş kalabilir. Üretim değerlerini yerelde kullanmayın.
 
 ```sh
 npm run db:local
@@ -55,4 +55,11 @@ npx wrangler login --device --scopes account:read user:read pages:write workers_
 npm run publish:pages
 ```
 
-Pages için ayrı sır gerekmez. PILOT bağlantısı mevcut ikiva-pilot Worker'ına gider. Sunucu değişiklikleri ayrıca yayımlanır. D1 yazma yetkisi Pages oturumuna dahil değildir. Eski adresi misafir yanıtları için koruyun. Tarayıcı deposu ve oturum çerezi iki adres arasında taşınmaz. Yeni adreste aynı hesapla tekrar giriş yapılır. Pilot kodunu paylaşmayın.
+Pages için ayrı sır gerekmez. PILOT bağlantısı mevcut ikiva-pilot Worker'ına gider. Sunucu değişiklikleri ayrıca yayımlanır. D1 yazma yetkisi Pages oturumuna dahil değildir. Eski adresi misafir yanıtları için koruyun. Tarayıcı deposu ve oturum çerezi iki adres arasında taşınmaz. Yeni adreste aynı hesapla tekrar giriş yapılır. Eski pilot kodu kullanım dışıdır.
+
+
+## 1.3 açılış durumu
+
+Cihaz testi açık, genel üyelik kapalı. Yönetici kurulum yolu /yonetim. Form ve API aynı koşulları kullanır. Yerel kayıt http://127.0.0.1:8791 altında denenir. Genel kayıt için gerçek veri sorumlusu ve başvuru kanalı, yurt dışı aktarım dayanağı, yaş doğrulama kapsamı ve aktif yönetici gerekir. Kapsama giriyorsa resmi entegrasyon henüz yok. Ortam ayarları için core/access.mjs, işletim için SECURITY.md, hukuki inceleme için UYUM.md okuyun. QA_ONLY yalnız izole test nesnesinde kullanılır. Üretim ortamında tanımlamayın.
+
+1.3 şemayı değiştirmez. Daha önce oluşturulmuş ve hedefi kontrol edilmiş yerel wrangler.live.json varsa npm run build ardından npx wrangler deploy --config wrangler.live.json ve npm run publish:pages yeterlidir. Git deposu canlı yapılandırmayı içermez.

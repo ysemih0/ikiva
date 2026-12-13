@@ -1,4 +1,4 @@
-**1.1 güncellemesi** · Bu incelemenin Sites bölümü ilk sürüme aittir. Mevcut Worker doğrudan Cloudflare hesabında. Açık cihaz testinde bile bağlantı verileri barındırma sağlayıcısından geçer. Sunucu hesapları pilot kodu ile sınırlıdır. Yurt dışı aktarım ve yaş doğrulama değerlendirmesi halen açık.
+**1.1 güncellemesi** · Bu incelemenin Sites bölümü ilk sürüme aittir. Mevcut Worker doğrudan Cloudflare hesabında. Açık cihaz testinde bile bağlantı verileri barındırma sağlayıcısından geçer. 1.3 sürümünde pilot kodu kaldırıldı, genel üyelik kapalı. Yurt dışı aktarım ve yaş doğrulama değerlendirmesi halen açık.
 
 # İkiva • Gerçek kullanıcılara açılmadan önce
 
@@ -55,3 +55,7 @@
 Örnek bütçe hesabında 500 kişi günde 20 dakika boyunca 15 saniyede bir sohbeti yenilerse yalnız yoklama 40.000 istek eder. Her istek 25 satır tararsa bir milyon okuma, her istekte iki satır yazılırsa 80.000 yazma oluşur. Bu bir kapasite testi değildir. Gerçek tarama ve yazma sayılarını D1 sorgu sonuçlarının meta.rows_read ile meta.rows_written alanlarından izleyin. Kullanıcı kimliği ve yanıtları metriklere koymayın. Önerilen işletim eşikleri %70'te inceleme, %85'te arka plan işini azaltma ve %95'te zorunlu olmayan yazımları durdurmadır. Silme ve güvenlik talepleri için bağımsız iletişim kanalı bulundurun. Ücretli plana geçiş ayrı karar gerektirir.
 
 [Cloudflare Self-Serve](https://www.cloudflare.com/terms/) ve [Developer Platform](https://www.cloudflare.com/service-specific-terms-developer-platform/) şartlarında Workers ve D1 için genel bir ticari kullanım veya tanışma uygulaması yasağına rastlanmadı. Ücretsiz hizmetin kesilebilmesi, kart verisi toplama kısıtı, hukuka aykırı içerik ve hassas bilgileri ifşa eden içerik kuralları dikkate alınmalı. Kamuya açılış ve gelir modeli değişikliğinde sözleşmeleri yeniden inceleyin.
+
+## 1.3 Kontrol
+
+[KVKK aydınlatma açıklaması](https://www.kvkk.gov.tr/Icerik/2033/Aydinlatma-Yukumlulugu-) ve [yaş doğrulama düzenlemesi m.6–7](https://saray59.meb.gov.tr/meb_iys_dosyalar/2026_10/6acf3e1f3d458738032970_20261010-15.pdf) kontrol edildi. Veri sorumlusu ve iletişim henüz bildirilmedi. Kurucu aktarım belgesi ve kapsam değerlendirmesi olmadığını bildirdi. Bilgilendirme taslağı ve ayrı seçimler bu açıkları kapatmaz. Yurt dışı işleme açısından KVKK m.9 dayanağı, özel nitelikli olabilecek veriler bakımından m.6 ve ayrı amaçlar için açık rıza gerekliliklerini doğrulayın. Yaş doğrulama kapsamındaysa yürürlükteki belirteç entegrasyonunu tamamlayın. Ortam değişkenine muaf yazmak hukuki inceleme yerine geçmez.

@@ -199,7 +199,7 @@ export default function Site() {
             importConsent: f.has("transfer"),
             website: f.get("website"),
             challenge: policy?.challenge,
-            name: f.get("name"),
+            name: setup ? "Yönetici" : f.get("name"),
             birth: f.get("birth"),
             transfer: f.has("transfer")
               ? JSON.parse(localStorage.ikiva)
@@ -358,6 +358,8 @@ export default function Site() {
           <KeyCard value={key} done={() => setKey("")} />
         ) : screen === "Setup" ? (
           <Setup
+            api={api}
+            login={login}
             enable={(s) => {
               enable(s);
               go("register");
@@ -463,19 +465,24 @@ export default function Site() {
                         tabIndex={-1}
                         autoComplete="off"
                       />
-                      <label>
-                        Takma ad
-                        <input
-                          name="name"
-                          required
-                          minLength={2}
-                          maxLength={32}
-                        />
-                      </label>
-                      <label>
-                        Doğum tarihi
-                        <input required type="date" name="birth" />
-                      </label>
+                      {!setup && (
+                        <>
+                          {" "}
+                          <label>
+                            Takma ad
+                            <input
+                              name="name"
+                              required
+                              minLength={2}
+                              maxLength={32}
+                            />
+                          </label>
+                          <label>
+                            Doğum tarihi
+                            <input required type="date" name="birth" />
+                          </label>
+                        </>
+                      )}{" "}
                       <label className="check">
                         <input name="adult" required type="checkbox" />
                         18 yaşımı doldurdum.

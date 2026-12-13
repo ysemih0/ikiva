@@ -24,3 +24,7 @@ npm run build:pages ardından npm run dev:pages çalıştırın. Boş yerel D1 v
 13 Aralık 2026 · Pages üretiminde Chrome ana sayfa ve cihazda test seçeneğini gösterdi. Oturumsuz POST /api me isteği beklenen 401 yanıtını verdi. Canlı hesap oluşturulmadı. Üyelik ve sohbet akışları yalnızca yerelde sınandı.
 
 1.3 yerel Pages → Worker → geçici D1 testinde eski sürüm doğrulayıcı biçimi birim test edildi. Kayıt izni eksik ve imza geçersiz istekler reddedildi. İki hesapta kayıt, oturum, moderasyon yetki reddi, karşılıklı beğeni, WebSocket, sohbet, rapor, engel, kurtarma anahtarının ikinci kez reddi, önceki oturum ve parola iptali, rotasyon ve silme geçti. Hız sınırını değiştirmeden mükerrer olumsuz istekler çıkarıldı.
+
+Cloudflare izole testinde ilk sentetik kullanıcı adındaki tire reddedildi, sonraki koşuda SQLite satır sayacı indeksleri de saydı. Test adaptörü SELECT changes() ile düzeltildi. Sonuç iki başarılı kayıt ve giriş, keşif, karşılıksız ileti gönderme reddi, karşılıklı beğeni, mesaj gönderme ve okuma, engel ve silme. Bu kontrol iki gerçek tarayıcı veya üretim D1 kontrolü değildir. scripts/qa-worker.mjs yalnız geçici ve üretimden bağımsız deneme içindir. Şema ve zaman sınırı test ortamından verilir.
+
+Yerelde yalnız geçici D1 ile scripts/check-admin.mjs çalıştırmak için QA_NONCE değişkenine rastgele 32 bayt hex değer, yerel Worker MODERATOR_HASH değerine bu metnin SHA-256 hex özetini verin. API Worker tek başına 127.0.0.1:8791 üzerinde olmalı. Yetkisiz kayıt, onaylı kurulum, ikinci kayıt reddi, oturum ve rol ayrımı doğrulandı.

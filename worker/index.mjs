@@ -105,6 +105,22 @@ async function handle(req, env, ctx) {
     if (hash) await sql("DELETE FROM sessions WHERE digest=?", hash).run();
     return respond({}, 200, "");
   }
+  if (typeof env.MODERATOR_HASH === "string")
+    env = { ...env, MODERATOR_HASH: env.MODERATOR_HASH.trim().toLowerCase() };
+  if (b.op === "setupStatus") {
+    const configured = hex64(env.MODERATOR_HASH);
+    const approved =
+      configured &&
+      hex64(b.fingerprint) &&
+      same(b.fingerprint, env.MODERATOR_HASH);
+    const registered =
+      approved &&
+      !!(await sql(
+        "SELECT 1 FROM people WHERE owner=?",
+        "mod:" + env.MODERATOR_HASH,
+      ).first());
+    return respond({ configured, approved, registered });
+  }
   const settings = policy(env, url.origin);
   const moderator = (owner) =>
     !!owner &&
@@ -207,24 +223,30 @@ async function handle(req, env, ctx) {
         hex64(b.setup) &&
         hex64(env.MODERATOR_HASH) &&
         same(await digest(b.setup), env.MODERATOR_HASH);
+      if (b.setup && !setup)
+        check(
+          false,
+          "Bu sekmenin parmak izi onaylı değil. Yönetici kurulumunu yeniden aç.",
+        );
       check(settings.open || setup, "Yeni hesap açılışı henüz başlamadı.", 403);
       check(
         accepts(b),
         "Güncel bilgilendirmeyi ve seçimlerini kontrol et.",
         400,
       );
-      check(!b.setup || setup, "Yönetici parmak izi onaylanmadı.");
+
       const [at, mac] = Array.isArray(b.challenge) ? b.challenge : [];
-      check(
-        !b.website &&
-          Number.isSafeInteger(at) &&
-          hex64(mac) &&
-          same(mac, await stamp(at)) &&
-          now - at >= 1500 &&
-          now - at < 3600000,
-        "Kayıt formunu yenileyip tekrar dene.",
-        400,
-      );
+      if (!setup)
+        check(
+          !b.website &&
+            Number.isSafeInteger(at) &&
+            hex64(mac) &&
+            same(mac, await stamp(at)) &&
+            now - at >= 1500 &&
+            now - at < 3600000,
+          "Kayıt formunu yenileyip tekrar dene.",
+          400,
+        );
       if (setup) owner = "mod:" + env.MODERATOR_HASH;
       else if (!settings.test)
         check(
@@ -235,7 +257,9 @@ async function handle(req, env, ctx) {
           "Kayıt geçici olarak kapalı.",
           403,
         );
-      p = initialProfile(b, now);
+      p = setup
+        ? { name: "Yönetici", visible: false, notify: false, consent: now }
+        : initialProfile(b, now);
       p.permissions = {
         notice,
         at: now,

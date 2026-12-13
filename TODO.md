@@ -1,10 +1,10 @@
-**1.1 durumu** · Hesapsız test erişime açık, sunucuya yeni kayıt için pilot kodu gerekiyor. Parola kurtarma, gerçek tarayıcılarla iki hesap, kayıt izni denetimi, senkronizasyon kesinti testleri ve yük testi açık.
+**1.3** · Kodsuz yerel kayıt, kurtarma anahtarı, onay sürümü, yönetici kurulumu ve form kontrolleri tamam. Genel kayıt kapalı. Öncelik yönetici ilk oturumu, iki bağımsız tarayıcıda uçtan uca kontrol, itiraz hattı, hukuki kapsam ve yük testleri.
 
 # Devralma sırası
 
 **Tamamlandı** · Kişisel test ve sonuçlar, kademeli kayıt, karşılıklı koşullar, deterministik endeks, sonlu keşif, beğeni, mesaj, rapor, engel, moderasyon arayüzü, karşılaştırma, dışa aktarma ve izinli sonuç kaydı. Test sınırları TESTS.md içinde.
 
-**Sıradaki doğrulama** · Canlı pilotta kullanıcı adı ile giriş ve çıkışı kontrol et. MODERATOR_ID ata. Yetkili ikinci test ortamında davet, sohbet, engel ve silmeyi tarayıcıdan tekrarla. Yayın erişimi değiştirilmeden önce UYUM.md ve SECURITY.md kontrollerini tamamla.
+**Sıradaki doğrulama** · Canlı pilotta kullanıcı adı ile giriş ve çıkışı kontrol et. Yönetici oturumunu doğrula. Yetkili ikinci test ortamında davet, sohbet, engel ve silmeyi tarayıcıdan tekrarla. Yayın erişimi değiştirilmeden önce UYUM.md ve SECURITY.md kontrollerini tamamla.
 
 **Kamu açılışını bekletenler** · Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve gerekirse e-Devlet bağlantısı, aktarım mekanizması, sağlayıcı koşulları, saklama politikası, kullanıcı güvenliği ve itiraz operasyonu. Yaş beyanı bağımsız doğrulama sağlamıyor. Marka incelemesi. Gerçek veri toplama izni yok.
 

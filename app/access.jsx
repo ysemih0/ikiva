@@ -4,7 +4,19 @@ const hex = (b) =>
   Array.from(new Uint8Array(b), (n) => n.toString(16).padStart(2, "0")).join(
     "",
   );
-export function Setup({ enable }) {
+export function Setup({ enable, api, login }) {
+  const [status, statusSet] = useState(null);
+  async function verify(id) {
+    statusSet(null);
+    try {
+      statusSet(await api("setupStatus", { fingerprint: id }));
+    } catch {
+      statusSet({ error: true });
+    }
+  }
+  useEffect(() => {
+    if (id) verify(id);
+  }, [id]);
   const [id, set] = useState("");
   useEffect(() => {
     let secret = sessionStorage.ikivaSetup;
@@ -31,13 +43,44 @@ export function Setup({ enable }) {
       >
         Parmak izini kopyala
       </button>
-      <button
-        className="primary"
-        disabled={!id}
-        onClick={() => enable(sessionStorage.ikivaSetup)}
-      >
-        Hesap oluşturmaya geç
-      </button>
+      <p role="status">
+        {!status
+          ? "Yetki kontrol ediliyor…"
+          : status.error
+            ? "Bağlantı kurulamadı."
+            : status.registered
+              ? "Yönetici hesabı zaten oluşturulmuş."
+              : status.approved
+                ? "Bu sekme onaylandı. Yönetici hesabını oluşturabilirsin."
+                : !status.configured
+                  ? "Sunucuda henüz yönetici onayı yok."
+                  : "Bu sekmenin parmak izi sunucudakiyle eşleşmiyor. İlk sekmeye dön veya yukarıdaki yeni parmak izini ilet."}
+      </p>
+      {status?.registered ? (
+        <button className="primary" onClick={login}>
+          Giriş yap
+        </button>
+      ) : status?.approved ? (
+        <button
+          className="primary"
+          onClick={() => enable(sessionStorage.ikivaSetup)}
+        >
+          Hesap oluşturmaya geç
+        </button>
+      ) : (
+        <button
+          disabled={!id || !status}
+          className="primary"
+          onClick={() => verify(id)}
+        >
+          Onayı tekrar kontrol et
+        </button>
+      )}
+      {!status?.registered && (
+        <button className="link" onClick={login}>
+          Hesabım var, giriş yap
+        </button>
+      )}
     </section>
   );
 }
