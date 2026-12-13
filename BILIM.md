@@ -38,6 +38,18 @@ Birinin istediği desteği diğerinin sunduğunu söylediği destekle karşıla�
 
 “Zıtlar birbirini tamamlar”, “aynı bağlanma tipleri daha uyumludur”, “yüksek kişilik korelasyonu iyi çift demektir” ve “endeks geleceği bilir” varsayımları kullanılmamalı. [Finkel ve arkadaşlarının çevrimiçi flört değerlendirmesi](https://pubmed.ncbi.nlm.nih.gov/26173279/) adaylara erişim, iletişim ve özel eşleştirme iddialarını ayrı ayrı ele alır. İlk buluşma sonrasını ele alan [2026 tarihli modelin](https://doi.org/10.1016/j.entcom.2026.101085) özetindeki eğitim doğruluğu, bu platformun tanışma öncesindeki bağımsız tahmin performansına kanıt sağlamaz.
 
+## Ürün kararlarına yansıması (ikiva-2.0)
+
+| Karar | Dayanak | Düzey |
+| --- | --- | --- |
+| Temel değerlendirmede Mini-IPIP | [Donnellan ve ark., 2006](https://pubmed.ncbi.nlm.nih.gov/16768595/): beş çalışmada alan başına 4 madde, iç tutarlık ≥ .60, ana formla benzer tekrar test ve ölçüt ilişkileri. Türkçe çeviri yerelde sınanmadı. | Güçlü (ölçek), sınırlı (Türkçe metin) |
+| Kişilik eşleşme puanına girmez | Dyrenforth ve ark., 2010; [Weidmann ve ark., 2017](https://edoc.unibas.ch/56192): aktör ve partner etkileri dışında benzerliğin rolü önemsiz; [Leikas ve ark., 2018](https://doi.org/10.1016/j.paid.2017.11.024): kişilik benzerliği tatminle ilişkisiz. Partner etkilerini kullanmak arzu edilirlik sıralaması olurdu. | Güçlü |
+| Değer benzerliği 15 ağırlıkla | Leikas ve ark., 2018: Özyönelim değerlerinde benzerlik iki tarafın tatminiyle ilişkili; diğer değerlerde tutarsız. Mevcut çiftlerden yeni tanışanlara aktarım belirsiz. | Sınırlı |
+| Beklentiler iki yönlü, önem ve toleransla | [Eastwick ve ark., 2014](https://www.kellogg.northwestern.edu/academics-research/research/detail/2014/the-predictive-validity-of-ideal-partner-preferences-a-review/) meta-analizi ve 2025 kayıtlı raporu: ideal partner eşleşmesinin öngörü gücü küçük ama sıfır değil; kullanıcının beyan ettiği sınırlar ayrıca saygıyı gerektirir. | Sınırlı |
+| İhtiyaç-sunum ve iletişim ayrı mekanizma | [Reis, 2007](https://www.sas.rochester.edu/psy/people/faculty/reis_harry/assets/pdf/Reis_2007.pdf) algılanan partner duyarlılığı, Laurenceau ve ark., 1998. Beyan edilen sunumun fiilî duyarlılığı öngördüğü sınanmadı. | Kuramsal olarak makul hipotez |
+| Kategori ağırlıkları | Doğrudan tahmin yok. | Tasarım hipotezi |
+| Tek sayı yerine açıklama ve "henüz bilinmiyor" | [Joel ve ark., 2017](https://pubmed.ncbi.nlm.nih.gov/28853645/): çifte özgü ilgi tanışma öncesi ölçülerle öngörülemedi. Bu sınırı kullanıcıdan saklamamak için. | Güçlü (sınır), ürün ilkesi (sunum) |
+
 ## Ölçüm ve ileriye dönük sınama protokolü
 
 1. Her dil ve sürümde madde kimlikleri, yanıt seçenekleri, eksik yanıtlar, ters anahtarlar ve izinler izlenmeli. [Uluslararası Test Komisyonu uyarlama ilkeleri](https://members.intestcom.org/files/guideline_test_adaptation_2ed.pdf) doğrultusunda çift yönlü çeviri, uzman uzlaşısı ve bilişsel görüşmeler yapılmalı. Yerel pilotta madde dağılımı, düzeltilmiş madde-toplam bağı, ters ifade etkisi, ordinal omega ve güven aralığı, tekrar test kararlılığı, doğrulayıcı faktör yapısı ve dil/grup ölçüm değişmezliği incelenmeli. İç tutarlılık tek başına geçerlik sağlamaz. Tek maddelik tercihlerde iç tutarlılık katsayısı hesaplanamaz.
