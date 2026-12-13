@@ -1,3 +1,10 @@
+import {
+  notice,
+  policy,
+  accepts,
+  hex64,
+  parseVerifier,
+} from "../core/access.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { check, initialProfile, service } from "../core/service.mjs";
 const encoder = new TextEncoder();
@@ -98,7 +105,13 @@ async function handle(req, env, ctx) {
     if (hash) await sql("DELETE FROM sessions WHERE digest=?", hash).run();
     return respond({}, 200, "");
   }
-  if (["salt", "signup", "login"].includes(b.op)) {
+  const settings = policy(env, url.origin);
+  const moderator = (owner) =>
+    !!owner &&
+    (owner === env.MODERATOR_ID ||
+      (hex64(env.MODERATOR_HASH) && owner === "mod:" + env.MODERATOR_HASH));
+  if (b.op === "policy") return respond(settings);
+  if (["salt", "signup", "login", "recover", "rotate"].includes(b.op)) {
     check(
       env.AUTH_PEPPER?.length >= 32,
       "Hesap erişimi yapılandırılmadı.",
@@ -132,13 +145,82 @@ async function handle(req, env, ctx) {
       rev,
       hidden = false;
     const tasks = [sql("DELETE FROM sessions WHERE expires<=?", now)];
+    const recoveryHash = (k) =>
+      sign(env.AUTH_PEPPER, "recovery:" + user + ":" + k);
+    if (b.op === "recover" || b.op === "rotate") {
+      const row = await sql(
+        "SELECT owner,verifier FROM credentials WHERE username=?",
+        user,
+      ).first();
+      const old = parseVerifier(row?.verifier);
+      const reset = b.op === "recover";
+      const ok = reset
+        ? hex64(b.recovery) &&
+          same(
+            await recoveryHash(b.recovery),
+            old.recovery || "0".repeat(64),
+          ) &&
+          old.recovery
+        : same(verifier, old.password) &&
+          hash &&
+          (await sql(
+            "SELECT 1 FROM sessions WHERE owner=? AND digest=? AND expires>?",
+            row?.owner || "",
+            hash,
+            now,
+          ).first());
+      check(ok && row, "Kullanıcı adı veya doğrulama bilgisi yanlış.", 401);
+      const recovery = random();
+      const stored = verifier + "." + (await recoveryHash(recovery));
+      const [update] = await env.DB.batch([
+        sql(
+          "UPDATE credentials SET verifier=?,version=version+1 WHERE owner=? AND verifier=?",
+          stored,
+          row.owner,
+          row.verifier,
+        ),
+        sql(
+          "DELETE FROM sessions WHERE owner=? AND EXISTS(SELECT 1 FROM credentials WHERE owner=? AND verifier=?)",
+          row.owner,
+          row.owner,
+          stored,
+        ),
+      ]);
+      check(update.meta.changes === 1, "Bilgiler değişti. Yeniden dene.", 409);
+      return respond({ recovery }, 200, "");
+    }
+    let recovery;
     if (b.op === "signup") {
+      const setup =
+        hex64(b.setup) &&
+        hex64(env.MODERATOR_HASH) &&
+        same(await digest(b.setup), env.MODERATOR_HASH);
+      check(settings.open || setup, "Yeni hesap açılışı henüz başlamadı.", 403);
       check(
-        env.PILOT_CODE?.length >= 16 &&
-          same(await digest(env.PILOT_CODE), await digest(String(b.code))),
-        "Pilot kodunu kontrol et.",
+        accepts(b),
+        "Güncel bilgilendirmeyi ve seçimlerini kontrol et.",
+        400,
       );
+      if (setup) owner = "mod:" + env.MODERATOR_HASH;
+      else if (!settings.test)
+        check(
+          await sql(
+            "SELECT 1 FROM people WHERE owner=? AND hidden=0",
+            "mod:" + env.MODERATOR_HASH,
+          ).first(),
+          "Kayıt geçici olarak kapalı.",
+          403,
+        );
       p = initialProfile(b, now);
+      p.permissions = {
+        notice,
+        at: now,
+        adult: true,
+        account: true,
+        imported: !!b.transfer,
+      };
+      await limit(env.SIGNUPS, "signup:" + ip);
+      recovery = random();
       rev = 1;
       tasks.push(
         sql(
@@ -148,7 +230,12 @@ async function handle(req, env, ctx) {
           now,
           JSON.stringify(p),
         ),
-        sql("INSERT INTO credentials VALUES(?,?,?,1)", owner, user, verifier),
+        sql(
+          "INSERT INTO credentials VALUES(?,?,?,1)",
+          owner,
+          user,
+          verifier + "." + (await recoveryHash(recovery)),
+        ),
       );
     } else {
       const row = await sql(
@@ -156,7 +243,7 @@ async function handle(req, env, ctx) {
         user,
       ).first();
       check(
-        same(verifier, row?.verifier || "0".repeat(64)) && row,
+        same(verifier, parseVerifier(row?.verifier).password) && row,
         "Kullanıcı adı veya şifre yanlış.",
         401,
       );
@@ -173,17 +260,28 @@ async function handle(req, env, ctx) {
       );
     }
     tasks.push(
-      sql("INSERT INTO sessions VALUES(?,?,?)", key, owner, now + ttl * 1000),
+      sql(
+        "INSERT INTO sessions SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM credentials WHERE owner=? AND substr(verifier,1,64)=?)",
+        key,
+        owner,
+        now + ttl * 1000,
+        owner,
+        verifier,
+      ),
     );
     try {
-      await env.DB.batch(tasks);
+      const result = await env.DB.batch(tasks);
+      check(result.at(-1).meta.changes === 1, "Yeniden giriş yap.", 401);
     } catch (e) {
-      if (String(e).includes("credentials.username"))
+      if (
+        String(e).includes("credentials.username") ||
+        String(e).includes("people.owner")
+      )
         return respond({ error: "Bu kullanıcı adı kullanılamıyor." }, 409);
       throw e;
     }
     return respond(
-      { p, rev, hidden, admin: owner === env.MODERATOR_ID },
+      { p, rev, hidden, admin: moderator(owner), recovery },
       200,
       session,
     );
@@ -200,6 +298,11 @@ async function handle(req, env, ctx) {
     return room(env, session.id).fetch(req);
   }
   check(b.op !== "start");
+  if (moderator(session.owner))
+    check(
+      ["me", "moderate", "export", "delete"].includes(b.op),
+      "Yönetici hesabı sosyal özellikleri kullanamaz.",
+    );
   const events = {
     notify(...ids) {
       for (const id of ids)
@@ -214,7 +317,7 @@ async function handle(req, env, ctx) {
     env.DB,
     session.owner,
     b,
-    session.owner === env.MODERATOR_ID,
+    moderator(session.owner),
     now,
     events,
   );

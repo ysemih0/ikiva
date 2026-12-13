@@ -55,6 +55,14 @@
         "limit": 15,
         "period": 60
       }
+    },
+    {
+      "name": "SIGNUPS",
+      "namespace_id": "523",
+      "simple": {
+        "limit": 4,
+        "period": 60
+      }
     }
   ]
 }

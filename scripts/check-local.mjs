@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import { derive } from "../core/password.mjs";
-import { readFileSync } from "node:fs";
+import { notice } from "../core/access.mjs";
 import { randomUUID } from "node:crypto";
 const origin = "http://127.0.0.1:8791";
-const code = readFileSync(".dev.vars", "utf8")
-  .match(/^PILOT_CODE=(.+)$/m)[1]
-  .trim();
 function client() {
   let cookie = "";
   async function api(op, data = {}, expected = 200) {
@@ -42,13 +39,17 @@ try {
     const form = {
       username,
       proof,
-      code,
+      adult: true,
+      informed: true,
+      notice,
       name: "Deneme",
       birth: "1997-01-01",
       consent: true,
     };
-    await c.api("signup", { ...form, code: "invalid" }, 403);
-    await c.api("signup", form);
+    await c.api("signup", { ...form, informed: false }, 400);
+    const registered = await c.api("signup", form);
+    Object.assign(c, { username, proof, recovery: registered.recovery });
+    assert.match(c.recovery, /^[0-9a-f]{64}$/);
     c.created = true;
     await c.api("logout");
     await c.api("me", {}, 401);
@@ -61,7 +62,9 @@ try {
     await c.api("save", { p, rev: 1, share: true });
     assert.equal((await c.api("me")).p.answers["0-0"].x, 4);
   }
-  console.log("PASS gated signup, session, login, logout, profile save");
+  console.log(
+    "PASS consent and code-free signup, session, login, logout, profile save",
+  );
   const id = (await a.api("discover")).cards[0].id;
   const other = (await b.api("discover")).cards[0].id;
   await a.api("like", { id });
@@ -90,11 +93,33 @@ try {
     (await b.api("messages", { id: other, since: rows[0].id })).messages,
     [],
   );
+  await a.api("moderate", {}, 403);
+  await a.api("report", { id, reason: "Deneme raporu" });
   await a.api("block", { id });
   await b.api("messages", { id: other }, 403);
   console.log(
     "PASS mutual match, WebSocket notification, incremental chat, block",
   );
+  ws.close();
+  const reset = client(),
+    username = a.username,
+    proof = await derive(
+      randomUUID(),
+      (await reset.api("salt", { username })).salt,
+    );
+  const form = { username, proof, recovery: a.recovery };
+  await reset.api("recover", { ...form, recovery: "0".repeat(64) }, 401);
+  const next = await reset.api("recover", form);
+  assert.notEqual(next.recovery, a.recovery);
+  await reset.api("recover", form, 401);
+  await a.api("me", {}, 401);
+  await a.api("login", { username, proof: a.proof }, 401);
+  await a.api("login", { username, proof });
+  const rotated = await a.api("rotate", { username, proof });
+  assert.notEqual(rotated.recovery, next.recovery);
+  await a.api("me", {}, 401);
+  await a.api("login", { username, proof });
+  console.log("PASS recovery, replay denial, session revocation, key rotation");
 } finally {
   ws?.close();
   for (const c of [a, b])

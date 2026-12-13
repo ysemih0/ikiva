@@ -8,3 +8,7 @@ Bağımsız cihaz modundan hesaba geçiş yalnız açık seçimle, sadece yanıt
 13 Aralık · Bağımsız dağıtımda ücretli API veya harici kimlik sağlayıcısı yok. Misafir testi tarayıcıda kaldı, yeni hesapları kapalı bir deneme için erişim koduyla sınırladık. Doğrudan D1 EU bölgesi talep edildi, EEUR bildirildi. Yurt dışı aktarım sorunu çözülmüş sayılmaz. Cloudflare kontrol panelinden kişisel anahtar almak yerine geçici Wrangler cihaz yetkisi kullanıldı. Ayrı hedef olduğu için ilk Git geçmişi korundu ve yeni cloudflare dalı oluşturuldu.
 
 Pages adresi için ikinci veritabanı veya kimlik sistemi kurulmaz. Dış alan adına CORS açılmaz. Tarayıcı depolaması ve __Host çerezi adrese özgü. Kayıtlı kullanıcı yeni adreste tekrar giriş yapar. Misafir yanıtları eski tarayıcı adresinde kalır. Bu yüzden önceki Worker adresi zorla yönlendirilmez. Gelecekte özel alan adı eklenirse pages/gateway.mjs içinde izinli kökeni ve tests/pages.test.mjs kontrollerini birlikte güncelle.
+
+## 1.3 Hesap erişimi
+
+E-posta toplanmaz. Eski credentials.verifier biçimi okunabilir. Yeni biçim parola HMAC ve 256 bit kurtarma anahtarının kullanıcıya bağlı ayrı HMAC değerlerini noktayla ayırır. Sürüm her rotasyonda artar. Koşullu değişiklik ve oturum iptali bir D1 batch içinde. Açık kurtarma değeri sadece yanıtla bir defa gösterilir. Eski dağıtıma geri dönmek yeni doğrulayıcıları okuyamaz. Geri alma için en az 1.3 doğrulama katmanını koru.

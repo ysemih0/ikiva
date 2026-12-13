@@ -197,6 +197,8 @@ export async function service(
     if (!p.visible && next.visible)
       valid(b.share === true, "Paylaşımı onayla.");
     if (!p.visible && next.visible) next.sharedAt = now;
+    if (p.visible && !next.visible) next.unsharedAt = now;
+    if (p.research && !next.research) next.optOut = now;
     if (!p.research && next.research) next.optIn = now;
     const rev = int(1, 1e9).parse(b.rev);
     const tasks = [
