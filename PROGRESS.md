@@ -25,3 +25,4 @@
 23. Kısıtlı deneme kaydı için yöneticiye bağlı 24 saatlik imzalı davet eklendi. Üretim şeması değişmedi. 16 test, derleme ve izole yönetici entegrasyonu geçti. Davet yetkisi, kullanıcı adı çakışmasında geri alma, silme sonrası yeniden kullanım reddi doğrulandı.
 24. Yönetim yolunda son eğik çizgi desteği ve ana sayfa üzerinden doğrudan erişim, misafir/üye oturumu ayrımı, üyelik davet sayfası ve panelde davet üretimi tamamlandı. 18 test, iki derleme ve yerel iki hesap entegrasyonu geçti.
 25. Canlı Chrome kontrolünde kayıt ekranı açıldı, yönetim boş kaldı. Setup içinde id kullanımdan sonra tanımlandığından ilk çizim ReferenceError verdi. Tanım öne alındı. tests/setup.test.mjs düzeltmeden önce başarısız, sonra başarılı. 19/19 test ve iki derleme geçti.
+26. 1.3.1 Worker ve Pages yayımlandı. Chrome ile /yonetim, /yonetim/ ve /?yonetim=1 kurulum başlığı, /kayit davet alanı ve düğmesi doğrulandı. Canlı hesap açılmadı. Uzak GitHub dalı güncel değil.
