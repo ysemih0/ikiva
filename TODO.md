@@ -17,3 +17,6 @@
 **Araştırma** · IPIP Türkçe uyarlama ve süre pilotu, çeviri paneli, psikometrik güvenilirlik ve değişmezlik, gizlilik eşikleri, bağımsız replikasyon. core/evaluation.mjs karşılaştırmaları çevrimdışı. Canlı kontrollü deneme, kalibrasyon ve makine öğrenmesi başlatılmadı. Büyük kullanıcı ağı olmadan doğruluk iddiası yok. Dönem formları eşleşme tarihine göre açılır, bildirim gönderilmez.
 
 **Daha sonra** · Uygun izinlerle doğrulama, iki taraflı fotoğraf paylaşımı, arkadaşlık eşleştirmesi, yerelleştirme ve mobil istemci. Ödeme yok. İleride ayrı hak yönetimi yalnız isteğe bağlı ekler için. Temel eşleştirme ve mesajlaşma ücretsiz kalacak.
+
+- [x] Mobil web yerleşimi ve ana ekrandan bağımsız pencereyle başlatma yapılandırması.
+- [ ] Android Chrome ve iOS Safari'de fiziksel cihazla ana ekrana eklemeyi, misafir oturumunu ve klavye açık sohbeti doğrula.
