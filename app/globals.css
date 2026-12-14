@@ -97,6 +97,7 @@ a {
   min-height: 50vh;
 }
 .full {
+  min-height: 100vh;
   min-height: 100dvh;
   font-size: 2rem;
   font-weight: 900;
@@ -352,6 +353,7 @@ details summary {
 .app {
   max-width: 520px;
   margin: 0 auto;
+  min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -365,6 +367,7 @@ details summary {
   padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom));
 }
 .app.fixed {
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
 }
@@ -545,6 +548,7 @@ details summary {
 .sheetbody {
   width: 100%;
   max-width: 520px;
+  max-height: 86vh;
   max-height: 86dvh;
   overflow: auto;
   background: var(--card);
@@ -805,6 +809,7 @@ details summary {
 
 /* Test */
 .test {
+  min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -986,7 +991,7 @@ details summary {
   max-width: 30ch;
 }
 .mock {
-  height: 230px;
+  height: auto;
   position: relative;
   margin: 8px 0 6px;
 }
@@ -1074,6 +1079,7 @@ details summary {
 }
 .golive {
   justify-content: center;
+  min-height: 100vh;
   min-height: 100dvh;
 }
 
@@ -1105,6 +1111,7 @@ details summary {
     border-right: 1px solid var(--line);
   }
   .landing {
+    min-height: 100vh;
     min-height: 100dvh;
   }
 }
@@ -1189,6 +1196,7 @@ details summary {
 }
 img.revealed {
   width: 100%;
+  max-height: 60vh;
   max-height: 60dvh;
   object-fit: contain;
   border-radius: 18px;
@@ -1252,7 +1260,7 @@ input[hidden] {
     grid-column: 2;
     grid-row: 1 / span 5;
     align-self: center;
-    height: 440px;
+    height: auto;
     margin: 0;
   }
   .hero .mock .demo {
@@ -1294,6 +1302,7 @@ input[hidden] {
     border: 0;
   }
   .app.withnav.fixed {
+    height: 100vh;
     height: 100dvh;
   }
   .app.withnav > .top {
@@ -1392,6 +1401,7 @@ input[hidden] {
   .sheetbody {
     border: 1px solid var(--line);
     border-radius: 24px;
+    max-height: 82vh;
     max-height: 82dvh;
     padding: 26px 24px;
   }
@@ -1527,18 +1537,118 @@ input[hidden] {
   transform: rotate(-2deg);
   pointer-events: none;
 }
-.mock:has(.insightdemo) {
-  height: auto;
-}
-@media (min-width: 960px) {
-  .hero .mock:has(.insightdemo) {
-    height: auto;
-  }
-}
 @media (min-width: 960px) {
   .actions .keys {
     right: auto;
     left: calc(50% + 100px);
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 959px) {
+  body {
+    overflow-wrap: anywhere;
+    -webkit-text-size-adjust: 100%;
+  }
+  .landing,
+  .doc,
+  .app,
+  .thread {
+    padding-top: env(safe-area-inset-top);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .tabbar {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .hero {
+    gap: 12px;
+    padding: 18px clamp(16px, 5vw, 24px) 10px;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 10.1vw, 3.2rem);
+    line-height: 1;
+    text-wrap: balance;
+  }
+  .hero p {
+    font-size: 1rem;
+    max-width: 40ch;
+    color: #b9b3ac;
+  }
+  .hero .mock {
+    order: 1;
+    margin: 16px 2px 8px;
+  }
+  .insightdemo {
+    padding: 16px;
+    font-size: 0.9375rem;
+  }
+  .insightdemo .between,
+  .rowlabel.between {
+    flex-wrap: wrap;
+  }
+  .pill,
+  .chip,
+  .weight,
+  .switch button,
+  .foot a {
+    min-height: 44px;
+  }
+  .foot a {
+    display: flex;
+    align-items: center;
+  }
+  .foot {
+    align-items: center;
+    gap: 4px 16px;
+  }
+  .icon {
+    width: 44px;
+    height: 44px;
+  }
+  .check {
+    min-height: 36px;
+  }
+  .composer input,
+  .row > input,
+  select,
+  .threadhead strong {
+    min-width: 0;
+  }
+  .chips:not(.wide) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .chips:not(.wide) .chip {
+    padding-inline: 2px;
+  }
+  .testfoot {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .qa h2,
+  .doc h2 {
+    font-size: clamp(1.55rem, 7.5vw, 2rem);
+  }
+  .qa {
+    padding-top: 16px;
+  }
+}
+@media (max-height: 500px) and (max-width: 959px) {
+  :root {
+    --nav: 50px;
+  }
+  .app.fixed .top {
+    padding-block: 2px;
+  }
+  .actions {
+    padding-block: 4px;
+  }
+  .round {
+    width: 48px;
+    height: 48px;
+  }
+  .tabbar button {
+    padding-block: 2px;
+  }
+  .testfoot {
+    position: static;
   }
 }

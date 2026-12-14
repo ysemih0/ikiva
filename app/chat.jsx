@@ -261,7 +261,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
     };
   }, [chat.id]);
   useEffect(() => {
-    const end = msgs.at(-1)?.id || 0;
+    const end = msgs[msgs.length - 1]?.id || 0;
     if (end !== last.current && box.current)
       box.current.scrollTop = box.current.scrollHeight;
     last.current = end;

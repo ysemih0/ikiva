@@ -41,3 +41,9 @@ tests/ci.test.mjs: canlı yapılandırma üretimi (yer tutucu veya geçersiz UUI
 ## Reveal fotoğrafı
 
 npm test 15/15: biçim reddi (PNG, bozuk base64), eşleşmeden önce reveal reddi, tek taraflı fotoğrafta kapalı kalma, 10 dakikadan önce kapalı ve sonra iki yönde açık, üçüncü kişinin erişim ve şikâyet reddi, fotoğraf şikâyetinin moderasyonda görülmesi ve kaldırılması, hesap silinince fotoğrafın silinmesi. Tarayıcıda yerel D1 ile tam akış denendi. Gerçek telefon kamerası, büyük HEIC dosyaları ve uzak D1 denenmedi.
+
+### Mobil web kontrolü
+
+Yerel .dev.vars ve npm run db:local sonrasında npm run build:pages ve ardından Bash ile
+`npm run dev:pages -- --persist-to "$PWD/.wrangler/state"` çalıştır. Aynı yerel D1 dizinini kullan.
+127.0.0.1:8791 üzerinde 320×568 ve 390×844 dokunmatik görünümde ana eylemin kaydırmadan görünmesini, misafir formunu, 40 soru boyunca yatay taşma olmamasını ve sonuçların görünmesini denetle. Yatay 844×390 görünümde de düğmelere erişilebilmeli. Üretimde sentetik hesap açma.
