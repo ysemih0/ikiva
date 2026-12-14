@@ -213,12 +213,15 @@ export function Deck({ p, tell, openChat, go, photo }) {
   const [leaving, setLeaving] = useState("");
   const loading = useRef(false);
   const seen = useRef(new Set());
+  // Pages scanned in a row without a new card. Strict filters must not walk the whole pool.
+  const empty = useRef(0);
   async function load(cursor) {
     if (loading.current) return;
     loading.current = true;
     try {
       const r = await api("discover", { after: cursor || undefined });
       const fresh = r.cards.filter((c) => !seen.current.has(c.id));
+      empty.current = fresh.length ? 0 : empty.current + 1;
       setCards((old) => [...(cursor ? old || [] : []), ...fresh]);
       setAfter(r.after);
       setError("");
@@ -233,7 +236,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
     load(null);
   }, []);
   useEffect(() => {
-    if (cards && cards.length <= 2 && after) load(after);
+    if (cards && cards.length <= 2 && after && empty.current < 4) load(after);
   }, [cards?.length, after]);
   async function decide(q, kind) {
     seen.current.add(q.id);
@@ -314,9 +317,21 @@ export function Deck({ p, tell, openChat, go, photo }) {
           >
             <Share2 size={18} /> Arkadaşlarına gönder
           </button>
-          <button className="outline" onClick={() => load(null)}>
-            <RotateCcw size={18} /> Yeniden bak
-          </button>
+          {after ? (
+            <button
+              className="outline"
+              onClick={() => {
+                empty.current = 0;
+                load(after);
+              }}
+            >
+              <RotateCcw size={18} /> Daha fazla aday ara
+            </button>
+          ) : (
+            <button className="outline" onClick={() => load(null)}>
+              <RotateCcw size={18} /> Yeniden bak
+            </button>
+          )}
           <button className="link" onClick={() => go("report")}>
             Profilini derinleştir, analizler netleşsin
           </button>

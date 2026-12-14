@@ -6,7 +6,7 @@ import {
   parseVerifier,
 } from "../core/access.mjs";
 import { DurableObject } from "cloudflare:workers";
-import { check, initialProfile, service } from "../core/service.mjs";
+import { check, initialProfile, service, sweep } from "../core/service.mjs";
 const encoder = new TextEncoder();
 const bytes = (s) => encoder.encode(s);
 const toHex = (buf) =>
@@ -210,11 +210,6 @@ async function handle(req, env, ctx) {
       owner = crypto.randomUUID();
     await env.DB.batch([
       sql("DELETE FROM sessions WHERE expires<=?", now),
-      sql(
-        "DELETE FROM people WHERE id IN (SELECT p.id FROM people p WHERE p.created<? AND NOT EXISTS(SELECT 1 FROM credentials c WHERE c.owner=p.owner) AND NOT EXISTS(SELECT 1 FROM sessions s WHERE s.owner=p.owner AND s.expires>?) LIMIT 50)",
-        now - 3600000,
-        now,
-      ),
       sql(
         "INSERT INTO people VALUES(?,?,?,0,0,1,?)",
         crypto.randomUUID(),
@@ -534,6 +529,9 @@ async function handle(req, env, ctx) {
   return respond(result, 200, b.op === "delete" ? "" : renew);
 }
 export default {
+  async scheduled(_, env) {
+    await sweep(env.DB);
+  },
   async fetch(req, env, ctx) {
     try {
       return await handle(req, env, ctx);

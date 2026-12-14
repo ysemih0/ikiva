@@ -14,7 +14,7 @@ import {
 } from "./assessment";
 import { Deck } from "./swipe";
 import { Chats, Invites, Moderation } from "./chat";
-import { api, Avatar } from "./api";
+import { api, Avatar, live } from "./api";
 import { PhotoPicker } from "./photo";
 import { route, trialLink } from "../core/routes.mjs";
 import { KeyCard, Setup, Reset } from "./access";
@@ -125,7 +125,7 @@ export default function Site() {
       .finally(() => setReady(true));
   }, []);
 
-  // Test answers are staged locally and sent in one save after a short pause.
+  // Test answers are staged locally and sent in one save after an 8 s pause (about 5 requests per assessment instead of 40).
   function flush() {
     clearTimeout(timer.current);
     const run = chain.current.then(async () => {
@@ -147,7 +147,7 @@ export default function Site() {
     setUser((u) => ({ ...u, p: q }));
     draft.current = q;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => flush().catch(() => {}), 1500);
+    timer.current = setTimeout(() => flush().catch(() => {}), 8000);
   }
   async function save(q, share = false) {
     setBusy(true);
@@ -199,9 +199,11 @@ export default function Site() {
       ws.onmessage = refresh;
       ws.onopen = () => {
         delay = 2000;
+        live.open = true;
         refresh();
       };
       ws.onclose = () => {
+        live.open = false;
         if (closed || document.hidden) return;
         clearTimeout(t);
         t = setTimeout(connect, delay);
@@ -218,6 +220,7 @@ export default function Site() {
     document.addEventListener("visibilitychange", visible);
     return () => {
       closed = true;
+      live.open = false;
       clearTimeout(t);
       ws?.close();
       document.removeEventListener("visibilitychange", visible);
@@ -232,7 +235,7 @@ export default function Site() {
         .catch(() => {});
     load();
     window.addEventListener("ikiva-refresh", load);
-    const t = setInterval(load, 120000);
+    const t = setInterval(() => !live.open && load(), 120000);
     return () => {
       window.removeEventListener("ikiva-refresh", load);
       clearInterval(t);
