@@ -14,3 +14,24 @@ test("only own registration link", () => {
   assert.equal(trialLink("https://example.org" + path, base), null);
   assert.equal(trialLink(base + path + "a", base), null);
 });
+
+import { canonicalUrl } from "../core/routes.mjs";
+test("www yalnızca köke gider, eski oturum adresi ve davet korunur", () => {
+  for (const path of [
+    "/",
+    "/yonetim",
+    "/kayit?a=1#davet=test",
+    "//example.org/",
+  ]) {
+    assert.equal(
+      canonicalUrl(new URL("https://www.ikiva.com.tr" + path)),
+      "https://ikiva.com.tr" + path,
+    );
+  }
+  for (const origin of [
+    base,
+    "https://ikiva.com.tr",
+    "https://www.ikiva.com.tr.example",
+  ])
+    assert.equal(canonicalUrl(new URL(origin)), null);
+});

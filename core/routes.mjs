@@ -23,3 +23,10 @@ export function trialLink(text, origin) {
     return null;
   }
 }
+
+export function canonicalUrl(url) {
+  if (url.origin !== "https://www.ikiva.com.tr") return null;
+  const target = new URL(url.href);
+  target.hostname = "ikiva.com.tr";
+  return target.href;
+}

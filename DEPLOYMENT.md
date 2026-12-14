@@ -119,12 +119,12 @@ Dikkat: 0003 `sessions` tablosunu yeniden oluşturur (kopyala, DROP, RENAME) ve 
 
 ## ikiva.com.tr geçişi
 
-Aynı Cloudflare hesabında ikiva.com.tr alanını Free plana ekle. Varsa mevcut kayıtları ve DNSSEC durumunu kontrol et. İnetmar'da yalnız bu alanın yetkili ad sunucularını Cloudflare'in atadığı çiftle değiştir. Alan etkinleşince mevcut ikiva Pages projesinde Custom domains üzerinden ikiva.com.tr ve www.ikiva.com.tr ekle. Kök ve www için çakışan park kayıtlarını kontrol et, e-posta kayıtlarını koru. www geçici 302 ile köke gider. TLS ve DNS sonrasında iki adreste de doğrula.
+Aynı Cloudflare hesabında ikiva.com.tr alanını Free plana ekle. Varsa mevcut kayıtları ve DNSSEC durumunu kontrol et. İnetmar'da yalnız bu alanın yetkili ad sunucularını Cloudflare'in atadığı çiftle değiştir. Alan etkinleşince mevcut ikiva Pages projesinde Custom domains üzerinden ikiva.com.tr ve www.ikiva.com.tr ekle. Kök ve www için çakışan park kayıtlarını kontrol et, e-posta kayıtlarını koru. www tarayıcıda location.replace ile köke gider. TLS ve DNS sonrasında iki adreste de doğrula.
 
 ```sh
 SITE_URL=https://ikiva.com.tr node scripts/smoke.mjs --expect-open=true
 SITE_URL=https://ikiva.pages.dev node scripts/smoke.mjs --expect-open=true
-curl -I https://www.ikiva.com.tr/bilim
+# Tarayıcıda https://www.ikiva.com.tr/bilim açıldığında köke geçişi kontrol et
 ```
 
 Yeni adres doğrulanınca Actions SITE_URL değişkeni yeni köke geçirilebilir. D1, Worker ve PILOT aynı kalır. Eski adrese zorunlu yönlendirme ekleme. Çerezler ayrı olduğu için kayıtlı kullanıcı tekrar giriş yapar. Misafir önce eski tarayıcısında kullanıcı adı ve şifre eklemeli. Sorun halinde eski adresi kullan.
