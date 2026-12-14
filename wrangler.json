@@ -1,16 +1,14 @@
 {
   "name": "ikiva-pilot",
   "main": "worker/index.mjs",
+  "triggers": { "crons": ["17 3 * * *"] },
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api",
-      "/live"
-    ]
+    "run_worker_first": ["/api", "/live"]
   },
   "d1_databases": [
     {
@@ -31,9 +29,7 @@
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": [
-        "Room"
-      ]
+      "new_sqlite_classes": ["Room"]
     }
   ],
   "observability": {

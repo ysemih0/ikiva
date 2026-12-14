@@ -1,3 +1,5 @@
+// True while the /live socket is open. Timers then stay quiet: every change arrives as a push.
+export const live = { open: false };
 export async function api(op, data = {}) {
   // Only bound startup reads. Interrupting a write could hide a successful save.
   const controller =

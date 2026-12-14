@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, MoreHorizontal, Send, Copy, Camera } from "lucide-react";
-import { api, Avatar } from "./api";
+import { api, Avatar, live } from "./api";
 import { Result } from "./swipe";
 import { PhotoPicker, PhotoSheet } from "./photo";
 import { IssueMember } from "./access";
@@ -253,7 +253,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
     }
     poll();
     window.addEventListener("ikiva-refresh", poll);
-    const t = setInterval(poll, 60000);
+    const t = setInterval(() => !live.open && poll(), 60000);
     return () => {
       live = false;
       window.removeEventListener("ikiva-refresh", poll);
@@ -416,7 +416,10 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
     if (open) return;
     load();
     window.addEventListener("ikiva-refresh", load);
-    const t = setInterval(() => !document.hidden && load(), 90000);
+    const t = setInterval(
+      () => !document.hidden && !live.open && load(),
+      90000,
+    );
     return () => {
       window.removeEventListener("ikiva-refresh", load);
       clearInterval(t);

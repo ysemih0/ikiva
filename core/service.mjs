@@ -383,13 +383,14 @@ export async function service(
   }
   if (op === "matches") {
     let rows = await all(
-      `SELECT p.id,p.data,a.at,b.at otherAt,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>a.seen) unread,(SELECT count(*) FROM photos WHERE person IN (a.actor,a.peer)) photos FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer JOIN people p ON p.id=a.peer WHERE a.actor=? AND a.kind='like' AND b.kind='like' AND p.hidden=0 ORDER BY max(a.at,b.at) DESC`,
+      `SELECT p.id,json_extract(p.data,'$.name') name,json_extract(p.data,'$.tone') tone,json_extract(p.data,'$.tags') tags,json_extract(p.data,'$.research') research,a.at,b.at otherAt,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>a.seen) unread,(SELECT count(*) FROM photos WHERE person IN (a.actor,a.peer)) photos FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer JOIN people p ON p.id=a.peer WHERE a.actor=? AND a.kind='like' AND b.kind='like' AND p.hidden=0 ORDER BY max(a.at,b.at) DESC`,
       u,
       u,
     );
     return {
+      // Only the shown fields are read with json_extract; parsing every match's full profile does not scale.
       list: rows.map((r) => {
-        let q = parse(r);
+        const q = r;
         return {
           id: r.id,
           name: q.name,
@@ -398,7 +399,7 @@ export async function service(
           days: Math.floor((now - Math.max(r.at, r.otherAt)) / day),
           wait: Math.max(0, Math.max(r.at, r.otherAt) + revealDelay - now),
           photos: r.photos,
-          feedback: p.research && q.research,
+          feedback: p.research && !!q.research,
           common: q.tags
             .split(",")
             .map((x) => x.trim())
@@ -639,4 +640,21 @@ export async function service(
     return {};
   }
   check(false);
+}
+// Guests without credentials whose last session expired. This scans people, so it runs from the
+// daily cron, never on a request. Sessions slide for 30 days, so a daily pass is early enough.
+const abandoned =
+  "DELETE FROM people WHERE id IN (SELECT p.id FROM people p WHERE p.created<? AND NOT EXISTS(SELECT 1 FROM credentials c WHERE c.owner=p.owner) AND NOT EXISTS(SELECT 1 FROM sessions s WHERE s.owner=p.owner AND s.expires>?) LIMIT 500)";
+export async function sweep(db, now = Date.now()) {
+  await db.prepare("DELETE FROM sessions WHERE expires<=?").bind(now).run();
+  let removed = 0;
+  for (let i = 0; i < 20; i++) {
+    const r = await db
+      .prepare(abandoned)
+      .bind(now - 3600000, now)
+      .run();
+    removed += r.meta.changes;
+    if (r.meta.changes < 500) break;
+  }
+  return removed;
 }
