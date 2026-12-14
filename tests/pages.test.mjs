@@ -30,3 +30,21 @@ test("Pages forwards original host, cookie, origin and upgrade only on the expec
     "static",
   );
 });
+
+test("Yeni alan adı ve eski adres yalnız kendi kökenlerinden erişebilir", async () => {
+  const custom = "https://ikiva.com.tr";
+  for (const path of ["/api", "/live"]) {
+    for (const [host, origin] of [
+      [custom, custom],
+      [custom, base],
+      [base, custom],
+      ["https://ikiva.com.tr.example", "https://ikiva.com.tr.example"],
+      ["http://ikiva.com.tr", "http://ikiva.com.tr"],
+    ]) {
+      const req = new Request(host + path, { headers: { Origin: origin } });
+      const res = await gateway.fetch(req, env);
+      if (host === custom && origin === custom) assert.equal(res, req);
+      else assert.equal(res.status, 403);
+    }
+  }
+});
