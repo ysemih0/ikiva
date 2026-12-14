@@ -9,7 +9,7 @@ export function policy(env, origin) {
   const open =
     test ||
     (env.REGISTRATION === "open" &&
-      origin === "https://ikiva.pages.dev" &&
+      ["https://ikiva.com.tr", "https://ikiva.pages.dev"].includes(origin) &&
       hex64(env.MODERATOR_HASH) &&
       env.AUTH_PEPPER?.length >= 32);
   return { open, test, controller, contact, notice };

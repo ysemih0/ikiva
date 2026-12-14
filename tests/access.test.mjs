@@ -9,6 +9,9 @@ test("Üretim koşulları ve yerel ayrım", () => {
       MODERATOR_HASH: "a".repeat(64),
     };
   assert.equal(policy(env, url).open, true);
+  assert.equal(policy(env, "https://ikiva.com.tr").open, true);
+  assert.equal(policy({}, "https://ikiva.com.tr").open, false);
+  assert.equal(policy(env, "https://ikiva.com.tr.example").open, false);
   assert.equal(policy({ ...env, REGISTRATION: "closed" }, url).open, false);
   assert.equal(policy(env, "https://preview.ikiva.pages.dev").open, false);
   assert.equal(policy(env, "https://other.workers.dev").open, false);

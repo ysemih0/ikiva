@@ -309,7 +309,7 @@ function card(scores, best) {
     90,
     1260,
     28,
-    "1–5 arası öz değerlendirme · klinik değil · ikiva.pages.dev",
+    "1–5 arası öz değerlendirme · klinik değil · " + location.hostname,
     "#8f8a84",
     500,
   );

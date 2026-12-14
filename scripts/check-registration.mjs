@@ -34,7 +34,7 @@ try {
       .filter((s) => s.trim()))
       await db.prepare(statement).run();
   }
-  const origin = "https://ikiva.pages.dev";
+  let origin = "https://ikiva.pages.dev";
   async function api(op, data, expected) {
     const r = await mf.dispatchFetch(origin + "/api", {
       method: "POST",
@@ -65,6 +65,15 @@ try {
   assert.equal(result.admin, false);
   assert.equal(result.p.visible, false);
   assert.equal(result.p.permissions.notice, notice);
+  origin = "https://ikiva.com.tr";
+  assert.equal((await api("policy", {}, 200)).open, true);
+  const login = await api(
+    "login",
+    { username: form.username, proof: form.proof },
+    200,
+  );
+  assert.equal(login.p.name, result.p.name);
+  assert.equal(login.username, form.username);
   console.log(
     "PASS isolated public signup, disclosure, age, roles, visibility",
   );

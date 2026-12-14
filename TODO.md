@@ -20,3 +20,6 @@
 
 - [x] Mobil web yerleşimi ve ana ekrandan bağımsız pencereyle başlatma yapılandırması.
 - [ ] Android Chrome ve iOS Safari'de fiziksel cihazla ana ekrana eklemeyi, misafir oturumunu ve klavye açık sohbeti doğrula.
+
+- [x] ikiva.com.tr ve eski adres için güvenli geçit ve kayıt politikası.
+- [ ] Yetkili DNS, Pages alan adları, TLS ve yeni adreste canlı duman testi.

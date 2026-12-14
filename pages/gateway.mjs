@@ -7,9 +7,11 @@ export default {
     }
     if (
       !env.PILOT ||
-      !["https://ikiva.pages.dev", "http://127.0.0.1:8791"].includes(
-        url.origin,
-      ) ||
+      ![
+        "https://ikiva.com.tr",
+        "https://ikiva.pages.dev",
+        "http://127.0.0.1:8791",
+      ].includes(url.origin) ||
       req.headers.get("Origin") !== url.origin
     ) {
       return Response.json(
