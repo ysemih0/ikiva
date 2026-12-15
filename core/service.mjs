@@ -1,3 +1,4 @@
+import { distances, distanceSQL } from "./cities.mjs";
 import { z } from "zod";
 import { age, match, config } from "./model.mjs";
 import { blank, sections } from "./tr.mjs";
@@ -307,6 +308,7 @@ export async function service(
           .object({
             id: z.string().uuid(),
             wrap: z.boolean(),
+            distance: int(0, 9999).default(0),
             pivot: z.string().regex(/^[0-9a-f]{8}$/),
           })
           .parse(b.after)
@@ -320,20 +322,26 @@ export async function service(
       )
         .toString(16)
         .padStart(8, "0");
-    const after = cursor?.id ?? pivot;
-    const window = (lower, upper, limit) =>
-      all(
-        `SELECT id,data FROM people p WHERE active=1 AND hidden=0 AND id>? AND id<? AND id<>? AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=? AND peer=p.id) AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=p.id AND peer=? AND kind='block') ORDER BY id LIMIT ?`,
-        lower,
-        upper,
-        u,
-        u,
-        u,
-        limit,
-      );
-    const rows = await window(after, cursor?.wrap ? pivot : "z", 41);
-    if (!cursor?.wrap && rows.length < 41)
-      rows.push(...(await window("", pivot, 41 - rows.length)));
+    // Apply proximity before LIMIT. Keep the daily rotation within a distance.
+    const rows = await all(
+      `WITH pool AS (
+         SELECT p.id,p.data,${distanceSQL} AS distance, p.id < ? AS wrapped
+         FROM people p WHERE active=1 AND hidden=0 AND id<>?
+         AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=? AND peer=p.id)
+         AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=p.id AND peer=? AND kind='block')
+       )
+       SELECT * FROM pool WHERE (distance,wrapped,id) > (?,?,?)
+       ORDER BY distance,wrapped,id LIMIT 41`,
+      distances(p.city),
+      pivot,
+      u,
+      u,
+      u,
+      cursor?.distance ?? -1,
+      Number(cursor?.wrap ?? false),
+      cursor?.id ?? "",
+    );
+    const ranks = new Map(rows.map((r) => [r.id, r.distance]));
     const cards = rows
       .slice(0, 40)
       .flatMap((row) => {
@@ -354,7 +362,11 @@ export async function service(
           },
         ];
       })
-      .sort((a, b) => (b.result.score ?? -1) - (a.result.score ?? -1));
+      .sort(
+        (a, b) =>
+          ranks.get(a.id) - ranks.get(b.id) ||
+          (b.result.score ?? -1) - (a.result.score ?? -1),
+      );
     if (p.research) {
       const jobs = cards.flatMap(({ id, result }, pos) => [
         sql(
@@ -377,7 +389,12 @@ export async function service(
       cards,
       after:
         rows.length > 40
-          ? { id: rows[39].id, wrap: rows[39].id < pivot, pivot }
+          ? {
+              id: rows[39].id,
+              wrap: Boolean(rows[39].wrapped),
+              distance: rows[39].distance,
+              pivot,
+            }
           : null,
     };
   }
