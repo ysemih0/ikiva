@@ -23,3 +23,7 @@
 
 - [x] ikiva.com.tr ve eski adres için güvenli geçit ve kayıt politikası.
 - [ ] Yetkili DNS, Pages alan adları, TLS ve yeni adreste canlı duman testi.
+
+
+- [x] 81 il için yakından uzağa keşif ve uzak eşleşme testi.
+- [ ] Büyüme öncesi yakınlık sıralamasının D1 satır okuma maliyetini ölç ve gerekirse şehir indeksini ekle.
