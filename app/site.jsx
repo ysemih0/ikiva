@@ -19,28 +19,7 @@ import { PhotoPicker } from "./photo";
 import { route, trialLink } from "../core/routes.mjs";
 import { KeyCard, Setup, Reset } from "./access";
 
-const cities = [
-  "İstanbul",
-  "Ankara",
-  "İzmir",
-  "Bursa",
-  "Antalya",
-  "Kocaeli",
-  "Eskişehir",
-  "Adana",
-  "Konya",
-  "Gaziantep",
-  "Mersin",
-  "Kayseri",
-  "Samsun",
-  "Trabzon",
-  "Denizli",
-  "Muğla",
-  "Sakarya",
-  "Tekirdağ",
-  "Diyarbakır",
-  "Malatya",
-];
+import { cities } from "../core/cities.mjs";
 const me_ = ["Kadın", "Erkek", "İkili dışı", "Söylemeyeyim"];
 const them = ["Kadınlar", "Erkekler", "İkili dışı"];
 const social = ["swipe", "chats", "me"];
@@ -827,6 +806,10 @@ function About({ p, save, busy, done }) {
               <option key={c} value={c} />
             ))}
           </datalist>
+          <small className="muted">
+            Önce aynı şehirden, sonra yakından uzağa diğer şehirlerden kişiler
+            gösterilir.
+          </small>
         </label>
         <div className="field">
           <span>Ben</span>
@@ -1097,6 +1080,10 @@ function Me({
               <option key={c} value={c} />
             ))}
           </datalist>
+          <small className="muted">
+            Önce aynı şehirden, sonra yakından uzağa diğer şehirlerden kişiler
+            gösterilir.
+          </small>
         </label>
         <label>
           Hakkımda

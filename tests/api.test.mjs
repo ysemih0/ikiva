@@ -228,3 +228,49 @@ test("reveal: karşılıklı, 10 dakika, iki fotoğraf, şikâyet ve kaldırma",
   await f("BB", "delete", { confirm: "SİL" });
   assert.equal(s.prepare("SELECT count(*) n FROM photos").get().n, 0);
 });
+
+test("keşif il merkezine göre sıralanır, uzak ve serbest şehirleri elemez", async () => {
+  const f = fixture();
+  await setup(f, "AA");
+  async function add(name, city, cityWeight = 0) {
+    const p = await setup(f, name);
+    await f(name, "save", { p: { ...p, city, cityWeight }, rev: 2 });
+  }
+  await add("BB", "Van");
+  await add("CC", "İSTANBUL");
+  await add("DD", "SAKARYA");
+  await add("EE", "Kocaeli");
+  await add("FF", "Berlin");
+  await add("GG", "Ankara", 3);
+  const { cards } = await f("AA", "discover");
+  assert.deepEqual(
+    cards.map((c) => c.name),
+    ["EE", "DD", "CC", "BB", "FF"],
+  );
+  const far = cards.find((c) => c.name === "BB");
+  assert.equal(far.result.score, cards[0].result.score);
+  await f("AA", "like", { id: far.id });
+  const a = (await f("BB", "discover")).cards.find((c) => c.name === "AA");
+  assert.ok((await f("BB", "like", { id: a.id })).paired);
+});
+test("ilk sayfada yakın adaylar önde, sonraki sayfada tekrar yok", async () => {
+  const f = fixture();
+  await setup(f, "AA");
+  for (let i = 0; i < 45; i++) {
+    const name = "M" + i,
+      p = await setup(f, name);
+    await f(name, "save", {
+      p: { ...p, city: i < 42 ? "Van" : i === 42 ? "Kocaeli" : "Bursa" },
+      rev: 2,
+    });
+  }
+  const first = await f("AA", "discover");
+  const next = await f("AA", "discover", { after: first.after });
+  const all = [...first.cards, ...next.cards];
+  assert.deepEqual(
+    all.map((c) => c.city),
+    ["Kocaeli", "Bursa", "Bursa", ...Array(42).fill("Van")],
+  );
+  assert.equal(new Set(all.map((c) => c.id)).size, 45);
+  assert.equal(next.after, null);
+});

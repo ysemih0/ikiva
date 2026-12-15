@@ -15,3 +15,6 @@ Pages geçişi · pages/wrangler.json ayrı yapılandırmadır. Statik dosyalar�
 CI/CD · GitHub Actions + Wrangler, Pages Direct Upload projesi korunur. ci.yml PR ve dal doğrulaması yapar. deploy.yml yalnız cloudflare dalında test, iki derleme ve şema kapısından sonra önce ikiva-pilot Worker'ını (`wrangler deploy --config wrangler.live.json --keep-vars`), sonra Pages paketini (`scripts/pages.mjs --deploy`) yayımlar ve duman testi çalıştırır. wrangler.live.json çalışma anında scripts/ci.mjs ile gizli D1 kimliğinden üretilir, Git'e girmez. Migration yalnız elle başlatılan, onaylı migrate-d1.yml ile uygulanır. Ayrıntı ve kurulum DEPLOYMENT.md.
 
 1.3 · Yönetici kurulumu sekmeye bağlı rastgele anahtarın onaylı SHA-256 özetiyle doğrulanır. /api setupStatus yalnız eşleşme durumu döndürür. Yöneticiye sosyal işlemler kapalı. Genel kayıt politikası core/access.mjs ve worker/index.mjs içinde uygulanır.
+
+
+Keşif sıralaması · core/cities.mjs il merkezlerinden yaklaşık mesafe tablosu üretir. D1 sırası (km, günlük başlangıcın gerisinde mi, UUID) ve aynı anahtarlı imleç, 40 kişilik pencereden önce uygulanır. Eşleşme hesabı 40 kişiyle sınırlıdır ancak sıralama etkin havuzu tarayabilir.

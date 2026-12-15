@@ -19,3 +19,6 @@ core/model.mjs tek kaynak. Ürün çerçevesi PRODUCT_VISION.md, kanıt düzeyle
 **Kişilik puanı (profil).** Bir alanın 10 IPIP maddesi tamamsa 50 maddelik form, değilse o alanın 4 Mini-IPIP maddesi tamamsa kısa form (`forms` 50 veya 20). Kısmi diğer maddeler ortalamaya karışmaz.
 
 **Sınırlar.** Kapsam güven aralığı veya geçerlik değildir. Her iki yönde bilgi olmayan kategoriler yok sayıldığı için eksik veri seçilimi mümkündür. Hiçbir gerçek sonuç üzerinde başarı testi yapılmadı. Çevrimdışı karşılaştırma core/evaluation.mjs, ileriye dönük sınama BILIM.md.
+
+
+Keşif sırası · Aynı il, ardından il merkezleri arasındaki yaklaşık kuş uçuşu mesafeye göre diğer iller. Tanınmayan şehirlerde aynı metin öncelikli, diğer bilinmeyenler sonda. Aynı kilometrede aynı sayfadaki adaylar uyum puanına göre sıralanır. Mesafe skoru değiştirmez. Açık kesin şartlar korunur.
