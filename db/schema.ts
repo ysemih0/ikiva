@@ -137,6 +137,17 @@ export const photos = table("photos", {
   data: text().notNull(),
   at: num().notNull(),
 });
+// Düşünce kartları (core/thoughts.mjs). En çok 3; yalnız karşılıklı eşleşme veya onaylı davet görür. Model girdisi değildir.
+export const thoughts = table(
+  "thoughts",
+  {
+    person: person(),
+    prompt: text().notNull(),
+    body: text().notNull(),
+    at: num().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.person, t.prompt] })],
+);
 // KVKK m.11/m.13 başvuruları. Sahip silinse de kayıt yanıt süresi ve ispat için kalır (owner bağsız); kapanıştan 1 yıl sonra sweep siler.
 export const requests = table(
   "requests",
