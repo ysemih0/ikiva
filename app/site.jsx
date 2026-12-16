@@ -830,24 +830,37 @@ function Join({
                             t(
                               "18 yaşımı doldurdum, <a>Kullanım Koşullarını</a> kabul ediyorum.",
                             ),
-                            { a: (s) => (
-                            <a href={href("terms")} target="_blank" className="link">
-                              {s}
-                            </a>
-                          ) },
+                            {
+                              a: (s) => (
+                                <a
+                                  href={href("terms")}
+                                  target="_blank"
+                                  className="link"
+                                >
+                                  {s}
+                                </a>
+                              ),
+                            },
                           )}
                         </span>
                       </label>
                       <label className="check">
                         <input name="informed" type="checkbox" required />
                         <span>
-                          {rich(t("<a>Aydınlatma metnini</a> okudum ve anladım."), {
-                            a: (s) => (
-                              <a href={href("privacy")} target="_blank" className="link">
-                                {s}
-                              </a>
-                            ),
-                          })}
+                          {rich(
+                            t("<a>Aydınlatma metnini</a> okudum ve anladım."),
+                            {
+                              a: (s) => (
+                                <a
+                                  href={href("privacy")}
+                                  target="_blank"
+                                  className="link"
+                                >
+                                  {s}
+                                </a>
+                              ),
+                            },
+                          )}
                         </span>
                       </label>
                       {policy.invited && !guest && (

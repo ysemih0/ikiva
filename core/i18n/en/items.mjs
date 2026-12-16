@@ -82,7 +82,7 @@ export const goals = [
   "Long distance|Open to it|Not open to it",
   "Where I'd like to live in the future|Big city|Small town|Countryside|Abroad",
 ];
-// Group 3 · Mind and conversation (behaviour frequency, not ability).
+// Group 3 · Mind and conversation (behavior frequency, not ability).
 export const ideas = [
   "Spending time on a hard question purely out of curiosity",
   "Thinking about abstract topics",
@@ -194,7 +194,7 @@ export const aims = [
   ["Contributing to my community", "intrinsic", 0],
   ["Staying healthy and fit", "intrinsic", 0],
   ["Being financially well off", "extrinsic", 0],
-  ["Being recognised, having my name known", "extrinsic", 0],
+  ["Being recognized, having my name known", "extrinsic", 0],
   ["Taking care of my image and appearance", "extrinsic", 0],
   ["Creating my own business or work", "create", 0],
   ["Living a free and flexible life", "freedom", 0],
@@ -244,7 +244,7 @@ export const modular = {
 export const roles = {
   ideas: "Ideas",
   build: "Execution",
-  organize: "Organisation",
+  organize: "Organization",
   outreach: "Outreach",
   analyze: "Analysis",
   polish: "Quality",

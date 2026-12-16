@@ -413,9 +413,7 @@ export function atlas(p, t = translator()) {
     best.length ? name(best[0]) : null,
     hot[0]?.label,
     hum.length === 6
-      ? t("{0} mizah", [
-          t(humorWord[hum.sort((a, b) => b[1] - a[1])[0][0]]),
-        ])
+      ? t("{0} mizah", [t(humorWord[hum.sort((a, b) => b[1] - a[1])[0][0]])])
       : null,
   ].filter(Boolean);
   return {

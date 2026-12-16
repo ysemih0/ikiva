@@ -137,7 +137,9 @@ export function LangSwitch({ className = "" }) {
     <div
       className={"langs " + className}
       role="group"
-      aria-label={t("Dil") + " · Language"}
+      aria-label={
+        t("Dil") === "Language" ? "Language" : t("Dil") + " · Language"
+      }
     >
       {supported.map((l) => (
         <button
