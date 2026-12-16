@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Brand, ModePicker } from "../home";
 import { categories, config } from "../../core/model.mjs";
 import { modeIds, modes } from "../../core/modes.mjs";
-import { t, N_, rich, home } from "../i18n";
+import { t, N_, rich, home, LangSwitch } from "../i18n";
 export const metadata = {
   title: N_("Kişisel atlas ve dört uyum modeli | İkiva yöntemi"),
 };
@@ -77,7 +77,10 @@ export default function Science() {
     <div className="ik-page ik-method">
       <header className="ik-head">
         <Brand />
-        <a href={home()}>{t("Ana sayfaya dön ↗")}</a>
+        <nav>
+          <LangSwitch />
+          <a href={home()}>{t("Ana sayfaya dön ↗")}</a>
+        </nav>
       </header>
       <main>
         <section className="ik-section">

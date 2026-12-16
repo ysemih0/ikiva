@@ -1,7 +1,7 @@
 import { Brand } from "../home";
 import { Kunye, usePolicy } from "../kunye";
 import { terms } from "../../core/access.mjs";
-import { t, N_, href, home } from "../i18n";
+import { t, N_, href, home, LangSwitch } from "../i18n";
 import { Translated } from "../kunye";
 export const metadata = { title: N_("Kullanım Koşulları | İkiva") };
 const sections = [
@@ -115,7 +115,10 @@ export default function Terms() {
   const info = usePolicy();
   return (
     <article className="doc stack">
-      <Brand />
+      <div className="between">
+        <Brand />
+        <LangSwitch />
+      </div>
       <h2>{t("Kullanım Koşulları")}</h2>
       <p className="muted">{t("İkiva · 18+ · Sürüm {0}", [terms])}</p>
       <Translated />

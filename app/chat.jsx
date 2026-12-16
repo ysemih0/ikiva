@@ -527,9 +527,9 @@ export function Invites({ tell, token, back, p, start, hint }) {
     }
   }
   // Bağlantıdaki tür yalnız bilgi amaçlı gösterilir; asıl tür sunucuda saklanır ve listede görünür.
-  // Davet bağlantısı oluşturanın dilinde açılır (/en#davet=…); eski /#davet= bağlantıları aynen çalışır.
-  const url = (tv, m) =>
-    location.origin + home() + "#davet=" + tv + "&tur=" + m;
+  // Davet bağlantısında dil öneki yok: alan kişi kendi seçtiği ya da tarayıcısının dilinde açar.
+  // Biçim eski bağlantılarla aynı (/#davet=…).
+  const url = (tv, m) => location.origin + "/#davet=" + tv + "&tur=" + m;
   const shown = modes[hint] ? t(modes[hint].label) : null;
   return (
     <div className="page stack">

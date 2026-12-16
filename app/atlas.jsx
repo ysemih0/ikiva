@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { t, N_, cat, href, rich, useLang } from "./i18n";
+import { t, N_, cat, href, rich, useLang, number } from "./i18n";
 import { ArrowLeft, Download, Users } from "lucide-react";
 import { atlas, levels } from "../core/atlas.mjs";
 import { MyThoughts } from "./thoughts";
@@ -63,7 +63,7 @@ function Bipolar({ label, value, low, high, hint }) {
     <div className="bipolar">
       <div className="between small">
         <span>{label}</span>
-        <strong>{value ?? "—"}</strong>
+        <strong>{value == null ? "—" : number(value)}</strong>
       </div>
       <div className="axis" aria-hidden="true">
         <i />
@@ -88,7 +88,7 @@ function Meter({ value, label, hint, accent }) {
     <div className={"meter" + (accent ? " accent" : "")}>
       <div className="between small">
         <span>{label}</span>
-        <strong>{value ?? "—"}</strong>
+        <strong>{value == null ? "—" : number(value)}</strong>
       </div>
       <div className="track">
         <i style={{ width: (((value || 1) - 1) / 4) * 100 + "%" }} />
@@ -230,7 +230,8 @@ function share(a) {
   const txt = (x, y, s, tv, color = "#f4efe9", w = 700) => {
     g.fillStyle = color;
     g.font = w + " " + s + "px system-ui, sans-serif";
-    g.fillText(tv, x, y);
+    // Uzun dillerde (ör. Almanca) satır kart dışına taşmasın: gerekirse yatay sıkıştırılır.
+    g.fillText(tv, x, y, 1080 - x - 90);
   };
   g.fillStyle = "#0b0b0b";
   g.fillRect(0, 0, 1080, 1350);
@@ -456,7 +457,9 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           <Empty
             start={start}
             mod="thinking"
-            text={t("Fikirlerle nasıl uğraştığın: düşünme keyfi, merak ve fikir ayrılığına açıklık. Zekâ ölçmez.")}
+            text={t(
+              "Fikirlerle nasıl uğraştığın: düşünme keyfi, merak ve fikir ayrılığına açıklık. Zekâ ölçmez.",
+            )}
           />
         ) : (
           <>
@@ -486,7 +489,9 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           <Empty
             start={start}
             mod="interests"
-            text={t("16 alanda neyin seni çektiğini işaretle; harita burada belirir.")}
+            text={t(
+              "16 alanda neyin seni çektiğini işaretle; harita burada belirir.",
+            )}
           />
         ) : (
           <>
@@ -508,7 +513,9 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           <Empty
             start={start}
             mod="humor"
-            text={t("Seni neyin güldürdüğü. Arkadaşlık raporunda ortak mizahınızı gösterir.")}
+            text={t(
+              "Seni neyin güldürdüğü. Arkadaşlık raporunda ortak mizahınızı gösterir.",
+            )}
           />
         ) : (
           <>
@@ -533,7 +540,9 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           <Empty
             start={start}
             mod="aims"
-            text={t("Önümüzdeki yıllarda neyin önemli olduğu: gelişim, ilişkiler, servet, tanınma, üretmek.")}
+            text={t(
+              "Önümüzdeki yıllarda neyin önemli olduğu: gelişim, ilişkiler, servet, tanınma, üretmek.",
+            )}
           />
         ) : (
           <>
@@ -567,12 +576,16 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
             <Empty
               start={start}
               mod="inner"
-              text={t("Zor duygularla nasıl çalıştığın. Hiçbir raporda ve eşleşmede kullanılmaz.")}
+              text={t(
+                "Zor duygularla nasıl çalıştığın. Hiçbir raporda ve eşleşmede kullanılmaz.",
+              )}
             />
             <Empty
               start={start}
               mod="basics"
-              text={t("Özerklik, yetkinlik ve bağlılık ihtiyaçların son haftalarda ne kadar karşılanıyor.")}
+              text={t(
+                "Özerklik, yetkinlik ve bağlılık ihtiyaçların son haftalarda ne kadar karşılanıyor.",
+              )}
             />
           </>
         ) : (
@@ -592,7 +605,7 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
                   ["relatedness", t("Bağlılık")],
                 ].map(([k, tv]) => (
                   <div key={k} className={"need" + (f[k] <= 2.6 ? " low" : "")}>
-                    <b>{f[k]}</b>
+                    <b>{f[k] == null ? f[k] : number(f[k])}</b>
                     <span>{tv}</span>
                   </div>
                 ))}
@@ -636,7 +649,9 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           <Empty
             start={start}
             mod="work"
-            text={t("Bir projede hangi rolde güçlü olduğun ve nasıl çalıştığın. Proje partnerliği raporunu açar.")}
+            text={t(
+              "Bir projede hangi rolde güçlü olduğun ve nasıl çalıştığın. Proje partnerliği raporunu açar.",
+            )}
           />
         ) : (
           <>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sections, mini, modular, group } from "../core/tr.mjs";
-import { t, N_, cat } from "./i18n";
+import { t, N_, cat, LangSwitch } from "./i18n";
 import { SpecialConsent, specialKeys } from "./special";
 import { ArrowLeft, X } from "lucide-react";
 
@@ -165,7 +165,6 @@ export const resume = (p, keys) =>
     keys.findIndex((k) => !p.answers[k]?.x),
   );
 
-
 export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
   const [i, setI] = useState(at);
   const timer = useRef();
@@ -232,6 +231,7 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
         <span className="count">
           {i + 1}/{keys.length}
         </span>
+        <LangSwitch className="compact" />
         <button className="icon" aria-label={t("Kapat")} onClick={onExit}>
           <X />
         </button>

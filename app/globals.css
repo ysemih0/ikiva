@@ -2120,6 +2120,12 @@ input[hidden] {
   margin-left: auto;
 }
 /* Dar ekranda üst çubukta yalnız diğer dile geçiş düğmesi kalır. */
+.langs.compact button.on {
+  display: none;
+}
+.langs.compact {
+  border: 0;
+}
 @media (max-width: 540px) {
   .ik-head .langs button.on,
   .pagehead .langs button.on {

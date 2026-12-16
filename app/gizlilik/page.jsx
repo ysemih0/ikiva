@@ -1,6 +1,6 @@
 import { Brand } from "../home";
 import { Kunye, Translated, usePolicy } from "../kunye";
-import { t, N_, rich, href, home } from "../i18n";
+import { t, N_, rich, href, home, LangSwitch } from "../i18n";
 export const metadata = { title: N_("Gizlilik | İkiva") };
 const retention = [
   [
@@ -57,7 +57,10 @@ export default function Privacy() {
   const info = usePolicy();
   return (
     <article className="doc stack">
-      <Brand />
+      <div className="between">
+        <Brand />
+        <LangSwitch />
+      </div>
       <h2>{t("Kişisel verilerin işlenmesine ilişkin aydınlatma metni")}</h2>
       <p className="muted">
         {t("İkiva · 18+ · Sürüm {0}", [info?.notice || "…"])}
