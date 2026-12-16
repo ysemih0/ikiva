@@ -68,3 +68,9 @@
 - [ ] Cloudflare DNS proxy'si gri kalmalı (turuncu olursa trafik yurt dışından geçer).
 - [ ] Gerçek kullanıcı verisini yapay zekâ araçlarına ve yurt dışı geliştirme ortamlarına aktarmama kuralını AGENTS.md'ye yaz.
 - [ ] BILIM.md: değerler maddeleri için "Schwartz'tan esinlenen" ifadesini her yerde koru; IPIP Türkçe kaynak notu ekle.
+
+
+## Atlas ve yöntem sayfası
+
+- [x] Ana sayfada atlas ve ortak rapor örneği, davet adımları ve dört moda özel yöntem bağlantıları.
+- [ ] Gerçek telefonda davet ve yöntem sayfasını ilk kullanıcılarla dene.
