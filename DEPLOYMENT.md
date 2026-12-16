@@ -166,6 +166,17 @@ ls -l /var/lib/ikiva/before-import-*.db   # varsa: shred -u /var/lib/ikiva/befor
 
 `caddy validate` hata verirse Caddyfile'ı kurma, eskisi çalışmaya devam eder. Kontrol: `systemctl list-timers ikiva-trafik.timer`, ertesi gün `sudo ikiva-trafik --verify`. Migration 0005 yayında otomatik çalışır ve öncesinde şifreli yedek alınır.
 
+### İngilizce sayfalar: Caddyfile güncellemesi (PROGRESS.md 54)
+
+Uygulama ve İngilizce arayüz otomatik yayınla gelir. /en, /en/science gibi adreslerin kendi başlık ve önizleme etiketleriyle sunulması için Caddyfile'daki `try_files {path} {path}.html /index.html` satırı gerekir. Bu adım yapılmazsa site yine çalışır (adresler uygulama kabuğuna düşer, dil URL'den seçilir), yalnız bağlantı önizlemeleri Türkçe kalır. Root olarak:
+
+```sh
+t=$(mktemp -d) && curl -fsSL https://github.com/ysemih0/ikiva/archive/cloudflare.tar.gz | tar -xz -C $t --strip-components=1
+caddy validate --config $t/deploy/vds/Caddyfile --adapter caddyfile && install -m 644 $t/deploy/vds/Caddyfile /etc/caddy/Caddyfile && systemctl reload caddy
+rm -rf $t
+curl -s https://ikiva.com.tr/en/science | grep -o '<html lang="en">'
+```
+
 ### Yedekten geri dönüşte silinenleri yeniden silme
 
 Eski bir yedek geri yüklenirse, yedekten sonra silinen profiller ve geri alınan rızalar geri gelir. Geri yüklemeden önce mevcut veritabanının bir kopyasını sakla (`/root/mevcut.db`), geri yükledikten sonra:

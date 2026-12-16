@@ -12,7 +12,6 @@ import enSeo from "../core/i18n/en/seo.mjs";
 
 export const origin = "https://ikiva.com.tr";
 const seo = { tr: trSeo, en: enSeo };
-const og = { tr: "tr_TR", en: "en_US" };
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -44,10 +43,13 @@ export function head(lang, page) {
     `<meta property="og:type" content="website" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:site_name" content="ikiva" />`,
-    `<meta property="og:locale" content="${og[lang]}" />`,
+    `<meta property="og:locale" content="${locales[lang].og}" />`,
     ...supported
       .filter((l) => l !== lang)
-      .map((l) => `<meta property="og:locale:alternate" content="${og[l]}" />`),
+      .map(
+        (l) =>
+          `<meta property="og:locale:alternate" content="${locales[l].og}" />`,
+      ),
     `<meta property="og:image" content="${origin + s.image}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
