@@ -13,10 +13,11 @@ import {
 import { core, minutes } from "./assessment";
 import { modes, modeIds } from "../core/modes.mjs";
 import "./showcase.css";
+import { t, N_, href, home, LangSwitch } from "./i18n";
 
 export function Brand() {
   return (
-    <a href="/" className="brand" aria-label="ikiva ana sayfa">
+    <a href={home()} className="brand" aria-label={t("ikiva ana sayfa")}>
       ikiva<i>.</i>
     </a>
   );
@@ -25,32 +26,48 @@ export function Brand() {
 const stories = {
   romantic: [
     Orbit,
-    "Birlikte ne kadar zaman geçirmek istersiniz?",
-    "Yakınlık, iletişim ve birlikte geçirdiğiniz zaman için ikinizin de beklentilerine bakın.",
-    "Birlikte geçireceğiniz akşamlar ikiniz için de önemli. Gün içinde ne sıklıkla yazışmak istediğinizi konuşabilirsiniz.",
+    N_("Birlikte ne kadar zaman geçirmek istersiniz?"),
+    N_(
+      "Yakınlık, iletişim ve birlikte geçirdiğiniz zaman için ikinizin de beklentilerine bakın.",
+    ),
+    N_(
+      "Birlikte geçireceğiniz akşamlar ikiniz için de önemli. Gün içinde ne sıklıkla yazışmak istediğinizi konuşabilirsiniz.",
+    ),
   ],
   friend: [
     Users,
-    "Aynı şeylere mi gülüyorsunuz?",
-    "Ortak ilgi alanlarınızı, mizahınızı ve sosyalleşme temponuzu karşılaştırın.",
-    "İkiniz de doğa yürüyüşlerini seviyorsunuz. Biriniz kalabalık gezileri, diğeriniz baş başa yürümeyi tercih ediyor.",
+    N_("Aynı şeylere mi gülüyorsunuz?"),
+    N_(
+      "Ortak ilgi alanlarınızı, mizahınızı ve sosyalleşme temponuzu karşılaştırın.",
+    ),
+    N_(
+      "İkiniz de doğa yürüyüşlerini seviyorsunuz. Biriniz kalabalık gezileri, diğeriniz baş başa yürümeyi tercih ediyor.",
+    ),
   ],
   mind: [
     MessagesSquare,
-    "Farklı düşününce sohbet nasıl ilerliyor?",
-    "Merak ettiğiniz konuları ve fikir ayrılıklarına ne kadar açık olduğunuzu keşfedin.",
-    "İkinizi de psikoloji ve felsefe heyecanlandırıyor. İlk sohbet için bir soru: Son zamanlarda hangi konuda fikrin değişti?",
+    N_("Farklı düşününce sohbet nasıl ilerliyor?"),
+    N_(
+      "Merak ettiğiniz konuları ve fikir ayrılıklarına ne kadar açık olduğunuzu keşfedin.",
+    ),
+    N_(
+      "İkinizi de psikoloji ve felsefe heyecanlandırıyor. İlk sohbet için bir soru: Son zamanlarda hangi konuda fikrin değişti?",
+    ),
   ],
   project: [
     Shapes,
-    "Birlikte bir şey üretseniz kim ne yapar?",
-    "İş bölümünü, ayırabileceğiniz zamanı ve çalışma temponuzu yan yana görün.",
-    "Biriniz planlamayı, diğeriniz uygulamayı seviyor. Başlamadan önce haftada kaç saat ayırabileceğinizi netleştirin.",
+    N_("Birlikte bir şey üretseniz kim ne yapar?"),
+    N_(
+      "İş bölümünü, ayırabileceğiniz zamanı ve çalışma temponuzu yan yana görün.",
+    ),
+    N_(
+      "Biriniz planlamayı, diğeriniz uygulamayı seviyor. Başlamadan önce haftada kaç saat ayırabileceğinizi netleştirin.",
+    ),
   ],
 };
 export function ModePicker({ active, select }) {
   return (
-    <div className="ik-options" role="group" aria-label="Bağlantı türü">
+    <div className="ik-options" role="group" aria-label={t("Bağlantı türü")}>
       {modeIds.map((id) => {
         const Icon = stories[id][0];
         return (
@@ -61,7 +78,7 @@ export function ModePicker({ active, select }) {
             onClick={() => select(id)}
           >
             <Icon size={18} aria-hidden="true" />
-            {modes[id].label}
+            {t(modes[id].label)}
           </button>
         );
       })}
@@ -106,9 +123,9 @@ function Contours({ pair }) {
 function Preview() {
   const [pair, setPair] = useState(false);
   return (
-    <section className="ik-sample" aria-label="Etkileşimli örnek">
+    <section className="ik-sample" aria-label={t("Etkileşimli örnek")}>
       <div className="ik-switch">
-        {["Kişisel atlas", "Ortak rapor"].map((s, i) => (
+        {[t("Kişisel atlas"), t("Ortak rapor")].map((s, i) => (
           <button
             key={s}
             onClick={() => setPair(Boolean(i))}
@@ -121,13 +138,19 @@ function Preview() {
       <Contours pair={pair} />
       <div aria-live="polite" className="ik-caption">
         <span className="ik-tag">
-          {pair ? "Örnek · Arkadaşlık" : "Örnek · Değerlerin"}
+          {pair ? t("Örnek · Arkadaşlık") : t("Örnek · Değerlerin")}
         </span>
-        <h3>{pair ? "Ortak merak, farklı tempo" : "Özerklik ve yenilik"}</h3>
+        <h3>
+          {pair ? t("Ortak merak, farklı tempo") : t("Özerklik ve yenilik")}
+        </h3>
         <p>
           {pair
-            ? "İkiniz de yeni yerler keşfetmeyi seviyorsunuz. Biriniz her hafta, diğeriniz ayda bir buluşmak istiyor."
-            : "Kendi kararlarını vermek ve yeni şeyler denemek, değerlerin arasında öne çıkıyor."}
+            ? t(
+                "İkiniz de yeni yerler keşfetmeyi seviyorsunuz. Biriniz her hafta, diğeriniz ayda bir buluşmak istiyor.",
+              )
+            : t(
+                "Kendi kararlarını vermek ve yeni şeyler denemek, değerlerin arasında öne çıkıyor.",
+              )}
         </p>
       </div>
     </section>
@@ -135,122 +158,146 @@ function Preview() {
 }
 const faq = [
   [
-    "Flört etmek istemesem de kullanabilir miyim?",
-    "Evet. Atlasını yalnız kendin için kullanabilir, bir arkadaşına davet gönderebilir veya sadece ilgilendiğin keşif modlarını açabilirsin. Romantik keşif ayrı çalışır.",
+    N_("Flört etmek istemesem de kullanabilir miyim?"),
+    N_(
+      "Evet. Atlasını yalnız kendin için kullanabilir, bir arkadaşına davet gönderebilir veya sadece ilgilendiğin keşif modlarını açabilirsin. Romantik keşif ayrı çalışır.",
+    ),
   ],
   [
-    "Uyum nasıl hesaplanıyor?",
-    "Her mod farklı sorulara bakar. Romantik modda iki tarafın beklentilerini ayrı ayrı hesaplarız. Birlikte üretirken iş bölümüne de bakarız. Endeks, yanıtlarınızdaki örtüşmeyi özetler.",
+    N_("Uyum nasıl hesaplanıyor?"),
+    N_(
+      "Her mod farklı sorulara bakar. Romantik modda iki tarafın beklentilerini ayrı ayrı hesaplarız. Birlikte üretirken iş bölümüne de bakarız. Endeks, yanıtlarınızdaki örtüşmeyi özetler.",
+    ),
   ],
   [
-    "Kişilik testim eşleşmeyi etkiliyor mu?",
-    "Hayır. Araştırmalar kişilik benzerliğinin ilişki tatminine ek katkısının çok küçük olduğunu gösteriyor. Kişilik profilin kendini tanıman için; kimseyi “daha iyi” ya da “daha kötü” partner diye sıralamıyoruz.",
+    N_("Kişilik testim eşleşmeyi etkiliyor mu?"),
+    N_(
+      "Hayır. Araştırmalar kişilik benzerliğinin ilişki tatminine ek katkısının çok küçük olduğunu gösteriyor. Kişilik profilin kendini tanıman için; kimseyi “daha iyi” ya da “daha kötü” partner diye sıralamıyoruz.",
+    ),
   ],
   [
-    "Cevaplarımı kim görür?",
-    "Diğer üyeler tek tek cevaplarını ve kişilik puanlarını görmez. Takma adını, yaşını, şehrini, yazdığın kısa tanıtımı ve aranızdaki uyumun özetini görür; bu özetten bazı tercihlerin çıkarılabilir.",
+    N_("Cevaplarımı kim görür?"),
+    N_(
+      "Diğer üyeler tek tek cevaplarını ve kişilik puanlarını görmez. Takma adını, yaşını, şehrini, yazdığın kısa tanıtımı ve aranızdaki uyumun özetini görür; bu özetten bazı tercihlerin çıkarılabilir.",
+    ),
   ],
   [
-    "Kayıt olmadan kullanabilir miyim?",
-    "Evet. Profilin bu tarayıcının çerezine bağlı kalır. Çerezleri silersen profilin ve sohbetlerin de gider. İstediğin an kullanıcı adı ve şifre ekleyip kalıcı yapabilirsin.",
+    N_("Kayıt olmadan kullanabilir miyim?"),
+    N_(
+      "Evet. Profilin bu tarayıcının çerezine bağlı kalır. Çerezleri silersen profilin ve sohbetlerin de gider. İstediğin an kullanıcı adı ve şifre ekleyip kalıcı yapabilirsin.",
+    ),
   ],
   [
-    "Fotoğraf hiç yok mu?",
-    "Kartlarda yok. İstersen bir fotoğraf eklersin; sadece eşleştiğin kişi, eşleşmeden 10 dakika sonra görür. O da eklemediyse ikinize de açılmaz.",
+    N_("Fotoğraf hiç yok mu?"),
+    N_(
+      "Kartlarda yok. İstersen bir fotoğraf eklersin; sadece eşleştiğin kişi, eşleşmeden 10 dakika sonra görür. O da eklemediyse ikinize de açılmaz.",
+    ),
   ],
-  ["Ücretli mi?", "Hayır. Reklam da yok."],
+  [N_("Ücretli mi?"), N_("Hayır. Reklam da yok.")],
 ];
 export function Landing({ start }) {
   const [mode, setMode] = useState("friend");
-  const [, question, body, example] = stories[mode];
+  const [, question, body, example] = stories[mode].map((x) =>
+    typeof x === "string" ? t(x) : x,
+  );
   return (
     <div className="ik-page">
       <header className="ik-head">
         <Brand />
         <nav>
-          <a href="/bilim">Bilimsel yöntem</a>
+          <LangSwitch />
+          <a href={href("science")}>{t("Bilimsel yöntem")}</a>
           <button className="outline" onClick={() => start("login")}>
-            Giriş
+            {t("Giriş")}
           </button>
         </nav>
       </header>
       <main>
         <section className="ik-intro">
           <div>
-            <span className="ik-tag">Kişilik ve uyum · 18+</span>
+            <span className="ik-tag">{t("Kişilik ve uyum · 18+")}</span>
             <h1>
-              Önce kendini tanı.
+              {t("Önce kendini tanı.")}
               <br />
-              <em>Sonra uyumu bul.</em>
+              <em>{t("Sonra uyumu bul.")}</em>
             </h1>
             <p className="ik-lead">
-              Kişisel atlasında değerlerini, meraklarını ve ilişkide neye
-              ihtiyaç duyduğunu keşfet. Birini davet et, nerede buluştuğunuzu
-              birlikte görün.
+              {t(
+                "Kişisel atlasında değerlerini, meraklarını ve ilişkide neye ihtiyaç duyduğunu keşfet. Birini davet et, nerede buluştuğunuzu birlikte görün.",
+              )}
             </p>
             <div className="ik-actions">
               <button className="primary" onClick={() => start("guest")}>
-                Atlasımı oluştur <ArrowRight size={19} />
+                {t("Atlasımı oluştur")} <ArrowRight size={19} />
               </button>
               <a href="#davet">
                 <Link2 size={18} />
-                Davetle karşılaştır
+                {t("Davetle karşılaştır")}
               </a>
             </div>
             <p className="ik-fine">
-              Ücretsiz · Yaklaşık {minutes(core)} dakika · Kayıt şart değil
+              {t("Ücretsiz · Yaklaşık {0} dakika · Kayıt şart değil", [
+                minutes(core),
+              ])}
             </p>
           </div>
           <Preview />
         </section>
         <section className="ik-section" id="modlar">
-          <span className="ik-tag">Dört bağlantı türü</span>
-          <h2>Kiminle, ne için?</h2>
+          <span className="ik-tag">{t("Dört bağlantı türü")}</span>
+          <h2>{t("Kiminle, ne için?")}</h2>
           <p className="ik-text">
-            Tanıdığın biriyle karşılaştırabilir veya ilgini çeken modları ayrı
-            ayrı açıp yeni insanlarla tanışabilirsin. Keşif kartlarında fotoğraf
-            yok.
+            {t(
+              "Tanıdığın biriyle karşılaştırabilir veya ilgini çeken modları ayrı ayrı açıp yeni insanlarla tanışabilirsin. Keşif kartlarında fotoğraf yok.",
+            )}
           </p>
           <ModePicker active={mode} select={setMode} />
           <div className="ik-demo" aria-live="polite">
             <div>
               <h3>{question}</h3>
               <p>{body}</p>
-              <a href={"/bilim#" + mode}>
-                Nasıl hesaplanıyor? <ArrowUpRight size={16} />
+              <a href={href("science", "#" + mode)}>
+                {t("Nasıl hesaplanıyor?")} <ArrowUpRight size={16} />
               </a>
             </div>
             <div>
-              <span className="ik-tag">Örnek karşılaştırma</span>
+              <span className="ik-tag">{t("Örnek karşılaştırma")}</span>
               <p>{example}</p>
             </div>
           </div>
         </section>
         <section className="ik-section ik-invite" id="davet">
           <div>
-            <span className="ik-tag">Davetle karşılaştır</span>
-            <h2>Aklında biri var mı?</h2>
+            <span className="ik-tag">{t("Davetle karşılaştır")}</span>
+            <h2>{t("Aklında biri var mı?")}</h2>
             <p className="ik-text">
-              Partnerinle, arkadaşınla ya da bir projeye birlikte başlamak
-              istediğin kişiyle deneyebilirsin. Keşfi açman gerekmiyor.
+              {t(
+                "Partnerinle, arkadaşınla ya da bir projeye birlikte başlamak istediğin kişiyle deneyebilirsin. Keşfi açman gerekmiyor.",
+              )}
             </p>
             <button className="primary" onClick={() => start("guest")}>
-              Atlasımla başla <ArrowRight size={18} />
+              {t("Atlasımla başla")} <ArrowRight size={18} />
             </button>
           </div>
           <ol>
             {[
               [
-                "Atlasını oluştur",
-                "Kısa değerlendirmeyi tamamla. İstediğin zaman yeni bölümler ekleyebilir veya atlas kartını indirebilirsin.",
+                t("Atlasını oluştur"),
+                t(
+                  "Kısa değerlendirmeyi tamamla. İstediğin zaman yeni bölümler ekleyebilir veya atlas kartını indirebilirsin.",
+                ),
               ],
               [
-                "Bağlantını gönder",
-                "Atlasında “Karşılaştırma daveti oluştur” seçeneğine dokun. Türü seçip 7 gün geçerli bağlantıyı paylaş.",
+                t("Bağlantını gönder"),
+                t(
+                  "Atlasında “Karşılaştırma daveti oluştur” seçeneğine dokun. Türü seçip 7 gün geçerli bağlantıyı paylaş.",
+                ),
               ],
               [
-                "Birlikte inceleyin",
-                "İkiniz de onaylayınca ortak rapor açılır. Tek tek yanıtlarınız ve kişilik puanlarınız size özel kalır.",
+                t("Birlikte inceleyin"),
+                t(
+                  "İkiniz de onaylayınca ortak rapor açılır. Tek tek yanıtlarınız ve kişilik puanlarınız size özel kalır.",
+                ),
               ],
             ].map(([title, desc]) => (
               <li key={title}>
@@ -262,19 +309,19 @@ export function Landing({ start }) {
         </section>
         <section className="ik-section ik-faq">
           <div>
-            <h2>Merak edilenler</h2>
-            <a href="/bilim">
-              <Compass size={18} /> Yöntem ve kaynaklar
+            <h2>{t("Merak edilenler")}</h2>
+            <a href={href("science")}>
+              <Compass size={18} /> {t("Yöntem ve kaynaklar")}
             </a>
           </div>
           <div>
             {faq.map(([q, a]) => (
               <details key={q}>
                 <summary>
-                  {q}
+                  {t(q)}
                   <Plus size={18} />
                 </summary>
-                <p>{a}</p>
+                <p>{t(a)}</p>
               </details>
             ))}
           </div>
@@ -282,11 +329,12 @@ export function Landing({ start }) {
       </main>
       <footer className="ik-foot">
         <Brand />
-        <button onClick={() => start("signup")}>Hesap aç</button>
-        <a href="/gizlilik">Gizlilik</a>
-        <a href="/kosullar">Kullanım Koşulları</a>
-        <a href="/yonetim">Yönetim</a>
+        <button onClick={() => start("signup")}>{t("Hesap aç")}</button>
+        <a href={href("privacy")}>{t("Gizlilik")}</a>
+        <a href={href("terms")}>{t("Kullanım Koşulları")}</a>
+        <a href="/yonetim">{t("Yönetim")}</a>
         <span>18+</span>
+        <LangSwitch />
       </footer>
     </div>
   );

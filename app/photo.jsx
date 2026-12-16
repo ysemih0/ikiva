@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { api } from "./api";
+import { t, N_ } from "./i18n";
 
 // Re-encoding through a canvas keeps the upload small and drops EXIF data such as GPS location.
 export async function shrink(file) {
@@ -17,7 +18,7 @@ export async function shrink(file) {
     const url = canvas.toDataURL("image/jpeg", q);
     if (url.length < 380000) return url;
   }
-  throw Error("Fotoğraf çok büyük. Başka bir fotoğraf dene.");
+  throw Error(t("Fotoğraf çok büyük. Başka bir fotoğraf dene."));
 }
 
 export function PhotoPicker({ photo, setPhoto, tell }) {
@@ -30,9 +31,9 @@ export function PhotoPicker({ photo, setPhoto, tell }) {
       const data = await shrink(file);
       await api("photo", { data });
       setPhoto(data);
-      tell("Reveal fotoğrafın kaydedildi.");
+      tell(t("Reveal fotoğrafın kaydedildi."));
     } catch (e) {
-      tell(e.message || "Fotoğraf okunamadı.");
+      tell(e.message || t("Fotoğraf okunamadı."));
     } finally {
       setBusy(false);
       input.current.value = "";
@@ -45,10 +46,10 @@ export function PhotoPicker({ photo, setPhoto, tell }) {
         className={"frame" + (photo ? " filled" : "")}
         onClick={() => input.current.click()}
         disabled={busy}
-        aria-label="Fotoğraf seç"
+        aria-label={t("Fotoğraf seç")}
       >
         {photo ? (
-          <img src={photo} alt="Reveal fotoğrafın" />
+          <img src={photo} alt={t("Reveal fotoğrafın")} />
         ) : (
           <Camera size={34} />
         )}
@@ -67,7 +68,7 @@ export function PhotoPicker({ photo, setPhoto, tell }) {
           disabled={busy}
           onClick={() => input.current.click()}
         >
-          {busy ? "Yükleniyor…" : photo ? "Değiştir" : "Fotoğraf seç"}
+          {busy ? t("Yükleniyor…") : photo ? t("Değiştir") : t("Fotoğraf seç")}
         </button>
         {photo && (
           <button
@@ -86,7 +87,7 @@ export function PhotoPicker({ photo, setPhoto, tell }) {
               }
             }}
           >
-            <Trash2 size={16} /> Kaldır
+            <Trash2 size={16} /> {t("Kaldır")}
           </button>
         )}
       </div>
@@ -95,9 +96,9 @@ export function PhotoPicker({ photo, setPhoto, tell }) {
 }
 
 const reasons = [
-  "Yapay zekâ ile üretilmiş gibi",
-  "Başkasına ait / internetten alınmış",
-  "Uygunsuz içerik",
+  N_("Yapay zekâ ile üretilmiş gibi"),
+  N_("Başkasına ait / internetten alınmış"),
+  N_("Uygunsuz içerik"),
 ];
 
 export function PhotoSheet({ chat, photo, close, tell }) {
@@ -111,7 +112,7 @@ export function PhotoSheet({ chat, photo, close, tell }) {
         <strong>{chat.name}</strong>
         {!report ? (
           <button className="outline" onClick={() => setReport(true)}>
-            Sahte mi duruyor? Şikâyet et
+            {t("Sahte mi duruyor? Şikâyet et")}
           </button>
         ) : (
           <form
@@ -126,7 +127,7 @@ export function PhotoSheet({ chat, photo, close, tell }) {
                   kind: "photo",
                   reason: "Fotoğraf: " + reason + (note ? " · " + note : ""),
                 });
-                tell("Şikâyetin alındı. Fotoğrafı inceleyeceğiz.");
+                tell(t("Şikâyetin alındı. Fotoğrafı inceleyeceğiz."));
                 close();
               } catch (x) {
                 tell(x.message);
@@ -143,7 +144,7 @@ export function PhotoSheet({ chat, photo, close, tell }) {
                   className={"chip" + (reason === r ? " on" : "")}
                   onClick={() => setReason(r)}
                 >
-                  {r}
+                  {t(r)}
                 </button>
               ))}
             </div>
@@ -151,15 +152,15 @@ export function PhotoSheet({ chat, photo, close, tell }) {
               name="note"
               rows={2}
               maxLength={200}
-              placeholder="İstersen kısa bir not ekle"
+              placeholder={t("İstersen kısa bir not ekle")}
             />
             <button className="primary" disabled={busy}>
-              Şikâyeti gönder
+              {t("Şikâyeti gönder")}
             </button>
           </form>
         )}
         <button className="quiet" onClick={close}>
-          Kapat
+          {t("Kapat")}
         </button>
       </div>
     </div>

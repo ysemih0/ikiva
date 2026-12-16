@@ -1,11 +1,6 @@
 import { profile, top } from "./model.mjs";
-import {
-  modular,
-  values,
-  traits,
-  interests as interestList,
-  roles,
-} from "./tr.mjs";
+import { modular, traits, roles } from "./tr.mjs";
+import { translator, N_ } from "./i18n/index.mjs";
 // Kişisel atlas: keşif modüllerinin alt boyut puanları ve kural tabanlı içgörüler.
 // Hiçbir puan norm, yüzdelik veya tanı değildir. Her içgörü kanıt düzeyini taşır:
 //   bulgu: yayımlanmış araştırma bulgusu (kişiye değil, gruplara ilişkin ortalama ilişki)
@@ -15,7 +10,6 @@ import {
 export const version = "atlas-0.1";
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const r1 = (x) => Math.round(x * 10) / 10;
-const name = (i) => values[i].split(" · ")[0];
 
 // Bir alt boyutun bütün maddeleri yanıtlandıysa 1–5 ortalaması, değilse null. Kısmi ortalama yok.
 export function facets(p) {
@@ -74,7 +68,9 @@ const opposed = [
 ];
 
 const done = (x) => x != null;
-export function atlas(p) {
+// t: dile bağlı çevirici (core/i18n). Puanlar ve kurallar dilden bağımsızdır; yalnız metin değişir.
+export function atlas(p, t = translator()) {
+  const name = (i) => t.item(1, i).split(" · ")[0];
   const base = profile(p);
   const f = facets(p);
   const best = top(base.centered);
@@ -88,30 +84,33 @@ export function atlas(p) {
     const h =
       Math.abs(ax.change) >= 0.75
         ? ax.change > 0
-          ? "değişime açıklık"
-          : "korumacılık"
+          ? t("değişime açıklık")
+          : t("korumacılık")
         : null;
     const v =
       Math.abs(ax.transcend) >= 0.75
         ? ax.transcend > 0
-          ? "öz-aşkınlık"
-          : "öz-geliştirme"
+          ? t("öz-aşkınlık")
+          : t("öz-geliştirme")
         : null;
     if (h || v)
       add(
         "values",
         "kuram",
-        "Değerlerinin yönü",
-        "Schwartz'ın modelinde on değer bir çember oluşturur ve iki eksende toplanır. Senin önceliklerin " +
-          [h, v].filter(Boolean).join(" ve ") +
-          " yönüne kayıyor. Bu bir iyi-kötü sıralaması değil; hangi motivasyonların sana yön verdiğini gösterir.",
+        t("Değerlerinin yönü"),
+        t(
+          "Schwartz'ın modelinde on değer bir çember oluşturur ve iki eksende toplanır. Senin önceliklerin {0} yönüne kayıyor. Bu bir iyi-kötü sıralaması değil; hangi motivasyonların sana yön verdiğini gösterir.",
+          [[h, v].filter(Boolean).join(t(" ve "))],
+        ),
       );
     else
       add(
         "values",
         "kuram",
-        "Dengeli bir değer profili",
-        "Değerlerin çemberin bir tarafına belirgin biçimde yığılmıyor. Farklı motivasyonları bir arada tutuyorsun; seçim anlarında hangisinin öne çıktığını gözlemlemek ilginç olabilir.",
+        t("Dengeli bir değer profili"),
+        t(
+          "Değerlerin çemberin bir tarafına belirgin biçimde yığılmıyor. Farklı motivasyonları bir arada tutuyorsun; seçim anlarında hangisinin öne çıktığını gözlemlemek ilginç olabilir.",
+        ),
       );
     const tension = opposed.find(
       ([a, b]) => best.includes(a) && best.includes(b),
@@ -120,11 +119,11 @@ export function atlas(p) {
       add(
         "values",
         "kuram",
-        "İçindeki çekişme",
-        name(tension[0]) +
-          " ve " +
-          name(tension[1]) +
-          " ikisi de en önem verdiklerin arasında, ama modelde karşıt yönlere çekerler. Karar verirken iki ses duyuyorsan nedeni bu olabilir; ikisini birden besleyen seçenekleri aramak işe yarar.",
+        t("İçindeki çekişme"),
+        t(
+          "{0} ve {1} ikisi de en önem verdiklerin arasında, ama modelde karşıt yönlere çekerler. Karar verirken iki ses duyuyorsan nedeni bu olabilir; ikisini birden besleyen seçenekleri aramak işe yarar.",
+          [name(tension[0]), name(tension[1])],
+        ),
       );
   }
   // Kişilik ile değerlerin tutarlılığı
@@ -135,15 +134,19 @@ export function atlas(p) {
       add(
         "cross",
         "yorum",
-        "Merak ekseni",
-        "Fikirlere açıklığın yüksek ve özerklikle yeniliğe değer veriyorsun. Kişiliğin ile değerlerin aynı yöne bakıyor: keşfetmek senin için hem doğal hem önemli.",
+        t("Merak ekseni"),
+        t(
+          "Fikirlere açıklığın yüksek ve özerklikle yeniliğe değer veriyorsun. Kişiliğin ile değerlerin aynı yöne bakıyor: keşfetmek senin için hem doğal hem önemli.",
+        ),
       );
     else if (op <= 2.6 && novelty > 1)
       add(
         "cross",
         "yorum",
-        "İstek ile alışkanlık arasında",
-        "Yeniliğe ve özerkliğe değer veriyorsun ama soyut fikirlerle uğraşmak gündelik tarzın değil. Keşif senin için düşünceden çok deneyimle gelebilir.",
+        t("İstek ile alışkanlık arasında"),
+        t(
+          "Yeniliğe ve özerkliğe değer veriyorsun ama soyut fikirlerle uğraşmak gündelik tarzın değil. Keşif senin için düşünceden çok deneyimle gelebilir.",
+        ),
       );
   }
   // Düşünme tarzı
@@ -152,23 +155,29 @@ export function atlas(p) {
       add(
         "thinking",
         "yorum",
-        "İyi bir tartışma partneri",
-        "Zor sorularla uğraşmayı seviyor ve kendi görüşünü sınamaya açıksın. Fikirlerin çarpıştığı sohbetler sana muhtemelen enerji verir.",
+        t("İyi bir tartışma partneri"),
+        t(
+          "Zor sorularla uğraşmayı seviyor ve kendi görüşünü sınamaya açıksın. Fikirlerin çarpıştığı sohbetler sana muhtemelen enerji verir.",
+        ),
       );
     else if (f.nfc >= 3.7 && f.open <= 2.7)
       add(
         "thinking",
         "kuram",
-        "Derin ama kararlı",
-        "Düşünmekten keyif alıyorsun, ama vardığın sonuçları yeniden açmaya daha az isteklisin. Aktif açık fikirlilik araştırmalarında karşıt kanıtı bilinçli aramak daha isabetli yargılarla ilişkili bulundu; bir dahaki tartışmada karşı tarafın en güçlü argümanını kendin kurmayı dene.",
+        t("Derin ama kararlı"),
+        t(
+          "Düşünmekten keyif alıyorsun, ama vardığın sonuçları yeniden açmaya daha az isteklisin. Aktif açık fikirlilik araştırmalarında karşıt kanıtı bilinçli aramak daha isabetli yargılarla ilişkili bulundu; bir dahaki tartışmada karşı tarafın en güçlü argümanını kendin kurmayı dene.",
+        ),
       );
   }
   if (done(f.curious) && f.curious >= 4)
     add(
       "thinking",
       "bulgu",
-      "Merak bir kaynak",
-      "Bilgiye duyduğun merak güçlü görünüyor. Epistemik merak araştırmalarında bu eğilim öğrenmeye daha fazla zaman ayırmak ve yeni bilgiyi daha iyi hatırlamakla ilişkili bulundu.",
+      t("Merak bir kaynak"),
+      t(
+        "Bilgiye duyduğun merak güçlü görünüyor. Epistemik merak araştırmalarında bu eğilim öğrenmeye daha fazla zaman ayırmak ve yeni bilgiyi daha iyi hatırlamakla ilişkili bulundu.",
+      ),
     );
   // Duygular
   if (done(f.flex)) {
@@ -176,42 +185,50 @@ export function atlas(p) {
       add(
         "inner",
         "kuram",
-        "Zor duygular yön verdiğinde",
-        "Rahatsız edici düşünce ve duygular bazen yapmak istediklerinin önüne geçiyor gibi. Kabul ve kararlılık yaklaşımı duyguyu yok etmeye çalışmak yerine onunla birlikte küçük bir adım atmayı önerir" +
-          (best.length
-            ? ": örneğin bu hafta " +
-              name(best[0]) +
-              " değerine dönük tek bir küçük şey."
-            : "."),
+        t("Zor duygular yön verdiğinde"),
+        best.length
+          ? t(
+              "Rahatsız edici düşünce ve duygular bazen yapmak istediklerinin önüne geçiyor gibi. Kabul ve kararlılık yaklaşımı duyguyu yok etmeye çalışmak yerine onunla birlikte küçük bir adım atmayı önerir: örneğin bu hafta {0} değerine dönük tek bir küçük şey.",
+              [name(best[0])],
+            )
+          : t(
+              "Rahatsız edici düşünce ve duygular bazen yapmak istediklerinin önüne geçiyor gibi. Kabul ve kararlılık yaklaşımı duyguyu yok etmeye çalışmak yerine onunla birlikte küçük bir adım atmayı önerir.",
+            ),
       );
     else if (f.flex >= 3.8)
       add(
         "inner",
         "kuram",
-        "Esneklik payın var",
-        "Zor duygular yaşarken de önem verdiğin şeye yönelebildiğini söylüyorsun. Psikolojik esneklik kuramında bu, değer odaklı yaşamın temel becerisi sayılır.",
+        t("Esneklik payın var"),
+        t(
+          "Zor duygular yaşarken de önem verdiğin şeye yönelebildiğini söylüyorsun. Psikolojik esneklik kuramında bu, değer odaklı yaşamın temel becerisi sayılır.",
+        ),
       );
   }
   if (done(f.hold) && f.hold >= 3.8)
     add(
       "inner",
       "bulgu",
-      "Duygularını saklama eğilimi",
-      "Duygularını çoğu zaman içinde tutuyorsun. Gross ve John'un çalışmalarında duygu bastırmayı sık kullananlar ortalamada daha az yakınlık ve sosyal destek bildirdi. Bu bir zaaf değil, bir alışkanlık; güvendiğin biriyle küçük bir paylaşım farkı görmenin yolu olabilir.",
+      t("Duygularını saklama eğilimi"),
+      t(
+        "Duygularını çoğu zaman içinde tutuyorsun. Gross ve John'un çalışmalarında duygu bastırmayı sık kullananlar ortalamada daha az yakınlık ve sosyal destek bildirdi. Bu bir zaaf değil, bir alışkanlık; güvendiğin biriyle küçük bir paylaşım farkı görmenin yolu olabilir.",
+      ),
     );
   if (done(f.reframe) && f.reframe >= 4)
     add(
       "inner",
       "bulgu",
-      "Yeniden çerçeveleme",
-      "Zor durumlara farklı bir açıdan bakabildiğini söylüyorsun. Bilişsel yeniden değerlendirme araştırmalarda ortalamada daha fazla olumlu duygu ve iyi oluşla ilişkili.",
+      t("Yeniden çerçeveleme"),
+      t(
+        "Zor durumlara farklı bir açıdan bakabildiğini söylüyorsun. Bilişsel yeniden değerlendirme araştırmalarda ortalamada daha fazla olumlu duygu ve iyi oluşla ilişkili.",
+      ),
     );
   // Temel ihtiyaçlar
   const needs = ["autonomy", "competence", "relatedness"];
   const needName = {
-    autonomy: "özerklik",
-    competence: "yetkinlik",
-    relatedness: "ilişkili olma",
+    autonomy: t("özerklik"),
+    competence: t("yetkinlik"),
+    relatedness: t("ilişkili olma"),
   };
   if (needs.every((k) => done(f[k]))) {
     const low = needs.filter((k) => f[k] <= 2.6).sort((a, b) => f[a] - f[b]);
@@ -219,31 +236,38 @@ export function atlas(p) {
       add(
         "needs",
         "bulgu",
-        "Daha az beslenen ihtiyaç",
-        "Son haftalarda " +
-          needName[low[0]] +
-          " ihtiyacın daha az karşılanıyor görünüyor. Öz-belirleme kuramı çalışmalarında üç temel ihtiyacın karşılanması iyi oluşla tutarlı biçimde ilişkili. Bu ölçüm anlık; birkaç hafta sonra yeniden bakmak değişimi gösterir.",
+        t("Daha az beslenen ihtiyaç"),
+        t(
+          "Son haftalarda {0} ihtiyacın daha az karşılanıyor görünüyor. Öz-belirleme kuramı çalışmalarında üç temel ihtiyacın karşılanması iyi oluşla tutarlı biçimde ilişkili. Bu ölçüm anlık; birkaç hafta sonra yeniden bakmak değişimi gösterir.",
+          [needName[low[0]]],
+        ),
       );
     else if (needs.every((k) => f[k] >= 3.7))
       add(
         "needs",
         "bulgu",
-        "İhtiyaçların karşılanıyor",
-        "Özerklik, yetkinlik ve ilişkili olma ihtiyaçların son haftalarda iyi karşılanıyor görünüyor. Öz-belirleme kuramında bu üçü iyi oluşun temel besinleri sayılır.",
+        t("İhtiyaçların karşılanıyor"),
+        t(
+          "Özerklik, yetkinlik ve ilişkili olma ihtiyaçların son haftalarda iyi karşılanıyor görünüyor. Öz-belirleme kuramında bu üçü iyi oluşun temel besinleri sayılır.",
+        ),
       );
     if (base.centered && best.includes(0) && f.autonomy <= 2.6)
       add(
         "cross",
         "yorum",
-        "Değer ile yaşantı arasında boşluk",
-        "Özerkliği en önemli değerlerinden sayıyorsun ama şu sıralar seçimlerinin sana ait olmadığını hissediyorsun. Bu fark, nereden başlayacağına dair güçlü bir ipucu olabilir.",
+        t("Değer ile yaşantı arasında boşluk"),
+        t(
+          "Özerkliği en önemli değerlerinden sayıyorsun ama şu sıralar seçimlerinin sana ait olmadığını hissediyorsun. Bu fark, nereden başlayacağına dair güçlü bir ipucu olabilir.",
+        ),
       );
     if (base.attach[0] >= 3.7 && f.relatedness <= 2.6)
       add(
         "cross",
         "yorum",
-        "Bağ ihtiyacı",
-        "Yakın ilişkilerde belirsizliğe duyarlısın ve son haftalarda bağlılık hissin düşük. Bu ikisi birbirini besleyebilir; güvendiğin insanlarla temas sıklığını artırmak iki tarafa da iyi gelebilir.",
+        t("Bağ ihtiyacı"),
+        t(
+          "Yakın ilişkilerde belirsizliğe duyarlısın ve son haftalarda bağlılık hissin düşük. Bu ikisi birbirini besleyebilir; güvendiğin insanlarla temas sıklığını artırmak iki tarafa da iyi gelebilir.",
+        ),
       );
   }
   // Yaşam amaçları
@@ -253,84 +277,100 @@ export function atlas(p) {
       "aims",
       "bulgu",
       d >= 0.5
-        ? "İçsel amaçlar önde"
+        ? t("İçsel amaçlar önde")
         : d <= -0.5
-          ? "Dışsal amaçlar önde"
-          : "Dengeli amaçlar",
+          ? t("Dışsal amaçlar önde")
+          : t("Dengeli amaçlar"),
       (d >= 0.5
-        ? "Gelişim, ilişkiler, topluluk ve sağlık senin için servet, ün ve imajdan daha önemli."
+        ? t(
+            "Gelişim, ilişkiler, topluluk ve sağlık senin için servet, ün ve imajdan daha önemli.",
+          )
         : d <= -0.5
-          ? "Servet, tanınma ve imaj şu sıralar gelişim ve ilişkilerden daha önde."
-          : "İçsel ve dışsal amaçlara benzer önem veriyorsun.") +
-        " Kasser ve Ryan'ın çalışmalarında dışsal amaçların göreli ağırlığı arttıkça iyi oluş ortalamada düşük bulundu. Bu bir yargı değil; amaçların neden önemli olduğu da en az ne olduğu kadar belirleyici.",
+          ? t(
+              "Servet, tanınma ve imaj şu sıralar gelişim ve ilişkilerden daha önde.",
+            )
+          : t("İçsel ve dışsal amaçlara benzer önem veriyorsun.")) +
+        " " +
+        t(
+          "Kasser ve Ryan'ın çalışmalarında dışsal amaçların göreli ağırlığı arttıkça iyi oluş ortalamada düşük bulundu. Bu bir yargı değil; amaçların neden önemli olduğu da en az ne olduğu kadar belirleyici.",
+        ),
     );
   }
   // Mizah
   const hum = Object.entries(f.humor).filter(([, x]) => x);
   if (hum.length === 6) {
     const label = {
-      wit: "zekice ve sözel",
-      absurd: "absürt",
-      dark: "kara",
-      tease: "iğneleyici",
-      warm: "ortamı yumuşatan",
-      cope: "zorlukla baş etmeye yarayan",
+      wit: t("zekice ve sözel"),
+      absurd: t("absürt"),
+      dark: t("kara"),
+      tease: t("iğneleyici"),
+      warm: t("ortamı yumuşatan"),
+      cope: t("zorlukla baş etmeye yarayan"),
     };
     const fav = hum.filter(([, x]) => x >= 4).map(([k]) => label[k]);
     if (fav.length)
       add(
         "humor",
         "yorum",
-        "Mizah imzan",
-        "Mizahın " +
-          fav.slice(0, 3).join(", ") +
-          " tarafta. Arkadaşlıkta ortak mizah, birbirini anlamanın en hızlı kısa yollarından biri.",
+        t("Mizah imzan"),
+        t(
+          "Mizahın {0} tarafta. Arkadaşlıkta ortak mizah, birbirini anlamanın en hızlı kısa yollarından biri.",
+          [fav.slice(0, 3).join(", ")],
+        ),
       );
     if (f.humor.warm >= 4 || f.humor.cope >= 4)
       add(
         "humor",
         "bulgu",
-        "Mizahın iyi geliyor",
-        "İnsanları yakınlaştıran ve zor anlarda bakış açısı kazandıran mizah, Martin ve arkadaşlarının çalışmalarında iyi oluş ve ilişki doyumuyla ilişkili bulundu.",
+        t("Mizahın iyi geliyor"),
+        t(
+          "İnsanları yakınlaştıran ve zor anlarda bakış açısı kazandıran mizah, Martin ve arkadaşlarının çalışmalarında iyi oluş ve ilişki doyumuyla ilişkili bulundu.",
+        ),
       );
   }
   // İlgi alanları
   const ints = f.interests
-    .map((x, i) => ({ i, x, label: interestList[i][0] }))
+    .map((x, i) => ({ i, x, label: t.item(12, i) }))
     .filter((t) => t.x);
   const hot = ints.filter((t) => t.x >= 4).sort((a, b) => b.x - a.x);
   const has = (...ids) => ids.every((id) => hot.some((t) => t.i === id));
   const blends = [
     [
       [3, 4],
-      "İnsan zihni",
-      "felsefe ve psikoloji aynı soruya iki kapıdan bakar: insan nedir",
+      t("İnsan zihni"),
+      t("felsefe ve psikoloji aynı soruya iki kapıdan bakar: insan nedir"),
     ],
     [
       [2, 10],
-      "Kurucu",
-      "teknoloji ve girişim ilgin bir şey inşa etme eğilimine işaret edebilir",
+      t("Kurucu"),
+      t(
+        "teknoloji ve girişim ilgin bir şey inşa etme eğilimine işaret edebilir",
+      ),
     ],
     [
       [0, 1],
-      "Biçimsel merak",
-      "bilim ve matematik, dünyayı modellerle anlama isteğinin iki yüzü",
+      t("Biçimsel merak"),
+      t("bilim ve matematik, dünyayı modellerle anlama isteğinin iki yüzü"),
     ],
     [
       [6, 7],
-      "Hikâye anlatıcısı",
-      "edebiyat ve sinema: anlatılara ve karakterlere ilgi",
+      t("Hikâye anlatıcısı"),
+      t("edebiyat ve sinema: anlatılara ve karakterlere ilgi"),
     ],
     [
       [8, 9],
-      "Üretken estet",
-      "müzik ve görsel sanatlar: biçim ve duyguya ilgi",
+      t("Üretken estet"),
+      t("müzik ve görsel sanatlar: biçim ve duyguya ilgi"),
     ],
-    [[1, 10], "Nicel düşünür", "matematik ve ekonomi: sayılarla karar verme"],
+    [
+      [1, 10],
+      t("Nicel düşünür"),
+      t("matematik ve ekonomi: sayılarla karar verme"),
+    ],
   ];
   for (const [ids, title, text] of blends)
     if (has(...ids))
-      add("interests", "yorum", title, "İlgi haritanda " + text + ".");
+      add("interests", "yorum", title, t("İlgi haritanda {0}.", [text]));
   // Birlikte üretmek
   const w = f.work;
   const roleIds = Object.keys(roles);
@@ -341,14 +381,16 @@ export function atlas(p) {
       add(
         "work",
         "yorum",
-        "Projedeki yerin",
-        "En güçlü olduğun roller: " +
-          strong.map((k) => roles[k]).join(", ") +
-          "." +
+        t("Projedeki yerin"),
+        t("En güçlü olduğun roller: {0}.", [
+          strong.map((k) => t.list("roles")[k]).join(", "),
+        ]) +
           (weak.length
-            ? " Seni en iyi tamamlayacak kişi " +
-              weak.map((k) => roles[k]).join(" ve ") +
-              " tarafında güçlü biri olabilir."
+            ? " " +
+              t(
+                "Seni en iyi tamamlayacak kişi {0} tarafında güçlü biri olabilir.",
+                [weak.map((k) => t.list("roles")[k]).join(t(" ve "))],
+              )
             : ""),
       );
   }
@@ -362,21 +404,18 @@ export function atlas(p) {
     add(
       "cross",
       "yorum",
-      "Ortamın sıcaklığı",
-      "Sosyal enerjin ve insanları rahatlatan mizahın birlikte, yeni tanıştığın gruplarda bağ kuran kişi olmana yardım ediyor olabilir.",
+      t("Ortamın sıcaklığı"),
+      t(
+        "Sosyal enerjin ve insanları rahatlatan mizahın birlikte, yeni tanıştığın gruplarda bağ kuran kişi olmana yardım ediyor olabilir.",
+      ),
     );
   const summary = [
     best.length ? name(best[0]) : null,
     hot[0]?.label,
     hum.length === 6
-      ? {
-          wit: "zekice",
-          absurd: "absürt",
-          dark: "kara",
-          tease: "iğneleyici",
-          warm: "sıcak",
-          cope: "dirençli",
-        }[hum.sort((a, b) => b[1] - a[1])[0][0]] + " mizah"
+      ? t("{0} mizah", [
+          t(humorWord[hum.sort((a, b) => b[1] - a[1])[0][0]]),
+        ])
       : null,
   ].filter(Boolean);
   return {
@@ -390,9 +429,18 @@ export function atlas(p) {
     summary,
   };
 }
+// Tek sözcüklük mizah adları; özet satırında ve arkadaşlık raporunda ("sıcak mizah").
+export const humorWord = {
+  wit: N_("zekice"),
+  absurd: N_("absürt"),
+  dark: N_("kara"),
+  tease: N_("iğneleyici"),
+  warm: N_("sıcak"),
+  cope: N_("dirençli"),
+};
 export const levels = {
-  bulgu: "Araştırma",
-  kuram: "Kuram",
-  yorum: "İkiva yorumu",
+  bulgu: N_("Araştırma"),
+  kuram: N_("Kuram"),
+  yorum: N_("İkiva yorumu"),
 };
 export { traits };

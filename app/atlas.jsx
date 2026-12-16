@@ -1,17 +1,10 @@
 import { useMemo, useState } from "react";
+import { t, N_, cat, href, rich, useLang } from "./i18n";
 import { ArrowLeft, Download, Users } from "lucide-react";
 import { atlas, levels } from "../core/atlas.mjs";
 import { MyThoughts } from "./thoughts";
 import { categories } from "../core/model.mjs";
-import {
-  traits,
-  endpoints,
-  values,
-  valueInfo,
-  priority,
-  roles,
-  aims as aimList,
-} from "../core/tr.mjs";
+import { values, roles } from "../core/tr.mjs";
 import {
   Modules,
   modules,
@@ -24,17 +17,17 @@ import {
 // Kişisel atlas. Puanlar 1–5 öz değerlendirme ortalamasıdır; norm, yüzdelik ve tanı yok.
 // İçgörüler core/atlas.mjs içinde kural tabanlı üretilir ve kanıt düzeyini taşır.
 const areas = [
-  ["ozet", "Özet"],
-  ["kisilik", "Kişilik"],
-  ["degerler", "Değerler"],
-  ["zihin", "Düşünme"],
-  ["ilgi", "İlgi"],
-  ["mizah", "Mizah"],
-  ["amaclar", "Amaçlar"],
-  ["ic", "İç dünya"],
-  ["uretim", "Üretim"],
-  ["iliski", "İlişki"],
-  ["kartlar", "Kartlar"],
+  ["ozet", N_("Özet")],
+  ["kisilik", N_("Kişilik")],
+  ["degerler", N_("Değerler")],
+  ["zihin", N_("Düşünme")],
+  ["ilgi", N_("İlgi")],
+  ["mizah", N_("Mizah")],
+  ["amaclar", N_("Amaçlar")],
+  ["ic", N_("İç dünya")],
+  ["uretim", N_("Üretim")],
+  ["iliski", N_("İlişki")],
+  ["kartlar", N_("Kartlar")],
 ];
 const insightArea = {
   values: "degerler",
@@ -55,7 +48,7 @@ function Insights({ list, area }) {
     <div className="insights">
       {xs.map((x) => (
         <article key={x.id} className={"insight lv-" + x.level}>
-          <span className="badge">{levels[x.level]}</span>
+          <span className="badge">{t(levels[x.level])}</span>
           <strong>{x.title}</strong>
           <p>{x.text}</p>
         </article>
@@ -122,7 +115,7 @@ function ValueWheel({ centered, pick, picked }) {
       viewBox="-62 -4 444 328"
       className="wheel"
       role="img"
-      aria-label="Değer çemberi"
+      aria-label={t("Değer çemberi")}
     >
       {[34, base, 104].map((r) => (
         <circle
@@ -222,7 +215,7 @@ function Empty({ text, mod, start }) {
       <p className="muted small">{text}</p>
       {m && (
         <button className="outline" onClick={() => start(m.keys)}>
-          {m.title} · başla
+          {t("{0} · başla", [t(m.title)])}
         </button>
       )}
     </div>
@@ -234,19 +227,19 @@ function share(a) {
   canvas.width = 1080;
   canvas.height = 1350;
   const g = canvas.getContext("2d");
-  const txt = (x, y, s, t, color = "#f4efe9", w = 700) => {
+  const txt = (x, y, s, tv, color = "#f4efe9", w = 700) => {
     g.fillStyle = color;
     g.font = w + " " + s + "px system-ui, sans-serif";
-    g.fillText(t, x, y);
+    g.fillText(tv, x, y);
   };
   g.fillStyle = "#0b0b0b";
   g.fillRect(0, 0, 1080, 1350);
   txt(90, 140, 64, "ikiva", "#ff5b14", 900);
-  txt(90, 260, 70, "Atlasım", "#f4efe9", 900);
+  txt(90, 260, 70, t("Atlasım"), "#f4efe9", 900);
   a.scores.forEach((x, i) => {
     if (x == null) return;
     const y = 360 + i * 118;
-    txt(90, y, 34, traits[i]);
+    txt(90, y, 34, cat().list("traits")[i]);
     g.fillStyle = "#262626";
     g.fillRect(90, y + 24, 900, 8);
     g.fillStyle = "#ff5b14";
@@ -256,20 +249,20 @@ function share(a) {
   });
   let y = 1000;
   if (a.best.length) {
-    txt(90, y, 30, "Önem verdiğim değerler", "#8f8a84", 600);
+    txt(90, y, 30, t("Önem verdiğim değerler"), "#8f8a84", 600);
     txt(90, y + 56, 42, a.best.map(valueName).join(" · "), "#f4efe9", 800);
     y += 130;
   }
-  const hot = a.interests.filter((t) => t.x >= 4).slice(0, 3);
+  const hot = a.interests.filter((tv) => tv.x >= 4).slice(0, 3);
   if (hot.length) {
-    txt(90, y, 30, "Tutkularım", "#8f8a84", 600);
-    txt(90, y + 56, 38, hot.map((t) => t.label).join(" · "), "#f4efe9", 800);
+    txt(90, y, 30, t("Tutkularım"), "#8f8a84", 600);
+    txt(90, y + 56, 38, hot.map((tv) => tv.label).join(" · "), "#f4efe9", 800);
   }
   txt(
     90,
     1290,
     26,
-    "1–5 öz değerlendirme · klinik değil · " + location.hostname,
+    t("1–5 öz değerlendirme · klinik değil · {0}", [location.hostname]),
     "#8f8a84",
     500,
   );
@@ -280,7 +273,8 @@ function share(a) {
 }
 
 export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
-  const a = useMemo(() => atlas(p), [p]);
+  const lang = useLang();
+  const a = useMemo(() => atlas(p, cat()), [p, lang]);
   const [picked, setPicked] = useState(null);
   const f = a.facets;
   const explored = modules.filter(
@@ -297,9 +291,9 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
     }))
     .filter((c) => c.items.length);
   const form = a.forms.every((x) => x === 50)
-    ? "IPIP · 50 madde"
+    ? t("IPIP · 50 madde")
     : a.forms.some(Boolean)
-      ? "Mini-IPIP · alan başına 4 madde"
+      ? t("Mini-IPIP · alan başına 4 madde")
       : null;
   const jump = (id) =>
     document
@@ -311,90 +305,103 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
     <div className="page stack atlas">
       <div className="pagehead">
         {back && (
-          <button className="icon" aria-label="Geri" onClick={back}>
+          <button className="icon" aria-label={t("Geri")} onClick={back}>
             <ArrowLeft />
           </button>
         )}
-        <span className="kicker">Kişisel atlas</span>
+        <span className="kicker">{t("Kişisel atlas")}</span>
       </div>
       <section className="atlashero" id="at-ozet">
         <div
           className="ring-progress"
           style={{ "--p": done / total }}
-          aria-label={done + " / " + total + " bölge keşfedildi"}
+          aria-label={t("{0} / {1} bölge keşfedildi", [done, total])}
         >
           <span>
             <b>{done}</b>/{total}
           </span>
         </div>
         <div className="stack tight">
-          <h1 className="title">{onward ? "Atlasın açıldı." : p.name}</h1>
+          <h1 className="title">{onward ? t("Atlasın açıldı.") : p.name}</h1>
           <p className="muted">
             {a.summary.length
               ? a.summary.join(" · ")
-              : "Her modül atlasına yeni bir bölge ekler. Yalnız sana görünür."}
+              : t(
+                  "Her modül atlasına yeni bir bölge ekler. Yalnız sana görünür.",
+                )}
           </p>
         </div>
       </section>
       {onward && (
         <section className="panel stack hotline">
           <p>
-            Bu atlas sadece sana görünür. Başkaları yalnız aranızdaki uyumun
-            özetini görür, tek tek cevaplarını değil.
+            {t(
+              "Bu atlas sadece sana görünür. Başkaları yalnız aranızdaki uyumun özetini görür, tek tek cevaplarını değil.",
+            )}
           </p>
           <button className="primary wide" onClick={onward}>
-            Uyumlu insanları keşfet
+            {t("Uyumlu insanları keşfet")}
           </button>
         </section>
       )}
-      <nav className="areanav" aria-label="Atlas bölümleri">
-        {areas.map(([id, t]) => (
+      <nav className="areanav" aria-label={t("Atlas bölümleri")}>
+        {areas.map(([id, tv]) => (
           <button key={id} className="chip" onClick={() => jump(id)}>
-            {t}
+            {t(tv)}
           </button>
         ))}
       </nav>
       <p className="legend small muted">
-        Etiketler: <span className="badge lv-bulgu">{levels.bulgu}</span>{" "}
-        yayımlanmış bulgu,{" "}
-        <span className="badge lv-kuram">{levels.kuram}</span> kuramdan çıkarım,{" "}
-        <span className="badge lv-yorum">{levels.yorum}</span> bizim yorumumuz.
-        Hepsi gruplar üzerine; senin için doğruluğu sınanmadı.
+        {rich(
+          t(
+            "Etiketler: <bulgu>Araştırma</bulgu> yayımlanmış bulgu, <kuram>Kuram</kuram> kuramdan çıkarım, <yorum>İkiva yorumu</yorum> bizim yorumumuz. Hepsi gruplar üzerine; senin için doğruluğu sınanmadı.",
+          ),
+          Object.fromEntries(
+            ["bulgu", "kuram", "yorum"].map((k) => [
+              k,
+              (s) => <span className={"badge lv-" + k}>{s}</span>,
+            ]),
+          ),
+        )}
       </p>
       <Insights list={a.insights} area="ozet" />
 
       <section className="panel stack" id="at-kisilik">
         <div className="between">
-          <h3>Kişilik</h3>
+          <h3>{t("Kişilik")}</h3>
           {form && <span className="muted small">{form}</span>}
         </div>
         {a.flat && (
-          <p className="note">Hepsine aynı cevabı vermişsin. Bir göz at.</p>
+          <p className="note">
+            {t("Hepsine aynı cevabı vermişsin. Bir göz at.")}
+          </p>
         )}
         {a.scores.every((x) => x == null) ? (
           <p className="muted">
-            Temel değerlendirmedeki 20 kişilik ifadesini bitirince beş boyutun
-            burada çıkar.
+            {t(
+              "Temel değerlendirmedeki 20 kişilik ifadesini bitirince beş boyutun burada çıkar.",
+            )}
           </p>
         ) : (
           a.scores.map((x, i) => (
             <Bipolar
               key={i}
-              label={traits[i]}
+              label={cat().list("traits")[i]}
               value={x}
-              low={endpoints[i][0]}
-              high={endpoints[i][1]}
+              low={cat().list("endpoints")[i][0]}
+              high={cat().list("endpoints")[i][1]}
             />
           ))
         )}
         <p className="muted small">
-          Uçlar iyi ya da kötü değil, iki farklı tarz. Türkçe normu olmadığı
-          için yüzdelik vermiyoruz. Kişilik eşleşme puanına katılmaz.
+          {t(
+            "Uçlar iyi ya da kötü değil, iki farklı tarz. Türkçe normu olmadığı için yüzdelik vermiyoruz. Kişilik eşleşme puanına katılmaz.",
+          )}
         </p>
       </section>
 
       <section className="panel stack" id="at-degerler">
-        <h3>Değer pusulan</h3>
+        <h3>{t("Değer pusulan")}</h3>
         {a.centered ? (
           <>
             <ValueWheel
@@ -405,28 +412,30 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
             <p className="small wheelnote">
               {picked == null ? (
                 <span className="muted">
-                  Bir değere dokun. Dış halkaya uzananlar senin ortalamanın
-                  üstünde önem verdiklerin.
+                  {t(
+                    "Bir değere dokun. Dış halkaya uzananlar senin ortalamanın üstünde önem verdiklerin.",
+                  )}
                 </span>
               ) : (
                 <>
-                  <strong>{valueName(picked)}</strong> · {valueInfo[picked]}
+                  <strong>{valueName(picked)}</strong> ·{" "}
+                  {cat().list("valueInfo")[picked]}
                 </>
               )}
             </p>
             {a.axes && (
               <>
                 <Bipolar
-                  label="Koruma ↔ Değişime açıklık"
+                  label={t("Koruma ↔ Değişime açıklık")}
                   value={axis(a.axes.change)}
-                  low="Güvenlik, gelenek, uyum"
-                  high="Özerklik, yenilik"
+                  low={t("Güvenlik, gelenek, uyum")}
+                  high={t("Özerklik, yenilik")}
                 />
                 <Bipolar
-                  label="Öz-geliştirme ↔ Öz-aşkınlık"
+                  label={t("Öz-geliştirme ↔ Öz-aşkınlık")}
                   value={axis(a.axes.transcend)}
-                  low="Başarı, güç"
-                  high="İyilikseverlik, evrenselcilik"
+                  low={t("Başarı, güç")}
+                  high={t("İyilikseverlik, evrenselcilik")}
                 />
               </>
             )}
@@ -434,36 +443,37 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           </>
         ) : (
           <p className="muted">
-            On değerin hepsini puanlayınca, ve hepsine aynı puanı vermediysen,
-            değer pusulan çıkar.
+            {t(
+              "On değerin hepsini puanlayınca, ve hepsine aynı puanı vermediysen, değer pusulan çıkar.",
+            )}
           </p>
         )}
       </section>
 
       <section className="panel stack" id="at-zihin">
-        <h3>Düşünme tarzın</h3>
+        <h3>{t("Düşünme tarzın")}</h3>
         {f.nfc == null && f.curious == null && f.open == null ? (
           <Empty
             start={start}
             mod="thinking"
-            text="Fikirlerle nasıl uğraştığın: düşünme keyfi, merak ve fikir ayrılığına açıklık. Zekâ ölçmez."
+            text={t("Fikirlerle nasıl uğraştığın: düşünme keyfi, merak ve fikir ayrılığına açıklık. Zekâ ölçmez.")}
           />
         ) : (
           <>
             <Meter
-              label="Düşünme keyfi"
+              label={t("Düşünme keyfi")}
               value={f.nfc}
-              hint="Zor sorularla uğraşmaktan alınan zevk."
+              hint={t("Zor sorularla uğraşmaktan alınan zevk.")}
             />
             <Meter
-              label="Merak"
+              label={t("Merak")}
               value={f.curious}
-              hint="Bilmediğini öğrenme isteği."
+              hint={t("Bilmediğini öğrenme isteği.")}
             />
             <Meter
-              label="Açık fikirlilik"
+              label={t("Açık fikirlilik")}
               value={f.open}
-              hint="Kendi görüşünü karşı kanıtla sınamaya isteklilik."
+              hint={t("Kendi görüşünü karşı kanıtla sınamaya isteklilik.")}
             />
             <Insights list={a.insights} area="zihin" />
           </>
@@ -471,19 +481,19 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
       </section>
 
       <section className="panel stack" id="at-ilgi">
-        <h3>İlgi haritan</h3>
+        <h3>{t("İlgi haritan")}</h3>
         {a.interests.length < 8 ? (
           <Empty
             start={start}
             mod="interests"
-            text="16 alanda neyin seni çektiğini işaretle; harita burada belirir."
+            text={t("16 alanda neyin seni çektiğini işaretle; harita burada belirir.")}
           />
         ) : (
           <>
             <div className="cloud">
-              {a.interests.map((t) => (
-                <span key={t.i} className={"lv" + t.x}>
-                  {t.label}
+              {a.interests.map((tv) => (
+                <span key={tv.i} className={"lv" + tv.x}>
+                  {tv.label}
                 </span>
               ))}
             </div>
@@ -493,23 +503,23 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
       </section>
 
       <section className="panel stack" id="at-mizah">
-        <h3>Mizah imzan</h3>
+        <h3>{t("Mizah imzan")}</h3>
         {Object.values(f.humor).filter(Boolean).length < 6 ? (
           <Empty
             start={start}
             mod="humor"
-            text="Seni neyin güldürdüğü. Arkadaşlık raporunda ortak mizahınızı gösterir."
+            text={t("Seni neyin güldürdüğü. Arkadaşlık raporunda ortak mizahınızı gösterir.")}
           />
         ) : (
           <>
             <Radar
               axes={[
-                ["wit", "Zekice"],
-                ["absurd", "Absürt"],
-                ["dark", "Kara"],
-                ["tease", "İğneleyici"],
-                ["warm", "Sıcak"],
-                ["cope", "Dirençli"],
+                ["wit", t("Zekice")],
+                ["absurd", t("Absürt")],
+                ["dark", t("Kara")],
+                ["tease", t("İğneleyici")],
+                ["warm", t("Sıcak")],
+                ["cope", t("Dirençli")],
               ].map(([k, label]) => ({ label, value: f.humor[k] }))}
             />
             <Insights list={a.insights} area="mizah" />
@@ -518,27 +528,28 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
       </section>
 
       <section className="panel stack" id="at-amaclar">
-        <h3>Yaşam amaçların</h3>
+        <h3>{t("Yaşam amaçların")}</h3>
         {f.intrinsic == null || f.extrinsic == null ? (
           <Empty
             start={start}
             mod="aims"
-            text="Önümüzdeki yıllarda neyin önemli olduğu: gelişim, ilişkiler, servet, tanınma, üretmek."
+            text={t("Önümüzdeki yıllarda neyin önemli olduğu: gelişim, ilişkiler, servet, tanınma, üretmek.")}
           />
         ) : (
           <>
             <Bipolar
-              label="Dışsal ↔ İçsel amaçlar"
+              label={t("Dışsal ↔ İçsel amaçlar")}
               value={axis(f.intrinsic - f.extrinsic)}
-              low="Servet, ün, imaj"
-              high="Gelişim, ilişki, topluluk, sağlık"
+              low={t("Servet, ün, imaj")}
+              high={t("Gelişim, ilişki, topluluk, sağlık")}
             />
             <div className="bars">
-              {aimList
-                .map(([t], i) => ({ t, x: f.aims[i] }))
+              {cat()
+                .list("aims")
+                .map(([tv], i) => ({ t: tv, x: f.aims[i] }))
                 .sort((x, y) => y.x - x.x)
-                .map(({ t, x }) => (
-                  <Meter key={t} label={t} value={x} />
+                .map(({ t: tv, x }) => (
+                  <Meter key={tv} label={tv} value={x} />
                 ))}
             </div>
             <Insights list={a.insights} area="amaclar" />
@@ -548,41 +559,41 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
 
       <section className="panel stack private" id="at-ic">
         <div className="between">
-          <h3>İç dünyan</h3>
-          <span className="muted small">yalnız sen</span>
+          <h3>{t("İç dünyan")}</h3>
+          <span className="muted small">{t("yalnız sen")}</span>
         </div>
         {f.flex == null && f.autonomy == null && !a.attach.some(Boolean) ? (
           <>
             <Empty
               start={start}
               mod="inner"
-              text="Zor duygularla nasıl çalıştığın. Hiçbir raporda ve eşleşmede kullanılmaz."
+              text={t("Zor duygularla nasıl çalıştığın. Hiçbir raporda ve eşleşmede kullanılmaz.")}
             />
             <Empty
               start={start}
               mod="basics"
-              text="Özerklik, yetkinlik ve bağlılık ihtiyaçların son haftalarda ne kadar karşılanıyor."
+              text={t("Özerklik, yetkinlik ve bağlılık ihtiyaçların son haftalarda ne kadar karşılanıyor.")}
             />
           </>
         ) : (
           <>
             {f.flex != null && (
               <>
-                <Meter label="Psikolojik esneklik" value={f.flex} />
-                <Meter label="Yeniden çerçeveleme" value={f.reframe} />
-                <Meter label="Duyguyu içte tutma" value={f.hold} />
+                <Meter label={t("Psikolojik esneklik")} value={f.flex} />
+                <Meter label={t("Yeniden çerçeveleme")} value={f.reframe} />
+                <Meter label={t("Duyguyu içte tutma")} value={f.hold} />
               </>
             )}
             {f.autonomy != null && (
               <div className="needs">
                 {[
-                  ["autonomy", "Özerklik"],
-                  ["competence", "Yetkinlik"],
-                  ["relatedness", "Bağlılık"],
-                ].map(([k, t]) => (
+                  ["autonomy", t("Özerklik")],
+                  ["competence", t("Yetkinlik")],
+                  ["relatedness", t("Bağlılık")],
+                ].map(([k, tv]) => (
                   <div key={k} className={"need" + (f[k] <= 2.6 ? " low" : "")}>
                     <b>{f[k]}</b>
-                    <span>{t}</span>
+                    <span>{tv}</span>
                   </div>
                 ))}
               </div>
@@ -591,7 +602,7 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
               a.attach.map((x, i) => (
                 <Meter
                   key={i}
-                  label={i ? "Yakınlıkta kaçınma" : "Yakınlıkta kaygı"}
+                  label={i ? t("Yakınlıkta kaçınma") : t("Yakınlıkta kaygı")}
                   value={x}
                 />
               ))}
@@ -600,37 +611,38 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
               <Empty
                 start={start}
                 mod="inner"
-                text="Duygular ve esneklik modülü eksik."
+                text={t("Duygular ve esneklik modülü eksik.")}
               />
             )}
             {f.autonomy == null && (
               <Empty
                 start={start}
                 mod="basics"
-                text="Temel ihtiyaçlar modülü eksik."
+                text={t("Temel ihtiyaçlar modülü eksik.")}
               />
             )}
             <p className="muted small">
-              Tanı koymaz, kimseye gösterilmez. Zor bir dönemden geçiyorsan bir
-              uzmana danışmak her zaman iyi bir seçenek.
+              {t(
+                "Tanı koymaz, kimseye gösterilmez. Zor bir dönemden geçiyorsan bir uzmana danışmak her zaman iyi bir seçenek.",
+              )}
             </p>
           </>
         )}
       </section>
 
       <section className="panel stack" id="at-uretim">
-        <h3>Birlikte üretmek</h3>
+        <h3>{t("Birlikte üretmek")}</h3>
         {!Object.keys(roles).every((k) => f.work[k]) ? (
           <Empty
             start={start}
             mod="work"
-            text="Bir projede hangi rolde güçlü olduğun ve nasıl çalıştığın. Proje partnerliği raporunu açar."
+            text={t("Bir projede hangi rolde güçlü olduğun ve nasıl çalıştığın. Proje partnerliği raporunu açar.")}
           />
         ) : (
           <>
             <Radar
               axes={Object.entries(roles).map(([k, label]) => ({
-                label,
+                label: cat().list("roles")[k],
                 value: f.work[k],
               }))}
             />
@@ -640,23 +652,27 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
       </section>
 
       <section className="panel stack" id="at-iliski">
-        <h3>İlişkide aradıkların</h3>
+        <h3>{t("İlişkide aradıkların")}</h3>
         {prefs.length ? (
           prefs.map((c) => (
             <div key={c.id} className="stack tight">
-              <span className="kicker">{c.label}</span>
+              <span className="kicker">{t(c.label)}</span>
               {c.items.map(({ k, x, want, w }) => (
                 <div key={k} className="between small">
                   <span>
                     {itemLabel(k)}
                     <span className="muted">
-                      {" · "}
-                      {x ? "sen " + answerText(k, x) + ", " : ""}
-                      beklediğin {answerText(k, want)}
+                      {" "}
+                      {x
+                        ? t("· sen {0}, beklediğin {1}", [
+                            answerText(k, x),
+                            answerText(k, want),
+                          ])
+                        : t("· beklediğin {0}", [answerText(k, want)])}
                     </span>
                   </span>
                   <span className={"weight w" + (w || 1)}>
-                    {priority[w || 1]}
+                    {cat().list("priority")[w || 1]}
                   </span>
                 </div>
               ))}
@@ -664,19 +680,20 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           ))
         ) : (
           <p className="muted">
-            Karşındakinden beklentilerini seçtikçe ideal partner profilin burada
-            oluşur.
+            {t(
+              "Karşındakinden beklentilerini seçtikçe ideal partner profilin burada oluşur.",
+            )}
           </p>
         )}
       </section>
 
       {!hidden && (
         <section className="panel stack" id="at-kartlar">
-          <h3>Düşünce kartların</h3>
+          <h3>{t("Düşünce kartların")}</h3>
           <p className="muted small">
-            En çok 3 kısa yanıt, kendi cümlelerinle. Puanlanmaz, eşleşmeyi
-            etkilemez. Yalnız karşılıklı eşleştiğin ya da karşılaştırmayı
-            onayladığın kişiler görür; keşifte görünmez.
+            {t(
+              "En çok 3 kısa yanıt, kendi cümlelerinle. Puanlanmaz, eşleşmeyi etkilemez. Yalnız karşılıklı eşleştiğin ya da karşılaştırmayı onayladığın kişiler görür; keşifte görünmez.",
+            )}
           </p>
           <MyThoughts tell={tell} />
         </section>
@@ -684,33 +701,34 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
 
       {compare && (
         <section className="panel stack hotline">
-          <strong>Atlasını biriyle karşılaştır</strong>
+          <strong>{t("Atlasını biriyle karşılaştır")}</strong>
           <p className="muted small">
-            Arkadaşın, partnerin ya da proje ortağın. Bir bağlantı gönder,
-            ikiniz de onaylarsanız romantik, arkadaşlık, entelektüel ya da proje
-            uyumu raporunuzu görürsünüz. Cevaplarınız gizli kalır.
+            {t(
+              "Arkadaşın, partnerin ya da proje ortağın. Bir bağlantı gönder, ikiniz de onaylarsanız romantik, arkadaşlık, entelektüel ya da proje uyumu raporunuzu görürsünüz. Cevaplarınız gizli kalır.",
+            )}
           </p>
           <button className="primary" onClick={compare}>
-            <Users size={18} /> Karşılaştırma daveti oluştur
+            <Users size={18} /> {t("Karşılaştırma daveti oluştur")}
           </button>
         </section>
       )}
 
       <section className="panel stack">
-        <h3>Atlasını genişlet</h3>
+        <h3>{t("Atlasını genişlet")}</h3>
         <p className="muted small">
-          Hepsi isteğe bağlı ve 1–3 dakika. Yarıda bırakıp devam edebilirsin.
-          Eksik modül uyumu düşürmez, o alanı “henüz bilinmiyor” bırakır.
+          {t(
+            "Hepsi isteğe bağlı ve 1–3 dakika. Yarıda bırakıp devam edebilirsin. Eksik modül uyumu düşürmez, o alanı “henüz bilinmiyor” bırakır.",
+          )}
         </p>
         <Modules p={p} start={start} />
       </section>
       {a.scores.some(Boolean) && (
         <button className="outline" onClick={() => share(a)}>
-          <Download size={18} /> Paylaşılabilir atlas kartı
+          <Download size={18} /> {t("Paylaşılabilir atlas kartı")}
         </button>
       )}
-      <a href="/bilim" className="link">
-        Nasıl hesaplıyoruz?
+      <a href={href("science")} className="link">
+        {t("Nasıl hesaplıyoruz?")}
       </a>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { derive } from "../core/password.mjs";
+import { t, home } from "./i18n";
 const hex = (b) =>
   Array.from(new Uint8Array(b), (n) => n.toString(16).padStart(2, "0")).join(
     "",
@@ -32,23 +33,24 @@ export function Setup({ enable, api, login }) {
   if (status?.registered)
     return (
       <section className="panel stack">
-        <h2>Yönetim</h2>
+        <h2>{t("Yönetim")}</h2>
         <p>
-          Üyelik davetlerini ve şikâyetleri yönetmek için yönetici hesabınla
-          giriş yap.
+          {t(
+            "Üyelik davetlerini ve şikâyetleri yönetmek için yönetici hesabınla giriş yap.",
+          )}
         </p>
         <button className="primary" onClick={login}>
-          Yönetici girişi
+          {t("Yönetici girişi")}
         </button>
       </section>
     );
   return (
     <section className="panel stack">
-      <h2>Yönetici kurulumu</h2>
+      <h2>{t("Yönetici kurulumu")}</h2>
       <p>
-        Bu sekmeyi açık tut. Aşağıdaki herkese açık parmak izini proje
-        yöneticisine ilet. Onaydan sonra aynı sekmeden hesap oluştur. Parolanı
-        ve kurtarma anahtarını kimseyle paylaşma.
+        {t(
+          "Bu sekmeyi açık tut. Aşağıdaki herkese açık parmak izini proje yöneticisine ilet. Onaydan sonra aynı sekmeden hesap oluştur. Parolanı ve kurtarma anahtarını kimseyle paylaşma.",
+        )}
       </p>
       <code className="secretKey">{id}</code>
       <button
@@ -56,31 +58,33 @@ export function Setup({ enable, api, login }) {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(id);
-            copy("Kopyalandı");
+            copy(t("Kopyalandı"));
           } catch {
-            copy("Yukarıdaki metni basılı tutarak kopyala");
+            copy(t("Yukarıdaki metni basılı tutarak kopyala"));
           }
         }}
       >
-        {copied || "Parmak izini kopyala"}
+        {copied || t("Parmak izini kopyala")}
       </button>
       <p role="status">
         {!status
-          ? "Yetki kontrol ediliyor…"
+          ? t("Yetki kontrol ediliyor…")
           : status.error
-            ? "Bağlantı kurulamadı."
+            ? t("Bağlantı kurulamadı.")
             : status.approved
-              ? "Bu sekme onaylandı. Yönetici hesabını oluşturabilirsin."
+              ? t("Bu sekme onaylandı. Yönetici hesabını oluşturabilirsin.")
               : !status.configured
-                ? "Sunucuda henüz yönetici onayı yok."
-                : "Bu sekmenin parmak izi sunucudakiyle eşleşmiyor. İlk sekmeye dön veya yukarıdaki yeni parmak izini ilet."}
+                ? t("Sunucuda henüz yönetici onayı yok.")
+                : t(
+                    "Bu sekmenin parmak izi sunucudakiyle eşleşmiyor. İlk sekmeye dön veya yukarıdaki yeni parmak izini ilet.",
+                  )}
       </p>
       {status?.approved ? (
         <button
           className="primary"
           onClick={() => enable(sessionStorage.ikivaSetup)}
         >
-          Hesap oluşturmaya geç
+          {t("Hesap oluşturmaya geç")}
         </button>
       ) : (
         <button
@@ -88,12 +92,12 @@ export function Setup({ enable, api, login }) {
           className="primary"
           onClick={() => verify(id)}
         >
-          Onayı tekrar kontrol et
+          {t("Onayı tekrar kontrol et")}
         </button>
       )}
       {!status?.registered && (
         <button className="link" onClick={login}>
-          Hesabım var, giriş yap
+          {t("Hesabım var, giriş yap")}
         </button>
       )}
     </section>
@@ -102,29 +106,29 @@ export function Setup({ enable, api, login }) {
 export function KeyCard({ value, done }) {
   return (
     <section className="panel stack" role="status">
-      <div className="kicker">Hesap güvenliği</div>
-      <h2>Kurtarma anahtarını sakla</h2>
+      <div className="kicker">{t("Hesap güvenliği")}</div>
+      <h2>{t("Kurtarma anahtarını sakla")}</h2>
       <p>
-        Bu anahtarı yalnız şimdi görebilirsin. Kullanıcı adınla birlikte bir
-        parola yöneticisine kaydet. Anahtarı bilen biri şifreni değiştirebilir.
-        Önceki anahtar artık geçersiz.
+        {t(
+          "Bu anahtarı yalnız şimdi görebilirsin. Kullanıcı adınla birlikte bir parola yöneticisine kaydet. Anahtarı bilen biri şifreni değiştirebilir. Önceki anahtar artık geçersiz.",
+        )}
       </p>
       <code className="secretKey">{value}</code>
       <button
         className="outline"
         onClick={() => navigator.clipboard.writeText(value)}
       >
-        Anahtarı kopyala
+        {t("Anahtarı kopyala")}
       </button>
       <button className="primary" onClick={done}>
-        Kaydettim, devam et
+        {t("Kaydettim, devam et")}
       </button>
     </section>
   );
 }
 export function Reset({ api, act, busy, rotate = false, cancel }) {
   const [key, set] = useState("");
-  if (key) return <KeyCard value={key} done={() => location.replace("/")} />;
+  if (key) return <KeyCard value={key} done={() => location.replace(home())} />;
   return (
     <form
       className="panel stack"
@@ -144,18 +148,19 @@ export function Reset({ api, act, busy, rotate = false, cancel }) {
         });
       }}
     >
-      <h3>{rotate ? "Yeni kurtarma anahtarı" : "Şifremi unuttum"}</h3>
+      <h3>{rotate ? t("Yeni kurtarma anahtarı") : t("Şifremi unuttum")}</h3>
       <p>
-        İşlemden sonra tüm oturumlar kapanır. Yeni anahtarını kaydet ve yeniden
-        giriş yap.
+        {t(
+          "İşlemden sonra tüm oturumlar kapanır. Yeni anahtarını kaydet ve yeniden giriş yap.",
+        )}
       </p>
       <label>
-        Kullanıcı adı
+        {t("Kullanıcı adı")}
         <input required name="username" autoComplete="username" />
       </label>
       {!rotate && (
         <label>
-          Kurtarma anahtarı
+          {t("Kurtarma anahtarı")}
           <input
             name="recovery"
             required
@@ -166,7 +171,7 @@ export function Reset({ api, act, busy, rotate = false, cancel }) {
         </label>
       )}
       <label>
-        {rotate ? "Mevcut şifre" : "Yeni şifre"}
+        {rotate ? t("Mevcut şifre") : t("Yeni şifre")}
         <input
           name="password"
           type="password"
@@ -177,11 +182,11 @@ export function Reset({ api, act, busy, rotate = false, cancel }) {
         />
       </label>
       <button disabled={busy} className="primary">
-        {rotate ? "Anahtarı yenile ve çıkış yap" : "Şifreyi değiştir"}
+        {rotate ? t("Anahtarı yenile ve çıkış yap") : t("Şifreyi değiştir")}
       </button>
       {!rotate && (
         <button className="link" type="button" onClick={cancel}>
-          Girişe dön
+          {t("Girişe dön")}
         </button>
       )}
     </form>
@@ -192,16 +197,16 @@ export function IssueMember({ act, api, busy, tell }) {
   const [link, update] = useState("");
   return (
     <section className="panel stack">
-      <h3>Yeni üye oluştur</h3>
+      <h3>{t("Yeni üye oluştur")}</h3>
       <p>
-        Kapalı test için tek kişilik bağlantı oluştur. Bağlantıyı yalnızca
-        güvendiğin bir yetişkine gönder. Şifresini kendisi belirler. Kurgusal
-        bilgilerle deneme içindir.
+        {t(
+          "Kapalı test için tek kişilik bağlantı oluştur. Bağlantıyı yalnızca güvendiğin bir yetişkine gönder. Şifresini kendisi belirler. Kurgusal bilgilerle deneme içindir.",
+        )}
       </p>
       {link && (
         <>
           <label>
-            24 saat geçerli · Tek kullanım
+            {t("24 saat geçerli · Tek kullanım")}
             <input readOnly value={link} onFocus={(e) => e.target.select()} />
           </label>
           <button
@@ -209,11 +214,11 @@ export function IssueMember({ act, api, busy, tell }) {
             onClick={() =>
               act(async () => {
                 await navigator.clipboard.writeText(link);
-                tell("Davet bağlantısı kopyalandı.");
+                tell(t("Davet bağlantısı kopyalandı."));
               })
             }
           >
-            Bağlantıyı kopyala
+            {t("Bağlantıyı kopyala")}
           </button>
         </>
       )}
@@ -227,7 +232,7 @@ export function IssueMember({ act, api, busy, tell }) {
           })
         }
       >
-        {link ? "Başka bir davet oluştur" : "Üyelik daveti oluştur"}
+        {link ? t("Başka bir davet oluştur") : t("Üyelik daveti oluştur")}
       </button>
     </section>
   );

@@ -2083,3 +2083,46 @@ input[hidden] {
   margin-left: 6px;
   vertical-align: middle;
 }
+/* Dil seçici: iki düğmelik sade grup; seçili dil vurgulu. */
+.langs {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.langs button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.langs button:hover {
+  color: var(--ink);
+}
+.langs button.on {
+  background: var(--card2);
+  color: var(--ink);
+}
+.langs button:focus-visible {
+  outline: 2px solid #ffc598;
+  outline-offset: 1px;
+}
+.langs.end {
+  margin-left: auto;
+}
+/* Dar ekranda üst çubukta yalnız diğer dile geçiş düğmesi kalır. */
+@media (max-width: 540px) {
+  .ik-head .langs button.on,
+  .pagehead .langs button.on {
+    display: none;
+  }
+}
