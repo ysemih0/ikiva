@@ -71,6 +71,21 @@ function validate(p) {
       "Keşif için şehir ve ilişki amacı gerekli.",
     );
 }
+// Romantik dışı modlar: iki taraf da o modu açmış, yaşlar karşılıklı aralıkta, isteyen için aynı cinsiyet.
+const circleModes = modeIds.filter((m) => m !== "romantic");
+function eligible(p, q, mode) {
+  const a = p.circle,
+    c = q.circle;
+  if (!a?.modes?.includes(mode) || !c?.modes?.includes(mode)) return null;
+  if (!!p.trial !== !!q.trial) return null;
+  const x = age(p.birth),
+    y = age(q.birth);
+  if (y < a.min || y > a.max || x < c.min || x > c.max) return null;
+  if ((a.same || c.same) && (p.gender !== q.gender || p.gender > 2))
+    return null;
+  const r = compare(p, q, mode);
+  return r.score == null ? null : r;
+}
 function fromAge(years, now) {
   const d = new Date(now);
   d.setUTCFullYear(d.getUTCFullYear() - years);
@@ -309,6 +324,7 @@ export async function service(
       photo:
         (await one("SELECT data,at FROM photos WHERE person=?", u)) || null,
       requests: await mine(),
+      ties: await all("SELECT * FROM ties WHERE actor=?", u),
       thoughts: await all(
         "SELECT prompt,body,at FROM thoughts WHERE person=?",
         u,
@@ -470,8 +486,53 @@ export async function service(
     }
     return { thoughts: await myThoughts() };
   }
+  if (op === "circle") {
+    const c = z
+      .object({
+        modes: z.array(z.enum(circleModes)).max(3),
+        min: int(18, 110),
+        max: int(18, 110),
+        same: z.boolean(),
+      })
+      .parse(b.circle);
+    const list = [...new Set(c.modes)];
+    valid(c.min <= c.max, "Yaş aralığını kontrol et.");
+    if (list.length) valid(p.city?.length > 1, "Keşif için şehir gerekli.");
+    if (c.same) valid(p.gender <= 2, "Önce profilinde cinsiyetini seç.");
+    const before = p.circle?.modes || [];
+    if (list.some((m) => !before.includes(m)))
+      valid(b.share === true, "Paylaşımı onayla.");
+    const rev = int(1, 1e9).parse(b.rev);
+    const next = { ...p, circle: { ...c, modes: list } };
+    // Tablo yalnız profil sürümü gerçekten ilerlediyse değişir (sürüm çakışmasında dokunulmaz).
+    const ok = " WHERE EXISTS(SELECT 1 FROM people WHERE id=? AND rev=?)";
+    const [res] = await db.batch([
+      update(next, rev),
+      sql(
+        "DELETE FROM circles WHERE person=? AND EXISTS(SELECT 1 FROM people WHERE id=? AND rev=?)",
+        u,
+        u,
+        rev + 1,
+      ),
+      ...list.map((m) =>
+        sql(
+          "INSERT INTO circles(person,mode) SELECT ?,?" + ok,
+          u,
+          m,
+          u,
+          rev + 1,
+        ),
+      ),
+    ]);
+    fresh(res);
+    return { p: next, rev: rev + 1 };
+  }
   if (op === "discover") {
-    check(me.active, "Önce keşfi aç.");
+    const mode = b.mode ?? "romantic";
+    valid(modeIds.includes(mode));
+    const romantic = mode === "romantic";
+    if (romantic) check(me.active, "Önce keşfi aç.");
+    else check(p.circle?.modes?.includes(mode), "Önce bu modda keşfi aç.");
     const cursor = b.after
       ? z
           .object({
@@ -492,20 +553,21 @@ export async function service(
         .toString(16)
         .padStart(8, "0");
     // Apply proximity before LIMIT. Keep the daily rotation within a distance.
+    // Romantik havuz actions, diğer modlar circles ve ties üzerinden; engel her modda geçerli.
     const rows = await all(
       `WITH pool AS (
          SELECT p.id,p.data,${distanceSQL} AS distance, p.id < ? AS wrapped
-         FROM people p WHERE active=1 AND hidden=0 AND id<>?
-         AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=? AND peer=p.id)
+         FROM ${romantic ? "people p WHERE p.active=1" : "circles c JOIN people p ON p.id=c.person WHERE c.mode=?"}
+         AND p.hidden=0 AND p.id<>?
+         AND NOT EXISTS (SELECT 1 FROM ${romantic ? "actions WHERE actor=? AND peer=p.id" : "ties WHERE actor=? AND peer=p.id AND mode=?"})
          AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=p.id AND peer=? AND kind='block')
+         ${romantic ? "" : "AND NOT EXISTS (SELECT 1 FROM actions WHERE actor=? AND peer=p.id AND kind='block')"}
        )
        SELECT * FROM pool WHERE (distance,wrapped,id) > (?,?,?)
        ORDER BY distance,wrapped,id LIMIT 41`,
       distances(p.city),
       pivot,
-      u,
-      u,
-      u,
+      ...(romantic ? [u, u, u] : [mode, u, u, mode, u, u]),
       cursor?.distance ?? -1,
       Number(cursor?.wrap ?? false),
       cursor?.id ?? "",
@@ -515,7 +577,7 @@ export async function service(
       .slice(0, 40)
       .flatMap((row) => {
         const q = parse(row),
-          result = match(p, q);
+          result = romantic ? match(p, q) : eligible(p, q, mode);
         if (!result || !!p.trial !== !!q.trial) return [];
         const { name, city, bio, tags, tone } = q;
         return [
@@ -536,7 +598,7 @@ export async function service(
           ranks.get(a.id) - ranks.get(b.id) ||
           (b.result.score ?? -1) - (a.result.score ?? -1),
       );
-    if (p.research) {
+    if (p.research && romantic) {
       const jobs = cards.flatMap(({ id, result }, pos) => [
         sql(
           "INSERT OR IGNORE INTO exposures SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM people WHERE id IN (?,?) AND json_extract(data,'$.research')=1)=2",
@@ -555,6 +617,7 @@ export async function service(
       if (jobs.length) await db.batch(jobs);
     }
     return {
+      mode,
       cards,
       after:
         rows.length > 40
@@ -568,37 +631,53 @@ export async function service(
     };
   }
   if (op === "matches") {
+    // Romantik eşleşmeler actions'tan, diğer modlarınki ties'tan; aynı kişi tek satırda, modlarıyla.
     let rows = await all(
-      `SELECT p.id,json_extract(p.data,'$.name') name,json_extract(p.data,'$.tone') tone,json_extract(p.data,'$.tags') tags,json_extract(p.data,'$.research') research,a.at,b.at otherAt,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>a.seen) unread,(SELECT count(*) FROM photos WHERE person IN (a.actor,a.peer)) photos FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer JOIN people p ON p.id=a.peer WHERE a.actor=? AND a.kind='like' AND b.kind='like' AND p.hidden=0 ORDER BY max(a.at,b.at) DESC`,
+      `WITH pairs AS (
+         SELECT a.peer id,'romantic' mode,max(a.at,b.at) at,a.seen seen FROM actions a JOIN actions b ON a.peer=b.actor AND a.actor=b.peer
+         WHERE a.actor=? AND a.kind='like' AND b.kind='like'
+         UNION ALL
+         SELECT x.peer,x.mode,max(x.at,y.at),x.seen FROM ties x JOIN ties y ON y.actor=x.peer AND y.peer=x.actor AND y.mode=x.mode
+         WHERE x.actor=? AND x.kind='like' AND y.kind='like'
+       ), g AS (
+         SELECT id,group_concat(mode) modes,min(at) at,max(at) last,max(seen) seen,
+         max(CASE WHEN mode='romantic' THEN at END) loved FROM pairs GROUP BY id
+       )
+       SELECT p.id,json_extract(p.data,'$.name') name,json_extract(p.data,'$.tone') tone,json_extract(p.data,'$.tags') tags,json_extract(p.data,'$.research') research,
+       g.modes,g.at,g.last,g.loved,(SELECT count(*) FROM chat WHERE sender=p.id AND recipient=? AND id>g.seen) unread,
+       (SELECT count(*) FROM photos WHERE person IN (?,p.id)) photos
+       FROM g JOIN people p ON p.id=g.id WHERE p.hidden=0
+       AND NOT EXISTS (SELECT 1 FROM actions WHERE kind='block' AND ((actor=? AND peer=p.id) OR (actor=p.id AND peer=?)))
+       ORDER BY g.last DESC`,
+      u,
+      u,
+      u,
+      u,
       u,
       u,
     );
+    const mine = p.tags
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
     return {
       // Only the shown fields are read with json_extract; parsing every match's full profile does not scale.
-      list: rows.map((r) => {
-        const q = r;
-        return {
-          id: r.id,
-          name: q.name,
-          tone: q.tone,
-          unread: r.unread,
-          days: Math.floor((now - Math.max(r.at, r.otherAt)) / day),
-          wait: Math.max(0, Math.max(r.at, r.otherAt) + revealDelay - now),
-          photos: r.photos,
-          feedback: p.research && !!q.research,
-          common: q.tags
-            .split(",")
-            .map((x) => x.trim())
-            .filter(
-              (x) =>
-                x &&
-                p.tags
-                  .split(",")
-                  .map((x) => x.trim())
-                  .includes(x),
-            ),
-        };
-      }),
+      list: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        tone: r.tone,
+        unread: r.unread,
+        modes: r.modes.split(","),
+        days: Math.floor((now - (r.loved ?? r.at)) / day),
+        wait: Math.max(0, r.at + revealDelay - now),
+        photos: r.photos,
+        // Araştırma geri bildirimi yalnız romantik eşleşme için.
+        feedback: r.loved != null && p.research && !!r.research,
+        common: r.tags
+          .split(",")
+          .map((x) => x.trim())
+          .filter((x) => x && mine.includes(x)),
+      })),
     };
   }
   if (op === "invite") {
@@ -697,7 +776,18 @@ export async function service(
     id,
     u,
   );
-  const paired = a?.kind === "like" && other?.kind === "like";
+  const loved = a?.kind === "like" && other?.kind === "like";
+  // Diğer modlarda karşılıklı beğeni. Birden çok modda eşleşilmişse en eskisi (reveal süresi için).
+  const tie = await one(
+    "SELECT min(max(x.at,y.at)) at,max(x.seen) seen FROM ties x JOIN ties y ON y.actor=x.peer AND y.peer=x.actor AND y.mode=x.mode WHERE x.actor=? AND x.peer=? AND x.kind='like' AND y.kind='like'",
+    u,
+    id,
+  );
+  const paired = loved || tie?.at != null;
+  const pairedAt = Math.min(
+    loved ? Math.max(a.at, other.at) : Infinity,
+    tie?.at ?? Infinity,
+  );
   // Düşünce kartları karşılıklı eşleşmede veya iki tarafın onayladığı davette görünür.
   const sees = async () =>
     paired ||
@@ -739,6 +829,12 @@ export async function service(
           id,
           id,
           u,
+        )) ||
+        (await one("SELECT 1 FROM ties WHERE actor=? AND peer=?", u, id)) ||
+        (await one(
+          "SELECT 1 FROM circles x JOIN circles y ON y.mode=x.mode WHERE x.person=? AND y.person=?",
+          u,
+          id,
         )),
     );
     const kind = ["photo", "thought"].includes(b.kind) ? b.kind : "general";
@@ -748,11 +844,7 @@ export async function service(
           (await one("SELECT 1 FROM thoughts WHERE person=?", id)),
       );
     if (kind === "photo")
-      check(
-        a?.kind === "like" &&
-          other?.kind === "like" &&
-          (await one("SELECT 1 FROM photos WHERE person=?", id)),
-      );
+      check(paired && (await one("SELECT 1 FROM photos WHERE person=?", id)));
     await run(
       "INSERT INTO reports(id,actor,peer,reason,at,state,kind) VALUES(?,?,?,?,?,'open',?)",
       uuid(),
@@ -774,6 +866,47 @@ export async function service(
       ),
     };
   }
+  if (
+    (op === "like" || op === "pass") &&
+    (b.mode ?? "romantic") !== "romantic"
+  ) {
+    const mode = b.mode;
+    valid(circleModes.includes(mode));
+    check(
+      !(await one(
+        "SELECT 1 FROM ties WHERE actor=? AND peer=? AND mode=?",
+        u,
+        id,
+        mode,
+      )) &&
+        (
+          await one(
+            "SELECT count(*) n FROM circles WHERE mode=? AND person IN (?,?)",
+            mode,
+            u,
+            id,
+          )
+        ).n === 2 &&
+        eligible(p, q, mode),
+    );
+    await run(
+      "INSERT INTO ties(actor,peer,mode,kind,at,seen) VALUES(?,?,?,?,?,0)",
+      u,
+      id,
+      mode,
+      op,
+      now,
+    );
+    const theirs = await one(
+      "SELECT kind FROM ties WHERE actor=? AND peer=? AND mode=?",
+      id,
+      u,
+      mode,
+    );
+    const both = op === "like" && theirs?.kind === "like";
+    if (both) events?.notify(u, id);
+    return { paired: both };
+  }
   if (op === "like" || op === "pass") {
     check(me.active && peer.active && !a && match(p, q));
     await run("INSERT INTO actions VALUES(?,?,?,?,0)", u, id, op, now);
@@ -784,11 +917,20 @@ export async function service(
   if (op === "send") {
     let body = str(1200).min(1).parse(b.body);
     const r = await run(
-      `INSERT INTO chat(sender,recipient,body,at) SELECT ?,?,?,? WHERE (SELECT count(*) FROM actions WHERE kind='like' AND ((actor=? AND peer=?) OR (actor=? AND peer=?)))=2 AND NOT EXISTS(SELECT 1 FROM chat WHERE sender=? AND recipient=? AND at>? AND body=?)`,
+      `INSERT INTO chat(sender,recipient,body,at) SELECT ?,?,?,? WHERE ((SELECT count(*) FROM actions WHERE kind='like' AND ((actor=? AND peer=?) OR (actor=? AND peer=?)))=2
+       OR EXISTS(SELECT 1 FROM ties x JOIN ties y ON y.actor=x.peer AND y.peer=x.actor AND y.mode=x.mode WHERE x.actor=? AND x.peer=? AND x.kind='like' AND y.kind='like'))
+       AND NOT EXISTS(SELECT 1 FROM actions WHERE kind='block' AND ((actor=? AND peer=?) OR (actor=? AND peer=?)))
+       AND NOT EXISTS(SELECT 1 FROM chat WHERE sender=? AND recipient=? AND at>? AND body=?)`,
       u,
       id,
       body,
       now,
+      u,
+      id,
+      id,
+      u,
+      u,
+      id,
       u,
       id,
       id,
@@ -814,13 +956,21 @@ export async function service(
       ),
       int(0, Number.MAX_SAFE_INTEGER).parse(b.since ?? 0),
     );
-    if (rows.length && rows[0].id > a.seen)
-      await run(
-        "UPDATE actions SET seen=max(seen,?) WHERE actor=? AND peer=?",
-        rows[0].id,
-        u,
-        id,
-      );
+    if (rows.length && rows[0].id > Math.max(a?.seen ?? 0, tie?.seen ?? 0))
+      await db.batch([
+        sql(
+          "UPDATE actions SET seen=max(seen,?) WHERE actor=? AND peer=?",
+          rows[0].id,
+          u,
+          id,
+        ),
+        sql(
+          "UPDATE ties SET seen=max(seen,?) WHERE actor=? AND peer=?",
+          rows[0].id,
+          u,
+          id,
+        ),
+      ]);
     return {
       messages: rows
         .reverse()
@@ -828,7 +978,7 @@ export async function service(
     };
   }
   if (op === "reveal") {
-    const wait = Math.max(0, Math.max(a.at, other.at) + revealDelay - now);
+    const wait = Math.max(0, pairedAt + revealDelay - now);
     const rows = await all(
       "SELECT person,data FROM photos WHERE person IN (?,?)",
       u,
@@ -844,7 +994,7 @@ export async function service(
     };
   }
   if (op === "feedback") {
-    check(p.research && q.research);
+    check(loved && p.research && q.research);
     valid(
       [0, 7, 30, 90, 180].includes(b.stage) &&
         now >= Math.max(a.at, other.at) + day * b.stage,

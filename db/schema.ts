@@ -137,6 +137,28 @@ export const photos = table("photos", {
   data: text().notNull(),
   at: num().notNull(),
 });
+// Romantik dışı keşif (arkadaşlık, entelektüel, proje). Kişi her modu ayrı açar; ayarlar people.data.circle içinde.
+export const circles = table(
+  "circles",
+  { person: person(), mode: text().notNull() },
+  (t) => [primaryKey({ columns: [t.mode, t.person] })],
+);
+// Mod başına beğeni/geçme. Romantik ilişki actions'ta kalır; engel (actions.kind='block') her modu kapatır.
+export const ties = table(
+  "ties",
+  {
+    actor: person(),
+    peer: person(),
+    mode: text().notNull(),
+    kind: text().notNull(),
+    at: num().notNull(),
+    seen: num().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.actor, t.peer, t.mode] }),
+    index("tie_peer").on(t.peer, t.mode, t.kind),
+  ],
+);
 // Düşünce kartları (core/thoughts.mjs). En çok 3; yalnız karşılıklı eşleşme veya onaylı davet görür. Model girdisi değildir.
 export const thoughts = table(
   "thoughts",

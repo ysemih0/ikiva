@@ -2031,3 +2031,55 @@ input[hidden] {
 .thoughtedit select:disabled {
   opacity: 0.8;
 }
+
+/* Keşif modları */
+.modetabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 8px;
+  flex: none;
+}
+.modetabs::-webkit-scrollbar {
+  display: none;
+}
+.modetabs .chip {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.modetabs .live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3ddc84;
+}
+.modetabs .chip.on .live {
+  background: #0b0b0b;
+}
+.deck .tune {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -2px 0 6px;
+  padding: 0;
+  flex: none;
+}
+.dims.compact {
+  gap: 8px;
+}
+.dims.compact .dim {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.item .tagmode {
+  margin-left: 6px;
+  vertical-align: middle;
+}

@@ -190,6 +190,105 @@ test("düşünce kartları: sınır, görünürlük, şikâyet, silme", async ()
   await f("AA", "delete", { confirm: "SİL" });
   await assert.rejects(f("BB", "thoughts", { id }));
 });
+test("mod keşfi: ayrı açılış, yaş, cinsiyet, eşleşme, sohbet, engel", async () => {
+  const { sections } = await import("../core/tr.mjs");
+  let f = fixture();
+  const ids = {};
+  for (const [name, gender] of [
+    ["AA", 0],
+    ["BB", 1],
+    ["CC", 0],
+  ]) {
+    let { p } = await f(name, "start", { ...info, name });
+    p.city = "İzmit";
+    p.gender = gender;
+    p.answers = {};
+    sections.forEach((items, g) =>
+      items.forEach((_, i) => {
+        if (g + "-" + i !== "2-3")
+          p.answers[g + "-" + i] = { x: g === 2 ? 1 : 4 };
+      }),
+    );
+    await f(name, "save", { p, rev: 1 });
+  }
+  const circle = (modes, extra = {}) => ({
+    modes,
+    min: 18,
+    max: 60,
+    same: false,
+    ...extra,
+  });
+  const set = async (who, c, share = true) => {
+    const { rev } = await f(who, "me");
+    return f(who, "circle", { circle: c, rev, share });
+  };
+  await assert.rejects(set("AA", circle(["friend"]), false), { status: 400 });
+  await assert.rejects(set("AA", circle(["romantic"])));
+  await assert.rejects(set("AA", circle(["friend"], { min: 50, max: 30 })));
+  await set("AA", circle(["friend"]));
+  await set("BB", circle(["friend", "mind"]));
+  // Romantik keşif ayrı kalır; açılmamış mod kapalı.
+  await assert.rejects(f("AA", "discover"), { status: 403 });
+  await assert.rejects(f("AA", "discover", { mode: "mind" }), { status: 403 });
+  let cards = (await f("AA", "discover", { mode: "friend" })).cards;
+  assert.equal(cards.length, 1);
+  const bb = cards[0].id;
+  assert.equal(cards[0].result.mode, "friend");
+  assert.ok(!("answers" in cards[0]));
+  // CC modu açmadığı için görünmez; açınca görünür, yaş aralığı dışında kalınca kaybolur.
+  await set("CC", circle(["friend"]));
+  assert.equal((await f("AA", "discover", { mode: "friend" })).cards.length, 2);
+  await set("CC", circle(["friend"], { min: 40, max: 60 }));
+  assert.equal((await f("AA", "discover", { mode: "friend" })).cards.length, 1);
+  // Aynı cinsiyet seçeneği iki yönde uygulanır.
+  await set("AA", circle(["friend"], { same: true }));
+  assert.equal((await f("AA", "discover", { mode: "friend" })).cards.length, 0);
+  assert.equal((await f("BB", "discover", { mode: "friend" })).cards.length, 0);
+  await set("AA", circle(["friend"]));
+  // Beğeni modda kaydedilir; karşılıklı olunca sohbet açılır.
+  assert.equal(
+    (await f("AA", "like", { id: bb, mode: "friend" })).paired,
+    false,
+  );
+  await assert.rejects(f("AA", "like", { id: bb, mode: "friend" }));
+  await assert.rejects(f("AA", "like", { id: bb, mode: "mind" }));
+  await assert.rejects(f("AA", "send", { id: bb, body: "selam" }));
+  const aa = (await f("BB", "discover", { mode: "friend" })).cards[0].id;
+  assert.ok((await f("BB", "like", { id: aa, mode: "friend" })).paired);
+  const [m] = (await f("AA", "matches")).list;
+  assert.deepEqual(m.modes, ["friend"]);
+  assert.equal(m.feedback, false);
+  assert.ok(m.wait > 0);
+  await f("AA", "send", { id: bb, body: "selam" });
+  assert.equal((await f("BB", "matches")).list[0].unread, 1);
+  assert.equal(
+    (await f("BB", "messages", { id: aa })).messages[0].body,
+    "selam",
+  );
+  assert.equal((await f("BB", "matches")).list[0].unread, 0);
+  assert.ok((await f("BB", "reveal", { id: aa })).wait > 0);
+  await assert.rejects(
+    f("AA", "feedback", {
+      id: bb,
+      stage: 0,
+      data: { fit: 3, communication: 2, met: false },
+    }),
+  );
+  assert.equal((await f("AA", "export")).ties.length, 1);
+  // Engel her modu kapatır.
+  await f("BB", "block", { id: aa });
+  await assert.rejects(f("AA", "send", { id: bb, body: "hâlâ?" }));
+  assert.equal((await f("AA", "matches")).list.length, 0);
+  assert.equal((await f("CC", "discover", { mode: "friend" })).cards.length, 0);
+  // Modu kapatan keşiften çıkar.
+  await set("CC", circle(["friend"]));
+  await set("AA", circle([]));
+  assert.ok(
+    !(await f("CC", "discover", { mode: "friend" })).cards.some(
+      (c) => c.id === aa,
+    ),
+  );
+});
 test("kota", async () => {
   let f = fixture();
   await f("AA", "start", info);

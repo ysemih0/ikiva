@@ -462,6 +462,13 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
               <Avatar q={q} />
               <span className="grow">
                 <strong>{q.name}</strong>
+                {q.modes
+                  ?.filter((m) => m !== "romantic")
+                  .map((m) => (
+                    <span key={m} className="tagmode">
+                      {modes[m]?.label}
+                    </span>
+                  ))}
                 <small className="muted">
                   {q.wait > 0
                     ? "Reveal " + Math.ceil(q.wait / 60000) + " dk sonra"
