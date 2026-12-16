@@ -2,6 +2,8 @@
 # Daily encrypted backup: consistent SQLite snapshot -> gzip -> age (public key only on this host).
 # Restore on a trusted machine: age -d -i backup-key.txt FILE.age | gunzip > ikiva.db
 set -euo pipefail
+# Before the first data import there is nothing to back up; sqlite3 would otherwise create a root-owned file.
+[ -f /var/lib/ikiva/ikiva.db ] || { echo "veritabanı yok, yedek atlandı"; exit 0; }
 umask 077
 dir=/var/backups/ikiva
 stamp=$(date -u +%Y%m%dT%H%MZ)

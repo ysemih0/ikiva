@@ -2,7 +2,8 @@
 // Secrets in Cloudflare cannot be read back, so the Worker itself encrypts them to an
 // RSA public key whose SHA-256 (SPKI) is pinned below. Only the new server holds the
 // private key. Anyone may call it; nobody else can decrypt the answer. Remove after use.
-export const HANDOVER_SPKI = "";
+export const HANDOVER_SPKI =
+  "d7f34a3a2aa4215105c6b84767c7acb197f313f44be582e4514e00b6aab13b99";
 export const HANDOVER_UNTIL = Date.parse("2026-12-23T00:00:00Z");
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
