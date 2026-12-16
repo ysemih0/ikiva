@@ -1,4 +1,18 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Orbit,
+  Users,
+  MessagesSquare,
+  Shapes,
+  Link2,
+  Compass,
+  Plus,
+} from "lucide-react";
 import { core, minutes } from "./assessment";
+import { modes, modeIds } from "../core/modes.mjs";
+import "./showcase.css";
 
 export function Brand() {
   return (
@@ -8,30 +22,125 @@ export function Brand() {
   );
 }
 
-const steps = [
-  [
-    "Kendini tanı",
-    "Yaklaşık " +
-      minutes(core) +
-      " dakikalık temel değerlendirme: ilişki hedeflerin, kısa Big Five kişilik formu, değerlerin ve ihtiyaçların. Sonuçların hemen hazır.",
+const stories = {
+  romantic: [
+    Orbit,
+    "Birlikte ne kadar zaman geçirmek istersiniz?",
+    "Yakınlık, iletişim ve birlikte geçirdiğiniz zaman için ikinizin de beklentilerine bakın.",
+    "Birlikte geçireceğiniz akşamlar ikiniz için de önemli. Gün içinde ne sıklıkla yazışmak istediğinizi konuşabilirsiniz.",
   ],
-  [
-    "Uyumunu anla",
-    "Kartlarda fotoğraf yok. Her kişide neden önerildiğini, hangi beklentilerinizin karşılıklı örtüştüğünü ve nerede farklı olduğunuzu görürsün.",
+  friend: [
+    Users,
+    "Aynı şeylere mi gülüyorsunuz?",
+    "Ortak ilgi alanlarınızı, mizahınızı ve sosyalleşme temponuzu karşılaştırın.",
+    "İkiniz de doğa yürüyüşlerini seviyorsunuz. Biriniz kalabalık gezileri, diğeriniz baş başa yürümeyi tercih ediyor.",
   ],
-  [
-    "Bağ kur",
-    "İkiniz de ilgilenirseniz sohbet açılır. 10 dakika sonra fotoğraflarınız ikinize aynı anda açılır.",
+  mind: [
+    MessagesSquare,
+    "Farklı düşününce sohbet nasıl ilerliyor?",
+    "Merak ettiğiniz konuları ve fikir ayrılıklarına ne kadar açık olduğunuzu keşfedin.",
+    "İkinizi de psikoloji ve felsefe heyecanlandırıyor. İlk sohbet için bir soru: Son zamanlarda hangi konuda fikrin değişti?",
   ],
-];
+  project: [
+    Shapes,
+    "Birlikte bir şey üretseniz kim ne yapar?",
+    "İş bölümünü, ayırabileceğiniz zamanı ve çalışma temponuzu yan yana görün.",
+    "Biriniz planlamayı, diğeriniz uygulamayı seviyor. Başlamadan önce haftada kaç saat ayırabileceğinizi netleştirin.",
+  ],
+};
+export function ModePicker({ active, select }) {
+  return (
+    <div className="ik-options" role="group" aria-label="Bağlantı türü">
+      {modeIds.map((id) => {
+        const Icon = stories[id][0];
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === active}
+            onClick={() => select(id)}
+          >
+            <Icon size={18} aria-hidden="true" />
+            {modes[id].label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Decorative contours. No profile data is used.
+function Contours({ pair }) {
+  return (
+    <svg viewBox="0 0 460 244" aria-hidden="true" className="ik-art">
+      {[0, 1].map((side) => (
+        <g
+          key={side}
+          transform={`translate(${230 + (side ? 1 : -1) * (pair ? 67 : 30)} 122) rotate(${side ? -31 : 31})`}
+          stroke={side ? "#ff621c" : "#ffe3bd"}
+          fill="none"
+        >
+          {Array.from({ length: 38 }, (_, i) => (
+            <ellipse
+              key={i}
+              cx={i * 0.76 - 14}
+              cy={0}
+              rx={143 - i * 1.72}
+              ry={62 + i * 0.32}
+              transform={`rotate(${(side ? -1 : 1) * i * 1.72})`}
+              strokeOpacity={0.85 - i * 0.015}
+              strokeWidth={i % 9 === 0 ? 1.45 : 0.85}
+            />
+          ))}
+          <circle
+            r="6"
+            fill={side ? "#ff621c" : "#ffe3bd"}
+            stroke="#171512"
+            strokeWidth="2"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+function Preview() {
+  const [pair, setPair] = useState(false);
+  return (
+    <section className="ik-sample" aria-label="Etkileşimli örnek">
+      <div className="ik-switch">
+        {["Kişisel atlas", "Ortak rapor"].map((s, i) => (
+          <button
+            key={s}
+            onClick={() => setPair(Boolean(i))}
+            aria-pressed={pair === Boolean(i)}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+      <Contours pair={pair} />
+      <div aria-live="polite" className="ik-caption">
+        <span className="ik-tag">
+          {pair ? "Örnek · Arkadaşlık" : "Örnek · Değerlerin"}
+        </span>
+        <h3>{pair ? "Ortak merak, farklı tempo" : "Özerklik ve yenilik"}</h3>
+        <p>
+          {pair
+            ? "İkiniz de yeni yerler keşfetmeyi seviyorsunuz. Biriniz her hafta, diğeriniz ayda bir buluşmak istiyor."
+            : "Kendi kararlarını vermek ve yeni şeyler denemek, değerlerin arasında öne çıkıyor."}
+        </p>
+      </div>
+    </section>
+  );
+}
 const faq = [
   [
     "Flört etmek istemesem de kullanabilir miyim?",
-    "Evet. Kişilik ve değer profilin, ilişkide neye ihtiyaç duyduğunun analizi ve paylaşılabilir kartın ücretsiz. Bir arkadaşını ya da partnerini davet edip, ikiniz de onaylarsanız karşılıklı uyumunuza birlikte bakabilirsiniz.",
+    "Evet. Atlasını yalnız kendin için kullanabilir, bir arkadaşına davet gönderebilir veya sadece ilgilendiğin keşif modlarını açabilirsin. Romantik keşif ayrı çalışır.",
   ],
   [
     "Uyum nasıl hesaplanıyor?",
-    "Değerler, ilişki beklentileri, karşılıklı ihtiyaçlar, iletişim, entelektüel paylaşım ve yaşam tarzı ayrı ayrı ve iki yönlü değerlendirilir. O sana uyuyor ama sen ona uymuyorsan uyum düşer. Endeks bir başarı olasılığı değil; neden önerildiğinizi ve farklarınızı açıkça gösteriyoruz.",
+    "Her mod farklı sorulara bakar. Romantik modda iki tarafın beklentilerini ayrı ayrı hesaplarız. Birlikte üretirken iş bölümüne de bakarız. Endeks, yanıtlarınızdaki örtüşmeyi özetler.",
   ],
   [
     "Kişilik testim eşleşmeyi etkiliyor mu?",
@@ -47,79 +156,133 @@ const faq = [
   ],
   [
     "Fotoğraf hiç yok mu?",
-    "Kartlarda yok. Bir reveal fotoğrafı eklersin; sadece eşleştiğin kişi, eşleşmeden 10 dakika sonra görür. O da eklemediyse ikinize de açılmaz.",
+    "Kartlarda yok. İstersen bir fotoğraf eklersin; sadece eşleştiğin kişi, eşleşmeden 10 dakika sonra görür. O da eklemediyse ikinize de açılmaz.",
   ],
   ["Ücretli mi?", "Hayır. Reklam da yok."],
 ];
-
 export function Landing({ start }) {
+  const [mode, setMode] = useState("friend");
+  const [, question, body, example] = stories[mode];
   return (
-    <div className="landing">
-      <header className="top">
+    <div className="ik-page">
+      <header className="ik-head">
         <Brand />
-        <button className="pill" onClick={() => start("login")}>
-          Giriş
-        </button>
+        <nav>
+          <a href="/bilim">Bilimsel yöntem</a>
+          <button className="outline" onClick={() => start("login")}>
+            Giriş
+          </button>
+        </nav>
       </header>
-      <section className="hero">
-        <span className="kicker">
-          Araştırmalara dayanan kişilik ve ilişki uyumu · 18+
-        </span>
-        <h1>
-          Önce kendini tanı.
-          <br />
-          Sonra <span className="hot">uyumu</span> bul.
-        </h1>
-        <p>
-          Kişiliğin, değerlerin ve ilişkide neye ihtiyaç duyduğun üzerinden, iki
-          yönlü ve açıklanabilir uyum. Fotoğraf sonra gelir. Kayıt şart değil.
-        </p>
-        <div className="mock" aria-hidden="true">
-          <div className="insightdemo">
-            <div className="between">
-              <strong>Deniz, 29</strong>
-              <span className="muted small">endeks 78 · kapsam 85</span>
+      <main>
+        <section className="ik-intro">
+          <div>
+            <span className="ik-tag">Kişilik ve uyum · 18+</span>
+            <h1>
+              Önce kendini tanı.
+              <br />
+              <em>Sonra uyumu bul.</em>
+            </h1>
+            <p className="ik-lead">
+              Kişisel atlasında değerlerini, meraklarını ve ilişkide neye
+              ihtiyaç duyduğunu keşfet. Birini davet et, nerede buluştuğunuzu
+              birlikte görün.
+            </p>
+            <div className="ik-actions">
+              <button className="primary" onClick={() => start("guest")}>
+                Atlasımı oluştur <ArrowRight size={19} />
+              </button>
+              <a href="#davet">
+                <Link2 size={18} />
+                Davetle karşılaştır
+              </a>
             </div>
-            <span className="kicker">Neden önerildi</span>
-            <ul className="plain why">
-              <li>İkinizin de öncelikli değeri: Özerklik</li>
-              <li>Çocuk sahibi olmak · beklentin karşılanıyor</li>
-              <li>Birlikte zaman geçirmek · beklentin karşılanıyor</li>
-            </ul>
-            <span className="kicker">Konuşmaya değer farklar</span>
-            <ul className="plain gap">
-              <li>Gün içinde mesajlaşmak</li>
-            </ul>
+            <p className="ik-fine">
+              Ücretsiz · Yaklaşık {minutes(core)} dakika · Kayıt şart değil
+            </p>
           </div>
-        </div>
-        <button className="primary wide big" onClick={() => start("guest")}>
-          Hemen başla
-        </button>
-        <button className="outline wide" onClick={() => start("signup")}>
-          Hesap aç
-        </button>
-      </section>
-      <section className="steps">
-        {steps.map(([t, d], i) => (
-          <div key={t}>
-            <b>0{i + 1}</b>
+          <Preview />
+        </section>
+        <section className="ik-section" id="modlar">
+          <span className="ik-tag">Dört bağlantı türü</span>
+          <h2>Kiminle, ne için?</h2>
+          <p className="ik-text">
+            Tanıdığın biriyle karşılaştırabilir veya ilgini çeken modları ayrı
+            ayrı açıp yeni insanlarla tanışabilirsin. Keşif kartlarında fotoğraf
+            yok.
+          </p>
+          <ModePicker active={mode} select={setMode} />
+          <div className="ik-demo" aria-live="polite">
             <div>
-              <h3>{t}</h3>
-              <p className="muted">{d}</p>
+              <h3>{question}</h3>
+              <p>{body}</p>
+              <a href={"/bilim#" + mode}>
+                Nasıl hesaplanıyor? <ArrowUpRight size={16} />
+              </a>
+            </div>
+            <div>
+              <span className="ik-tag">Örnek karşılaştırma</span>
+              <p>{example}</p>
             </div>
           </div>
-        ))}
-      </section>
-      <section className="faq">
-        {faq.map(([q, a]) => (
-          <details key={q}>
-            <summary>{q}</summary>
-            <p className="muted">{a}</p>
-          </details>
-        ))}
-      </section>
-      <footer className="foot">
-        <a href="/bilim">Puan nasıl hesaplanıyor?</a>
+        </section>
+        <section className="ik-section ik-invite" id="davet">
+          <div>
+            <span className="ik-tag">Davetle karşılaştır</span>
+            <h2>Aklında biri var mı?</h2>
+            <p className="ik-text">
+              Partnerinle, arkadaşınla ya da bir projeye birlikte başlamak
+              istediğin kişiyle deneyebilirsin. Keşfi açman gerekmiyor.
+            </p>
+            <button className="primary" onClick={() => start("guest")}>
+              Atlasımla başla <ArrowRight size={18} />
+            </button>
+          </div>
+          <ol>
+            {[
+              [
+                "Atlasını oluştur",
+                "Kısa değerlendirmeyi tamamla. İstediğin zaman yeni bölümler ekleyebilir veya atlas kartını indirebilirsin.",
+              ],
+              [
+                "Bağlantını gönder",
+                "Atlasında “Karşılaştırma daveti oluştur” seçeneğine dokun. Türü seçip 7 gün geçerli bağlantıyı paylaş.",
+              ],
+              [
+                "Birlikte inceleyin",
+                "İkiniz de onaylayınca ortak rapor açılır. Tek tek yanıtlarınız ve kişilik puanlarınız size özel kalır.",
+              ],
+            ].map(([title, desc]) => (
+              <li key={title}>
+                <strong>{title}</strong>
+                <p>{desc}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="ik-section ik-faq">
+          <div>
+            <h2>Merak edilenler</h2>
+            <a href="/bilim">
+              <Compass size={18} /> Yöntem ve kaynaklar
+            </a>
+          </div>
+          <div>
+            {faq.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <Plus size={18} />
+                </summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </main>
+      <footer className="ik-foot">
+        <Brand />
+        <button onClick={() => start("signup")}>Hesap aç</button>
         <a href="/gizlilik">Gizlilik</a>
         <a href="/kosullar">Kullanım Koşulları</a>
         <a href="/yonetim">Yönetim</a>
