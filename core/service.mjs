@@ -4,6 +4,11 @@ import { age, match, config } from "./model.mjs";
 import { compare, modeIds } from "./modes.mjs";
 import { blank, sections } from "./tr.mjs";
 import { terms, special } from "./access.mjs";
+import {
+  limit as thoughtLimit,
+  length as thoughtLength,
+  promptIds,
+} from "./thoughts.mjs";
 // KVKK m.6 özel nitelikli veri: aranan cinsiyet (cinsel hayat) ve ilişki modeli cevabı. Ayrı açık rıza olmadan saklanmaz.
 export const specialKeys = ["2-3"];
 export function stripSpecial(p) {
@@ -147,6 +152,7 @@ export async function service(
       "accept",
       "photo",
       "request",
+      "think",
     ].includes(op)
       ? op
       : "other";
@@ -166,6 +172,7 @@ export async function service(
           save: 100,
           photo: 10,
           request: 3,
+          think: 20,
         }[bucket] || 100),
       "Çok hızlı işlem yaptın. Bir dakika bekle.",
       429,
@@ -302,7 +309,14 @@ export async function service(
       photo:
         (await one("SELECT data,at FROM photos WHERE person=?", u)) || null,
       requests: await mine(),
+      thoughts: await all(
+        "SELECT prompt,body,at FROM thoughts WHERE person=?",
+        u,
+      ),
     };
+  const myThoughts = () =>
+    all("SELECT prompt,body,at FROM thoughts WHERE person=? ORDER BY at", u);
+  if (op === "mythoughts") return { thoughts: await myThoughts() };
   if (op === "myphoto")
     return {
       photo:
@@ -333,6 +347,15 @@ export async function service(
           )?.data || null,
       };
     }
+    if (b.thought) {
+      z.string().uuid().parse(b.thought);
+      return {
+        thoughts: await all(
+          "SELECT t.prompt,t.body FROM reports r JOIN thoughts t ON t.person=r.peer WHERE r.id=? AND r.kind='thought'",
+          b.thought,
+        ),
+      };
+    }
     if (id) {
       z.string().uuid().parse(id);
       valid(["closed", "suspended", "restored", "removed"].includes(b.state));
@@ -341,6 +364,10 @@ export async function service(
         tasks.push(
           sql(
             "DELETE FROM photos WHERE person=(SELECT peer FROM reports WHERE id=? AND kind='photo')",
+            id,
+          ),
+          sql(
+            "DELETE FROM thoughts WHERE person=(SELECT peer FROM reports WHERE id=? AND kind='thought')",
             id,
           ),
         );
@@ -416,6 +443,33 @@ export async function service(
     return { p: next, rev: rev + 1 };
   }
   check(!me.hidden, "Hesabın incelemede.");
+  if (op === "think") {
+    valid(promptIds.includes(b.prompt), "Bir soru seç.");
+    if (b.body == null || b.body === "")
+      await run(
+        "DELETE FROM thoughts WHERE person=? AND prompt=?",
+        u,
+        b.prompt,
+      );
+    else {
+      const body = str(thoughtLength)
+        .min(2, "Birkaç kelime yaz.")
+        .parse(b.body);
+      // Sınır tek ifadede: aynı anda gelen iki kayıt dördüncü kartı açamaz.
+      const r = await run(
+        "INSERT INTO thoughts(person,prompt,body,at) SELECT ?,?,?,? WHERE (SELECT count(*) FROM thoughts WHERE person=? AND prompt<>?)<? ON CONFLICT(person,prompt) DO UPDATE SET body=excluded.body,at=excluded.at",
+        u,
+        b.prompt,
+        body,
+        now,
+        u,
+        b.prompt,
+        thoughtLimit,
+      );
+      valid(r.meta.changes, "En çok " + thoughtLimit + " kart yazabilirsin.");
+    }
+    return { thoughts: await myThoughts() };
+  }
   if (op === "discover") {
     check(me.active, "Önce keşfi aç.");
     const cursor = b.after
@@ -644,6 +698,17 @@ export async function service(
     u,
   );
   const paired = a?.kind === "like" && other?.kind === "like";
+  // Düşünce kartları karşılıklı eşleşmede veya iki tarafın onayladığı davette görünür.
+  const sees = async () =>
+    paired ||
+    !!(await one(
+      "SELECT 1 FROM links WHERE confirmed=1 AND expires>? AND ((host=? AND guest=?) OR (host=? AND guest=?))",
+      now,
+      u,
+      id,
+      id,
+      u,
+    ));
   if (op === "block") {
     await db.batch([
       sql(
@@ -676,7 +741,12 @@ export async function service(
           u,
         )),
     );
-    const kind = b.kind === "photo" ? "photo" : "general";
+    const kind = ["photo", "thought"].includes(b.kind) ? b.kind : "general";
+    if (kind === "thought")
+      check(
+        (await sees()) &&
+          (await one("SELECT 1 FROM thoughts WHERE person=?", id)),
+      );
     if (kind === "photo")
       check(
         a?.kind === "like" &&
@@ -695,6 +765,15 @@ export async function service(
     return {};
   }
   check(!a || a.kind !== "block");
+  if (op === "thoughts") {
+    check(await sees());
+    return {
+      thoughts: await all(
+        "SELECT prompt,body FROM thoughts WHERE person=? ORDER BY at",
+        id,
+      ),
+    };
+  }
   if (op === "like" || op === "pass") {
     check(me.active && peer.active && !a && match(p, q));
     await run("INSERT INTO actions VALUES(?,?,?,?,0)", u, id, op, now);

@@ -1993,3 +1993,41 @@ input[hidden] {
 .wheel .node circle.hit {
   fill: transparent;
 }
+
+/* Düşünce kartları */
+.thought {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--hot);
+  display: grid;
+  gap: 8px;
+}
+.thought figcaption {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.thought blockquote {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.thought .row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.thoughts {
+  margin: 4px 0 12px;
+}
+.thoughtedit select:disabled {
+  opacity: 0.8;
+}

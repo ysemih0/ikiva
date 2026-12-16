@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Download, Users } from "lucide-react";
 import { atlas, levels } from "../core/atlas.mjs";
+import { MyThoughts } from "./thoughts";
 import { categories } from "../core/model.mjs";
 import {
   traits,
@@ -33,6 +34,7 @@ const areas = [
   ["ic", "İç dünya"],
   ["uretim", "Üretim"],
   ["iliski", "İlişki"],
+  ["kartlar", "Kartlar"],
 ];
 const insightArea = {
   values: "degerler",
@@ -277,7 +279,7 @@ function share(a) {
   link.click();
 }
 
-export function Atlas({ p, start, back, onward, compare }) {
+export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
   const a = useMemo(() => atlas(p), [p]);
   const [picked, setPicked] = useState(null);
   const f = a.facets;
@@ -667,6 +669,18 @@ export function Atlas({ p, start, back, onward, compare }) {
           </p>
         )}
       </section>
+
+      {!hidden && (
+        <section className="panel stack" id="at-kartlar">
+          <h3>Düşünce kartların</h3>
+          <p className="muted small">
+            En çok 3 kısa yanıt, kendi cümlelerinle. Puanlanmaz, eşleşmeyi
+            etkilemez. Yalnız karşılıklı eşleştiğin ya da karşılaştırmayı
+            onayladığın kişiler görür; keşifte görünmez.
+          </p>
+          <MyThoughts tell={tell} />
+        </section>
+      )}
 
       {compare && (
         <section className="panel stack hotline">

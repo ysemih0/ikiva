@@ -65,6 +65,12 @@ test("iki yön, mesaj geçmişi, yetki, moderasyon, engel, silme", async () => {
   assert.ok((await f("BB", "like", { id: aid })).paired);
   await f("AA", "send", { id, body: "selam" });
   await assert.rejects(f("AA", "send", { id, body: "selam" }));
+  // Karşılıklı eşleşmede düşünce kartları görünür.
+  await f("BB", "think", { prompt: "d8", body: "Uzun yürüyüş" });
+  assert.equal(
+    (await f("AA", "thoughts", { id })).thoughts[0].body,
+    "Uzun yürüyüş",
+  );
   assert.equal((await f("BB", "matches")).list[0].unread, 1);
   assert.equal(
     (await f("BB", "messages", { id: aid })).messages[0].body,
@@ -129,6 +135,60 @@ test("davet modu: rapor seçilen türde, keşif modülü doğrulaması", async (
       rev: rev + 1,
     }),
   );
+});
+test("düşünce kartları: sınır, görünürlük, şikâyet, silme", async () => {
+  let f = fixture();
+  for (let x of ["AA", "BB", "CC"]) await f(x, "start", info);
+  await assert.rejects(f("AA", "think", { prompt: "d99", body: "x y" }), {
+    status: 400,
+  });
+  for (const prompt of ["d1", "d2", "d3"])
+    await f("AA", "think", { prompt, body: "  Kısa bir düşünce " + prompt });
+  // Aynı soru güncellenir, dördüncü kart açılmaz.
+  await f("AA", "think", { prompt: "d1", body: "Yeni hâli" });
+  await assert.rejects(f("AA", "think", { prompt: "d4", body: "fazla" }), {
+    status: 400,
+  });
+  await assert.rejects(
+    f("AA", "think", { prompt: "d4", body: "x".repeat(281) }),
+  );
+  let mine = (await f("AA", "mythoughts")).thoughts;
+  assert.equal(mine.length, 3);
+  assert.equal(mine.find((t) => t.prompt === "d1").body, "Yeni hâli");
+  assert.equal(mine.find((t) => t.prompt === "d2").body, "Kısa bir düşünce d2");
+  // Bağlantı yokken ve onaysız davette karşı taraf göremez.
+  let { token } = await f("AA", "invite", { mode: "mind" });
+  await f("BB", "accept", { token, consent: true });
+  const id = (await f("BB", "links")).list[0].summary.id;
+  await assert.rejects(f("BB", "thoughts", { id }), { status: 403 });
+  await assert.rejects(f("CC", "thoughts", { id }), { status: 403 });
+  await assert.rejects(
+    f("BB", "report", { id, kind: "thought", reason: "x y z" }),
+  );
+  await f("AA", "confirm", { token, consent: true });
+  assert.equal((await f("BB", "thoughts", { id })).thoughts.length, 3);
+  assert.ok(!("at" in (await f("BB", "thoughts", { id })).thoughts[0]));
+  await assert.rejects(f("CC", "thoughts", { id }), { status: 403 });
+  // Şikâyet: moderatör kartları görür ve kaldırır.
+  await f("BB", "report", { id, kind: "thought", reason: "uygunsuz" });
+  const row = (await f("AA", "moderate", {}, true)).queue[0];
+  assert.equal(row.kind, "thought");
+  assert.equal(
+    (await f("AA", "moderate", { thought: row.id }, true)).thoughts.length,
+    3,
+  );
+  await f("AA", "moderate", { id: row.id, state: "removed" }, true);
+  assert.equal((await f("AA", "mythoughts")).thoughts.length, 0);
+  // Silme ve dışa aktarma.
+  await f("AA", "think", { prompt: "d5", body: "tekrar" });
+  assert.equal((await f("AA", "export")).thoughts.length, 1);
+  await f("AA", "think", { prompt: "d5", body: "" });
+  assert.equal((await f("AA", "mythoughts")).thoughts.length, 0);
+  await f("AA", "think", { prompt: "d6", body: "son" });
+  await f("BB", "block", { id });
+  await assert.rejects(f("BB", "thoughts", { id }));
+  await f("AA", "delete", { confirm: "SİL" });
+  await assert.rejects(f("BB", "thoughts", { id }));
 });
 test("kota", async () => {
   let f = fixture();

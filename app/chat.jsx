@@ -5,6 +5,7 @@ import { Report, ModePicker } from "./report";
 import { modes } from "../core/modes.mjs";
 import { PhotoPicker, PhotoSheet } from "./photo";
 import { IssueMember } from "./access";
+import { TheirThoughts, ModThoughts } from "./thoughts";
 
 const delay = 10 * 60000;
 const clock = (ms) => {
@@ -314,6 +315,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
           tell={tell}
           open={() => setZoom(true)}
         />
+        <TheirThoughts id={chat.id} name={chat.name} tell={tell} />
         {msgs.length >= 60 && (
           <button
             className="link"
@@ -581,7 +583,14 @@ export function Invites({ tell, token, back, p, start, hint }) {
             <>
               <h3>{l.summary.name}</h3>
               {l.summary.result ? (
-                <Report result={l.summary.result} p={p} start={start} />
+                <>
+                  <Report result={l.summary.result} p={p} start={start} />
+                  <TheirThoughts
+                    id={l.summary.id}
+                    name={l.summary.name}
+                    tell={tell}
+                  />
+                </>
               ) : l.mine ? (
                 <button
                   className="primary"
@@ -708,6 +717,15 @@ export function Moderation({ tell, back, staff }) {
           <small className="muted">{new Date(q.at).toLocaleString("tr")}</small>
           <p>{q.reason}</p>
           {q.kind === "photo" && <ModPhoto id={q.id} tell={tell} />}
+          {q.kind === "thought" && <ModThoughts id={q.id} tell={tell} />}
+          {q.kind === "thought" && q.state === "open" && (
+            <button
+              className="danger"
+              onClick={() => run({ id: q.id, state: "removed" })}
+            >
+              Kartları kaldır
+            </button>
+          )}
           {q.kind === "photo" && q.state === "open" && (
             <button
               className="danger"

@@ -497,6 +497,8 @@ export default function Site() {
             : () => go(next(p))
         }
         compare={user.hidden ? null : () => go("invite")}
+        hidden={user.hidden}
+        tell={tell}
         start={(k) => {
           setRun(k);
           setAt(0);
