@@ -122,6 +122,132 @@ export const life = [
   "Ekran başında zaman geçirmek",
   "Yalnız vakit geçirmek",
 ];
+// Gruplar 7–13 (tr-2): isteğe bağlı keşif modülleri. Maddeler İkiva için yazıldı, adı geçen yapılardan
+// esinlenir; yayımlanmış ölçek metni kopyalanmadı. Türkçe geçerlik çalışması yok: deneysel. [metin, alt boyut, ters]
+// Kaynak yapılar ve kanıt düzeyi BILIM.md "Keşif modülleri".
+export const thinking = [
+  ["Zor bir problemi çözmeye çalışmak bana keyif verir.", "nfc", 0],
+  ["Çok düşünmeyi gerektiren işlerden kaçınırım.", "nfc", 1],
+  ["Bir şeyin nasıl işlediğini anlamadan rahat etmem.", "nfc", 0],
+  [
+    "Yeni bir fikirle karşılaşınca daha fazlasını öğrenmek isterim.",
+    "curious",
+    0,
+  ],
+  ["Cevabını bilmediğim bir soru beni araştırmaya iter.", "curious", 0],
+  ["Bildiğim konuların dışına pek çıkmam.", "curious", 1],
+  ["Güçlü bir karşı kanıt görürsem fikrimi değiştiririm.", "open", 0],
+  ["Kendi görüşüme karşı en güçlü argümanı bilmek isterim.", "open", 0],
+  [
+    "Bir konuda kararımı verdiysem karşı görüşleri dinlemeye gerek görmem.",
+    "open",
+    1,
+  ],
+];
+export const inner = [
+  [
+    "Zor duygular yaşarken bile benim için önemli olanı yapmaya devam edebilirim.",
+    "flex",
+    0,
+  ],
+  ["Rahatsız edici düşüncelere takılıp kalırım.", "flex", 1],
+  ["Hoş olmayan bir duygunun geçmesini beklemeden adım atabilirim.", "flex", 0],
+  ["Bir şeyi hissetmemek için yapmak istediklerimden vazgeçerim.", "flex", 1],
+  ["Kötü giden bir duruma farklı bir açıdan bakmayı denerim.", "reframe", 0],
+  [
+    "Bir duygumu değiştirmek istediğimde durumu nasıl yorumladığımı değiştiririm.",
+    "reframe",
+    0,
+  ],
+  ["Ne hissettiğimi çoğu zaman kendime saklarım.", "hold", 0],
+  ["Olumsuz duygularımı belli etmemeye çalışırım.", "hold", 0],
+];
+export const basics = [
+  [
+    "Yaptığım şeyleri gerçekten kendim seçiyormuşum gibi hissediyorum.",
+    "autonomy",
+    0,
+  ],
+  [
+    "Çoğu şeyi mecbur olduğum için yapıyormuşum gibi hissediyorum.",
+    "autonomy",
+    1,
+  ],
+  ["Uğraştığım işlerde yetkin hissediyorum.", "competence", 0],
+  ["Becerilerim konusunda sık sık yetersiz hissediyorum.", "competence", 1],
+  ["Önem verdiğim insanlarla bağlı hissediyorum.", "relatedness", 0],
+  ["Yakın ilişkilerimde kendimi yalnız hissediyorum.", "relatedness", 1],
+];
+export const humor = [
+  ["Kelime oyunları ve zekice esprilerle çok gülerim.", "wit", 0],
+  ["Absürt, saçma durumlar beni çok güldürür.", "absurd", 0],
+  ["Kara mizahtan hoşlanırım.", "dark", 0],
+  ["İğneleyici, alaycı şakalar yaparım.", "tease", 0],
+  ["Ortamı yumuşatmak için insanları güldürmeye çalışırım.", "warm", 0],
+  ["Moralim bozukken bile durumun komik yanını görebilirim.", "cope", 0],
+];
+export const aims = [
+  ["Kendimi geliştirmek, yeni şeyler öğrenmek", "intrinsic", 0],
+  ["Derin ve kalıcı ilişkiler kurmak", "intrinsic", 0],
+  ["Topluma katkıda bulunmak", "intrinsic", 0],
+  ["Sağlıklı ve dinç kalmak", "intrinsic", 0],
+  ["Maddi olarak varlıklı olmak", "extrinsic", 0],
+  ["Tanınmak, adımın bilinmesi", "extrinsic", 0],
+  ["İmajıma ve görünüşüme özen göstermek", "extrinsic", 0],
+  ["Kendi işimi ya da eserimi ortaya koymak", "create", 0],
+  ["Özgür ve esnek bir hayat sürmek", "freedom", 0],
+];
+// Din ve siyaset bilerek yok: KVKK m.6 özel nitelikli veri.
+export const interests = [
+  "Bilim",
+  "Matematik ve mantık",
+  "Teknoloji ve yazılım",
+  "Felsefe",
+  "Psikoloji ve insan",
+  "Tarih ve kültür",
+  "Edebiyat ve yazı",
+  "Sinema ve dizi",
+  "Müzik",
+  "Sanat ve tasarım",
+  "Ekonomi ve girişim",
+  "Spor ve hareket",
+  "Oyunlar",
+  "Doğa ve açık hava",
+  "Yemek ve mutfak",
+  "Seyahat ve diller",
+].map((x) => [x, "interest", 0]);
+export const work = [
+  ["Yeni fikirler ve yönler üretirim.", "ideas", 0],
+  ["Fikirleri çalışan bir ürüne ya da işe dönüştürürüm.", "build", 0],
+  ["Planı, takvimi ve düzeni ben kurarım.", "organize", 0],
+  ["İnsanlarla konuşur, ikna eder, bağlantı kurarım.", "outreach", 0],
+  ["Veriye bakar, analiz eder, kararları sınarım.", "analyze", 0],
+  ["Ayrıntıları cilalar, kaliteyi yükseltirim.", "polish", 0],
+  ["Başlamadan önce ayrıntılı plan yaparım.", "plan", 0],
+  ["Hızlıca deneyip sonradan düzeltmeyi severim.", "speed", 0],
+  ["Belirsiz ve riskli işlere girmekten çekinmem.", "risk", 0],
+  ["Bir projeye her hafta düzenli zaman ayırabilirim.", "time", 0],
+  ["Bir yıldan uzun sürecek bir projeye hazırım.", "horizon", 0],
+  ["Geri bildirimi dolaysız ve açık isterim.", "direct", 0],
+];
+// Grup numarası → madde listesi. Dizin değişmez: yeni madde yalnız sona eklenir.
+export const modular = {
+  7: thinking,
+  8: inner,
+  9: basics,
+  10: humor,
+  11: aims,
+  12: interests,
+  13: work,
+};
+export const roles = {
+  ideas: "Fikir",
+  build: "Uygulama",
+  organize: "Düzen",
+  outreach: "İletişim",
+  analyze: "Analiz",
+  polish: "Kalite",
+};
 export const sections = [
   big.map((x) => x.label),
   values,
@@ -130,7 +256,10 @@ export const sections = [
   needs,
   life,
   attachment,
+  ...Object.values(modular).map((list) => list.map((x) => x[0])),
 ];
+// "13-4" gibi iki haneli gruplar için: anahtarın ilk karakteri grup değildir.
+export const group = (key) => +key.split("-")[0];
 export const names = [
   "Kişilik",
   "Değerler",
@@ -139,6 +268,13 @@ export const names = [
   "İlişki ihtiyaçları",
   "Yaşam tarzı",
   "Bağlanma",
+  "Düşünme tarzı",
+  "Duygular ve esneklik",
+  "Temel ihtiyaçlar",
+  "Mizah",
+  "Yaşam amaçları",
+  "İlgi alanları",
+  "Birlikte üretmek",
 ];
 export const intros = [
   "Genelde nasıl biri olduğunu düşün. İfadeler seni ne kadar doğru tarif ediyor?",
@@ -148,6 +284,62 @@ export const intros = [
   "İlişkide ne sunarsın ve karşı taraftan ne beklersin?",
   "Tipik bir haftanı düşün. Alışkanlıklarına ne kadar yer verirsin?",
   "Yakın ilişkilerinde bu ifadeler seni ne kadar anlatıyor? Bu bölüm yalnız sana görünür.",
+  "Fikirlerle nasıl uğraştığını düşün. Bu bir zekâ testi değil, doğru cevap yok.",
+  "Zor duygularla genelde ne yaparsın? Yalnız sana görünür, eşleşmeyi etkilemez.",
+  "Son birkaç haftanı düşün. Yalnız sana görünür; zamanla değişir, yeniden doldurabilirsin.",
+  "Seni ne güldürür, nasıl şakalaşırsın?",
+  "Önümüzdeki yıllarda bunlar senin için ne kadar önemli?",
+  "Bu alanlar ne kadar ilgini çekiyor?",
+  "Bir projede nasıl çalışırsın? Arkadaşınla ya da yeni biriyle birlikte üretmek için.",
+];
+export const hints = [
+  "Bu cümle seni ne kadar anlatıyor?",
+  "Hayatında bu ne kadar önemli?",
+  "Sen ne istiyorsun, karşındakinden ne bekliyorsun?",
+  "Günlük hayatında buna ne kadar yer veriyorsun?",
+  "İlişkide sen ne kadar yaparsın, karşındakinden ne beklersin?",
+  "Tipik bir haftanda buna ne kadar yer var?",
+  "Yakın ilişkilerinde bu seni ne kadar anlatıyor? Sadece sen görürsün.",
+  "Bu cümle seni ne kadar anlatıyor?",
+  "Bu cümle seni ne kadar anlatıyor? Sadece sen görürsün.",
+  "Son haftalarını düşün. Sadece sen görürsün.",
+  "Bu cümle seni ne kadar anlatıyor?",
+  "Senin için ne kadar önemli?",
+  "Ne kadar ilgini çekiyor?",
+  "Bir projede bu seni ne kadar anlatıyor?",
+];
+export const answerScales = {
+  agree: [
+    "Hiç doğru değil",
+    "Pek doğru değil",
+    "Ne doğru ne yanlış",
+    "Oldukça doğru",
+    "Çok doğru",
+  ],
+  importance: ["Önemsiz", "Az önemli", "Orta", "Önemli", "Çok önemli"],
+  often: ["Hiç", "Az", "Orta", "Çok", "Çok fazla"],
+  interest: ["Hiç", "Biraz", "Orta", "İlgimi çeker", "Tutkum"],
+};
+export const scaleOf = (g) =>
+  g === 1 || g === 11
+    ? answerScales.importance
+    : g === 12
+      ? answerScales.interest
+      : g >= 3 && g <= 5
+        ? answerScales.often
+        : answerScales.agree;
+// Schwartz'ın tanımlarından kısa, kendi sözlerimizle açıklamalar (değer sırası values ile aynı).
+export const valueInfo = [
+  "Düşüncede ve eylemde bağımsızlık: kendi yolunu seçmek, keşfetmek, üretmek.",
+  "Heyecan, yenilik ve meydan okuma: hayatta çeşitlilik aramak.",
+  "Keyif ve duyusal hoşnutluk: hayattan zevk almaya yer açmak.",
+  "Toplumca değer verilen alanlarda yetkinlik göstererek kişisel başarı.",
+  "Statü, saygınlık ve insanlar ya da kaynaklar üzerinde etki.",
+  "Kişinin kendisi, ilişkileri ve toplum için güvenlik, istikrar, düzen.",
+  "Kültürün ya da inancın getirdiği gelenek ve fikirlere saygı ve bağlılık.",
+  "Başkalarını üzebilecek ya da kuralları çiğneyecek davranışlardan kaçınmak.",
+  "Sık temas ettiğin insanların iyiliğini korumak ve artırmak.",
+  "Bütün insanların ve doğanın iyiliği için anlayış, hoşgörü ve koruma.",
 ];
 export const priority = ["Önemsiz", "Esnek", "Önemli", "Kesin şart"];
 export const genders = [

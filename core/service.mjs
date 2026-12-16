@@ -1,6 +1,7 @@
 import { distances, distanceSQL } from "./cities.mjs";
 import { z } from "zod";
 import { age, match, config } from "./model.mjs";
+import { compare, modeIds } from "./modes.mjs";
 import { blank, sections } from "./tr.mjs";
 import { terms, special } from "./access.mjs";
 // KVKK m.6 özel nitelikli veri: aranan cinsiyet (cinsel hayat) ve ilişki modeli cevabı. Ayrı açık rıza olmadan saklanmaz.
@@ -31,7 +32,7 @@ const prefs = z.object({
   research: z.boolean(),
   step: int(0, sections.flat().length - 1),
   answers: z.record(
-    z.string().regex(/^[0-6]-[0-9]{1,2}$/),
+    z.string().regex(/^(?:[0-9]|1[0-3])-[0-9]{1,2}$/),
     z.object({
       x: int(0, 5),
       want: int(0, 5).optional(),
@@ -56,6 +57,8 @@ function validate(p) {
           (!r.want || r.want < item.split("|").length),
       );
     if (g >= 2 && g <= 5 && r.w) valid(r.want, "Önce bir partner tercihi seç.");
+    // Keşif modülleri (7+) yalnız kişinin kendi yanıtıdır: beklenti ve önem taşımaz.
+    if (g >= 7) valid(!r.want && !r.w && r.tol == null && r.x >= 1);
   }
   if (p.visible)
     valid(
@@ -546,11 +549,19 @@ export async function service(
   }
   if (op === "invite") {
     let t = uuid();
+    const mode = b.mode ?? "romantic";
+    valid(modeIds.includes(mode), "Karşılaştırma türünü seç.");
     await db.batch([
       sql("DELETE FROM links WHERE expires<=?", now),
-      sql("INSERT INTO links VALUES(?,?,NULL,?,0)", t, u, now + day * 7),
+      sql(
+        "INSERT INTO links(token,host,guest,expires,confirmed,mode) VALUES(?,?,NULL,?,0,?)",
+        t,
+        u,
+        now + day * 7,
+        mode,
+      ),
     ]);
-    return { token: t };
+    return { token: t, mode };
   }
   if (op === "links") {
     let rows = await all(
@@ -577,10 +588,16 @@ export async function service(
         summary = {
           name: parse(q).name,
           id: other,
-          result: l.confirmed ? match(p, parse(q), true) : null,
+          result: l.confirmed ? compare(p, parse(q), l.mode) : null,
         };
       }
-      list.push({ token: l.token, mine, summary, expires: l.expires });
+      list.push({
+        token: l.token,
+        mine,
+        summary,
+        expires: l.expires,
+        mode: l.mode,
+      });
     }
     return { list };
   }

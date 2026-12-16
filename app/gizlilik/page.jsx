@@ -46,6 +46,13 @@ export default function Privacy() {
           iletişim ve yaşam tarzı soruları.
         </li>
         <li>
+          İsteğe bağlı keşif modülleri: düşünme tarzı, ilgi alanları, mizah,
+          yaşam amaçları ve birlikte üretme tarzı. "Duygular ve esneklik" ile
+          "Temel ihtiyaçlar" cevapları yalnız sana görünür, hiçbir eşleşmede
+          ve karşılaştırma raporunda kullanılmaz. Din ve siyasi görüş
+          sorulmaz.
+        </li>
+        <li>
           Hesap: kullanıcı adı, şifreden cihazında türetilen doğrulama kaydı,
           kurtarma anahtarının özeti, oturum çerezi. Şifrenin kendisi sunucuya
           gelmez.
@@ -130,6 +137,14 @@ export default function Privacy() {
           alanları ve karşılıklı uyum özeti; eşleşince mesajların ve reveal
           fotoğrafın. Ham cevapların gösterilmez, ama uyum notlarından bazı
           tercihlerin çıkarılabilir.
+        </li>
+        <li>
+          Karşılaştırma daveti: yalnız ikiniz de onaylarsanız, seçilen türde
+          (romantik, arkadaşlık, entelektüel, proje) ortak rapor ikinize de
+          görünür. Raporda boyut puanları ile ortak ilgi alanları, ortak yaşam
+          amaçları, mizah ve proje rolleri gibi karşılaştırmalı özetler yer
+          alır. Tek tek cevaplar, kişilik, yakınlık, duygu ve ihtiyaç puanları
+          yer almaz. Daveti iptal edince rapor ikiniz için de kapanır.
         </li>
         <li>
           Barındırma sağlayıcısı: İkiva, Sunucun Bilgi İletişim Teknolojileri

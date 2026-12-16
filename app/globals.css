@@ -440,7 +440,7 @@ details summary {
   height: calc(var(--nav) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: rgba(11, 11, 11, 0.94);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--line);
@@ -1651,4 +1651,345 @@ input[hidden] {
   .testfoot {
     position: static;
   }
+}
+
+/* Kişisel atlas ve çok boyutlu raporlar */
+.atlas .pagehead {
+  min-height: 40px;
+}
+.atlashero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: center;
+  scroll-margin-top: 80px;
+}
+.ring-progress {
+  --p: 0;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--hot) calc(var(--p) * 360deg), var(--line) 0);
+  position: relative;
+}
+.ring-progress::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+.ring-progress span {
+  position: relative;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.ring-progress b {
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+.areanav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -18px;
+  padding: 2px 18px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: linear-gradient(var(--bg) 70%, transparent);
+}
+.areanav::-webkit-scrollbar {
+  display: none;
+}
+.areanav .chip {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 99px;
+  font-size: 0.82rem;
+}
+.atlas .panel {
+  scroll-margin-top: 64px;
+}
+.atlas .panel.private {
+  border-style: dashed;
+}
+.legend .badge,
+.insight .badge {
+  display: inline-block;
+  height: auto;
+  min-width: 0;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+.lv-bulgu .badge,
+.badge.lv-bulgu {
+  background: #5fd0a0;
+}
+.lv-kuram .badge,
+.badge.lv-kuram {
+  background: #9fb3ff;
+}
+.lv-yorum .badge,
+.badge.lv-yorum {
+  background: var(--card2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.insights {
+  display: grid;
+  gap: 10px;
+}
+.insight {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card2);
+  border-left: 3px solid var(--line);
+}
+.insight.lv-bulgu {
+  border-left-color: #5fd0a0;
+}
+.insight.lv-kuram {
+  border-left-color: #9fb3ff;
+}
+.insight p {
+  font-size: 0.92rem;
+  color: #d8d2cb;
+}
+.bipolar {
+  display: grid;
+  gap: 6px;
+}
+.bipolar .axis {
+  position: relative;
+  height: 18px;
+}
+.bipolar .axis i {
+  position: absolute;
+  inset: 8px 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--line), #3a3a3a 50%, var(--line));
+  border-radius: 2px;
+}
+.bipolar .axis b {
+  position: absolute;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--hot);
+  box-shadow: 0 0 0 4px rgba(255, 91, 20, 0.18);
+  transition: left 0.3s;
+}
+.bipolar .ends {
+  font-size: 0.75rem;
+  color: var(--muted);
+  align-items: flex-start;
+}
+.bipolar .ends span:last-child {
+  text-align: right;
+}
+.wheel,
+.radar {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  display: block;
+  overflow: visible;
+}
+.radar {
+  max-width: 280px;
+}
+.wheel .ring,
+.radar .ring {
+  fill: none;
+  stroke: var(--line);
+}
+.wheel .ring.mid {
+  stroke-dasharray: 3 4;
+  stroke: #444;
+}
+.wheel .spoke {
+  stroke: var(--line);
+}
+.wheel .shape,
+.radar .shape {
+  fill: rgba(255, 91, 20, 0.22);
+  stroke: var(--hot);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.wheel text,
+.radar text {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.wheel .node {
+  cursor: pointer;
+  outline: none;
+}
+.wheel .node circle {
+  fill: var(--hot);
+}
+.wheel .node.on text,
+.wheel .node:hover text,
+.wheel .node:focus-visible text {
+  fill: var(--ink);
+}
+.wheelnote {
+  min-height: 2.6em;
+  text-align: center;
+}
+.cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cloud span {
+  border-radius: 99px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cloud .lv3 {
+  color: var(--ink);
+}
+.cloud .lv4 {
+  color: var(--ink);
+  border-color: var(--hot);
+  font-weight: 700;
+}
+.cloud .lv5 {
+  background: var(--hot);
+  border-color: var(--hot);
+  color: #0b0b0b;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.bars {
+  display: grid;
+  gap: 10px;
+}
+.needs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.need {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 12px 6px;
+  border-radius: 14px;
+  background: var(--card2);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.need b {
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+.need.low {
+  outline: 1.5px solid var(--hot);
+}
+.need.low b {
+  color: var(--hot);
+}
+.emptyzone {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.modhead {
+  display: grid;
+  gap: 0;
+  margin-top: 10px;
+}
+.modepick {
+  display: grid;
+  gap: 8px;
+}
+.modecard {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  justify-items: start;
+  background: var(--card2);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-weight: 600;
+}
+.modecard.on {
+  border-color: var(--hot);
+  box-shadow: 0 0 0 3px rgba(255, 91, 20, 0.15);
+}
+.modecard.on strong {
+  color: var(--hot);
+}
+.tagmode {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hot);
+}
+.report .dims {
+  display: grid;
+  gap: 14px;
+}
+.report .dim {
+  display: grid;
+  gap: 6px;
+}
+.mech {
+  justify-self: start;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 1px 8px;
+}
+.mech.m-tamamlayici {
+  color: #9fb3ff;
+  border-color: #3b4670;
+}
+.mech.m-karsilikli {
+  color: #5fd0a0;
+  border-color: #2f5e4a;
+}
+.plain.plus li::before {
+  content: "⇄ ";
+  color: #9fb3ff;
+  font-weight: 900;
+}
+.summaryline {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+@media (min-width: 960px) {
+  .atlas .needs {
+    max-width: 420px;
+  }
+  .modepick {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.wheel .node circle.hit {
+  fill: transparent;
 }

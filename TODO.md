@@ -24,22 +24,35 @@
 - [x] ikiva.com.tr ve eski adres için güvenli geçit ve kayıt politikası.
 - [ ] Yetkili DNS, Pages alan adları, TLS ve yeni adreste canlı duman testi.
 
-
 - [x] 81 il için yakından uzağa keşif ve uzak eşleşme testi.
 - [ ] Büyüme öncesi yakınlık sıralamasının D1 satır okuma maliyetini ölç ve gerekirse şehir indeksini ekle.
 
 **Türkiye sunucusu sonrası** (ayrıntı PROGRESS.md 47)
+
 - [ ] Günlük yedek zamanlayıcısını ve geri yükleme provasını doğrula.
 - [ ] 20–23 Aralık civarı, onayla: Cloudflare D1, Worker ve Pages'teki eski kişisel verileri sil; deploy.yml Cloudflare işini ve migrate-d1.yml'i kaldır.
 - [ ] Kullanıcı sayısı artınca sunucu dışı otomatik yedek (farklı veri merkezinde ikinci VDS, çekme modeli).
 - [ ] ViHyper ile KVKK m.12 veri işleme sözleşmesi (şu an zorunlu değil, UYUM.md 16 Aralık KVKK bölümü); yaş doğrulama kapsam dışı; VERBİS muafiyeti büyüyünce yeniden değerlendir.
 
-**KVKK zorunlu düzenlemeler sonrası** (PROGRESS.md 48)
-- [ ] Birleştirmeden önce sunucuya `CONTROLLER_ADDRESS` gir (aydınlatma ve koşullar sayfasında künye).
-- [ ] Birleştirmeden sonra sunucuda yeni Caddyfile ve `ikiva-trafik` zamanlayıcısını kur, eski `before-import-*.db` dosyalarını sil (DEPLOYMENT.md "KVKK güncellemesi").
+**Yeni nesil ürün** (PROGRESS.md 50)
+
+- [x] Aşama 1: kişisel atlas, keşif modülleri (tr-2), bağlantı modları (romantik, arkadaşlık, entelektüel, proje), türlü davet karşılaştırması ve çok boyutlu rapor.
+- [ ] Aşama 2: düşünce kartları. İsteğe bağlı kısa yanıtlar; yalnız eşleşmede ve onaylı karşılaştırmada görünür, moderasyon ve şikâyet yolu gerekir (yeni tablo, migration). Mesaj içeriği gibi model girdisi değildir.
+- [ ] Aşama 3: yeni modlarda keşif. `actions` (actor, peer) tek ilişki tutar; mod başına ayrı görünürlük, beğeni ve eşleşme için ayrı tablo ya da mod sütunu ve sohbet yetkisinin moda göre ayrılması gerekir. Arkadaşlık modunda cinsiyet filtresi uygulanmaz.
+- [ ] Atlas: içgörü kurallarını gerçek cihazda okuma testiyle gözden geçir; ilgi modülünü tek ekranlı ızgaraya çevirmeyi değerlendir (16 madde tek tek).
+- [ ] Yeni modül maddeleri için bilişsel görüşme ve küçük pilot (BILIM.md protokolü); mod ağırlıklarını izinli sonuçlarla sınama planı.
+- [ ] Romantik modele ilgi ve mizah benzerliğinin eklenip eklenmeyeceği: ancak yeni model sürümüyle (ikiva-2.1) ve BILIM.md gerekçesiyle.
+- [ ] Keşif kartında ve romantik raporda da mekanizma etiketleri (bugün yalnız yeni modlarda).
+
+**KVKK zorunlu düzenlemeler sonrası** (PROGRESS.md 48–49)
+
+- [ ] `CONTROLLER_ADDRESS`: kullanıcı isteğiyle boş; kullanıcı söyleyene kadar girilmeyecek. Künyede "Adres henüz girilmedi" görünüyor.
+- [x] Sunucuda yeni Caddyfile ve `ikiva-trafik` zamanlayıcısı kuruldu, `before-import-*.db` silindi, `ikiva-secret` ve `ikiva-import` güncellendi.
+- [ ] 17 Aralık sonrası `sudo ikiva-trafik --verify` ile zinciri kontrol et.
 - [ ] deploy.yml şema kapısı 0005 nedeniyle kırmızı kalır; Cloudflare silme planında (20–23 Aralık) bu iş zaten kaldırılacak.
 
 **KVKK ihtiyati** (zorunlu değil, sırası gelince)
+
 - [ ] ViHyper'dan yedeklerin yeri, şifrelenmesi ve saklama süresini yazılı öğren; m.12 veri işleme eki iste.
 - [ ] Yer sağlayıcı faaliyet belgesi gerekip gerekmediğini Siber Güvenlik Başkanlığına veya hukukçuya sor.
 - [ ] Trafik kayıtlarına nitelikli elektronik zaman damgası (şu an günlük SHA-256 zinciri var).

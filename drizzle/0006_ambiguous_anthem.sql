@@ -1,0 +1,1 @@
+ALTER TABLE `links` ADD `mode` text DEFAULT 'romantic' NOT NULL;
