@@ -36,7 +36,9 @@ export class Smoke extends DurableObject {
             run: () => {
               const c = sql.exec(q, ...v);
               c.toArray();
-              return { meta: { changes: sql.exec("SELECT changes() AS n").one().n } };
+              return {
+                meta: { changes: sql.exec("SELECT changes() AS n").one().n },
+              };
             },
           }),
         }),
@@ -90,7 +92,7 @@ export class Smoke extends DurableObject {
           challenge,
           notice,
           adult: true,
-          consent: true,
+          terms: true,
           informed: true,
           name: "Test",
           birth: "1999-01-01",

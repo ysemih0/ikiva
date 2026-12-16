@@ -41,12 +41,14 @@ install -d -m 700 -o deploy -g deploy /home/deploy/incoming /home/deploy/.ssh
 echo "== Yardımcı betikler ve servisler"
 tmp=$(mktemp -d)
 curl -fsSL "$REPO/archive/$REF.tar.gz" | tar -xz -C "$tmp" --strip-components=1
-for f in ikiva-deploy ikiva-import ikiva-secret ikiva-backup ikiva-ssh-lock; do
+for f in ikiva-deploy ikiva-import ikiva-secret ikiva-backup ikiva-ssh-lock ikiva-trafik; do
   install -m 750 -o root -g root "$tmp/deploy/vds/$f" /usr/local/bin/$f
 done
 install -m 644 "$tmp/deploy/vds/ikiva.service" /etc/systemd/system/ikiva.service
 install -m 644 "$tmp/deploy/vds/ikiva-backup.service" /etc/systemd/system/ikiva-backup.service
 install -m 644 "$tmp/deploy/vds/ikiva-backup.timer" /etc/systemd/system/ikiva-backup.timer
+install -m 644 "$tmp/deploy/vds/ikiva-trafik.service" /etc/systemd/system/ikiva-trafik.service
+install -m 644 "$tmp/deploy/vds/ikiva-trafik.timer" /etc/systemd/system/ikiva-trafik.timer
 install -m 644 "$tmp/deploy/vds/Caddyfile" /etc/caddy/Caddyfile
 rm -rf "$tmp"
 cat > /etc/sudoers.d/ikiva-deploy <<'SUDO'
@@ -55,8 +57,8 @@ SUDO
 chmod 440 /etc/sudoers.d/ikiva-deploy
 visudo -cf /etc/sudoers.d/ikiva-deploy
 systemctl daemon-reload
-systemctl enable ikiva ikiva-backup.timer >/dev/null
-systemctl start ikiva-backup.timer
+systemctl enable ikiva ikiva-backup.timer ikiva-trafik.timer >/dev/null
+systemctl start ikiva-backup.timer ikiva-trafik.timer
 systemctl reload caddy || systemctl restart caddy
 
 echo "== Güvenlik duvarı"
@@ -107,6 +109,6 @@ if [ ! -f /etc/ikiva/backup.pub ]; then
 fi
 
 echo "== Sırlar"
-echo "AUTH_PEPPER, CONTROLLER, CONTACT, MODERATOR_HASH: sudo ikiva-secret <AD> ile girin (değer ekrana yazılmaz)."
+echo "AUTH_PEPPER, CONTROLLER, CONTROLLER_ADDRESS, CONTACT, MODERATOR_HASH: sudo ikiva-secret <AD> ile girin (değer ekrana yazılmaz)."
 echo
 echo "Kurulum tamamlandı."

@@ -54,7 +54,7 @@ try {
     proof: random(),
     notice,
     challenge,
-    consent: true,
+    terms: true,
     adult: true,
     informed: true,
     name: "Test",

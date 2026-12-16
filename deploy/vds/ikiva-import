@@ -27,7 +27,9 @@ fi
 systemctl stop ikiva
 if [ -f /var/lib/ikiva/ikiva.db ]; then
   sqlite3 /var/lib/ikiva/ikiva.db 'PRAGMA wal_checkpoint(TRUNCATE)' >/dev/null || true
-  mv /var/lib/ikiva/ikiva.db /var/lib/ikiva/before-import-$stamp.db
+  # Eski veritabanı açık metin kalmaz: şifreli yedeklerin yanına konur ve 30 günlük döngüyle silinir.
+  gzip -9c /var/lib/ikiva/ikiva.db | age -R /etc/ikiva/backup.pub -o /var/backups/ikiva/ikiva-before-import-$stamp.db.gz.age
+  shred -u /var/lib/ikiva/ikiva.db
   rm -f /var/lib/ikiva/ikiva.db-wal /var/lib/ikiva/ikiva.db-shm
 fi
 mv "$new" /var/lib/ikiva/ikiva.db

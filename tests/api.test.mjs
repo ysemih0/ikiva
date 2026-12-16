@@ -30,7 +30,7 @@ function fixture(s = new DatabaseSync(":memory:")) {
   return (owner, op, b = {}, admin = false, now = Date.now()) =>
     service(db, owner, { op, ...b }, admin, now);
 }
-let info = { birth: "2000-02-28", consent: true, name: "Ada" };
+let info = { birth: "2000-02-28", terms: true, name: "Ada" };
 async function setup(f, name) {
   let { p } = await f(name, "start", { ...info, name });
   p.city = "İzmit";
@@ -162,11 +162,11 @@ test("yalnız yanıtlar taşınır, keşif kapalı kalır", async () => {
 test("yaşla kayıt, reşit olmayan ret ve oturumun profil silinince kalkması", async () => {
   const s = new DatabaseSync(":memory:");
   const f = fixture(s);
-  const { p } = await f("AA", "start", { age: 25, name: "Ada", consent: true });
+  const { p } = await f("AA", "start", { age: 25, name: "Ada", terms: true });
   assert.equal(age(p.birth), 25);
   for (const x of [17, 3, "25"])
     await assert.rejects(
-      f("BB", "start", { age: x, name: "Bora", consent: true }),
+      f("BB", "start", { age: x, name: "Bora", terms: true }),
     );
   s.prepare("INSERT INTO sessions VALUES('d','AA',?)").run(Date.now() + 1e6);
   assert.equal(s.prepare("SELECT count(*) n FROM sessions").get().n, 1);

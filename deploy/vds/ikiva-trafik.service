@@ -1,0 +1,6 @@
+[Unit]
+Description=ikiva erişim kayıtları bütünlük zinciri
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ikiva-trafik

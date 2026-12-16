@@ -32,4 +32,25 @@
 - [ ] Günlük yedek zamanlayıcısını ve geri yükleme provasını doğrula.
 - [ ] 20–23 Aralık civarı, onayla: Cloudflare D1, Worker ve Pages'teki eski kişisel verileri sil; deploy.yml Cloudflare işini ve migrate-d1.yml'i kaldır.
 - [ ] Kullanıcı sayısı artınca sunucu dışı otomatik yedek (farklı veri merkezinde ikinci VDS, çekme modeli).
-- [ ] ViHyper ile KVKK m.12 veri işleme sözleşmesi; yaş doğrulama ve VERBİS değerlendirmesi.
+- [ ] ViHyper ile KVKK m.12 veri işleme sözleşmesi (şu an zorunlu değil, UYUM.md 16 Aralık KVKK bölümü); yaş doğrulama kapsam dışı; VERBİS muafiyeti büyüyünce yeniden değerlendir.
+
+**KVKK zorunlu düzenlemeler sonrası** (PROGRESS.md 48)
+- [ ] Birleştirmeden önce sunucuya `CONTROLLER_ADDRESS` gir (aydınlatma ve koşullar sayfasında künye).
+- [ ] Birleştirmeden sonra sunucuda yeni Caddyfile ve `ikiva-trafik` zamanlayıcısını kur, eski `before-import-*.db` dosyalarını sil (DEPLOYMENT.md "KVKK güncellemesi").
+- [ ] deploy.yml şema kapısı 0005 nedeniyle kırmızı kalır; Cloudflare silme planında (20–23 Aralık) bu iş zaten kaldırılacak.
+
+**KVKK ihtiyati** (zorunlu değil, sırası gelince)
+- [ ] ViHyper'dan yedeklerin yeri, şifrelenmesi ve saklama süresini yazılı öğren; m.12 veri işleme eki iste.
+- [ ] Yer sağlayıcı faaliyet belgesi gerekip gerekmediğini Siber Güvenlik Başkanlığına veya hukukçuya sor.
+- [ ] Trafik kayıtlarına nitelikli elektronik zaman damgası (şu an günlük SHA-256 zinciri var).
+- [ ] Uzun süre girilmeyen hesaplar için saklama süresi (örneğin 24 ay) ve önceden uyarı.
+- [ ] Kişilik ve bağlanma sonuçları için ek koruma (özel nitelikli değil, ama hassas).
+- [ ] "İkili dışı" cinsiyet seçeneği, "Fiziksel yakınlık" (4-4), alkol ve sigara cevaplarının hukuki niteliğini hukukçuya sor.
+- [ ] Veritabanı diskinin şifrelenmesi (yedekler zaten şifreli).
+- [ ] Şikâyet kanıtının (mesaj, fotoğraf) profil silinince kısa süre saklanması; şu an birlikte siliniyor.
+- [ ] Amaç başına ayrıntılı rıza geçmişi (şu an yalnız son rıza zamanı ve sürümü).
+- [ ] Türkiye'de bir yazışma adresi veya KEP adresi.
+- [ ] Depo herkese açık: geçmişte kişisel veri veya sır olmadığını tara, gerekirse özel yap.
+- [ ] Cloudflare DNS proxy'si gri kalmalı (turuncu olursa trafik yurt dışından geçer).
+- [ ] Gerçek kullanıcı verisini yapay zekâ araçlarına ve yurt dışı geliştirme ortamlarına aktarmama kuralını AGENTS.md'ye yaz.
+- [ ] BILIM.md: değerler maddeleri için "Schwartz'tan esinlenen" ifadesini her yerde koru; IPIP Türkçe kaynak notu ekle.

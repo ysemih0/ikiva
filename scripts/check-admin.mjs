@@ -28,7 +28,7 @@ const form = {
   notice,
   adult: true,
   informed: true,
-  consent: true,
+  terms: true,
   setup,
   username: "test" + randomBytes(5).toString("hex"),
   proof: randomBytes(32).toString("hex"),

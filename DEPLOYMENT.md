@@ -142,3 +142,44 @@ Canlı site ViHyper VDS'te (212.64.216.178, Ubuntu 24.04): Caddy (443, otomatik 
 ### Geri dönüş (Cloudflare'e)
 
 Cloudflare Pages, Worker ve D1 silinmedi; D1 taşıma anındaki hâlinde donduruldu. Geri dönmek için: (1) `pages/wrangler.json` içindeki `MOVED_TO` satırını kaldıran PR'ı birleştir, (2) gerekiyorsa sunucudaki güncel veriyi D1'e geri yükle (taşımadan sonra oluşan kayıtlar yalnız sunucuda), (3) Cloudflare DNS'te `ikiva.com.tr` ve `www` kayıtlarını yeniden `ikiva.pages.dev` CNAME, proxied yap.
+
+### KVKK güncellemesi: elle sunucu adımları (PROGRESS.md 48)
+
+Birleştirmeden önce, adres künyede görünsün diye (değer ekrana yazılmaz; `ikiva-secret` henüz bu adı tanımadığı için ilk sefer dosyaya doğrudan eklenir):
+
+```sh
+sudo sh -c 'read -r -p "Adres: " v; printf "CONTROLLER_ADDRESS=%s\n" "$v" >> /etc/ikiva/env' && sudo systemctl restart ikiva
+```
+
+Birleştirme ve otomatik yayın bittikten sonra, root olarak (yeni Caddyfile, trafik zinciri, güncel betikler):
+
+```sh
+t=$(mktemp -d) && curl -fsSL https://github.com/ysemih0/ikiva/archive/cloudflare.tar.gz | tar -xz -C $t --strip-components=1
+caddy validate --config $t/deploy/vds/Caddyfile --adapter caddyfile
+install -m 644 $t/deploy/vds/Caddyfile /etc/caddy/Caddyfile && systemctl reload caddy
+for f in ikiva-import ikiva-secret ikiva-trafik; do install -m 750 -o root -g root $t/deploy/vds/$f /usr/local/bin/$f; done
+install -m 644 $t/deploy/vds/ikiva-trafik.service $t/deploy/vds/ikiva-trafik.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now ikiva-trafik.timer
+rm -rf $t
+ls -l /var/lib/ikiva/before-import-*.db   # varsa: shred -u /var/lib/ikiva/before-import-*.db
+```
+
+`caddy validate` hata verirse Caddyfile'ı kurma, eskisi çalışmaya devam eder. Kontrol: `systemctl list-timers ikiva-trafik.timer`, ertesi gün `sudo ikiva-trafik --verify`. Migration 0005 yayında otomatik çalışır ve öncesinde şifreli yedek alınır.
+
+### Yedekten geri dönüşte silinenleri yeniden silme
+
+Eski bir yedek geri yüklenirse, yedekten sonra silinen profiller ve geri alınan rızalar geri gelir. Geri yüklemeden önce mevcut veritabanının bir kopyasını sakla (`/root/mevcut.db`), geri yükledikten sonra:
+
+```sh
+sqlite3 /var/lib/ikiva/ikiva.db <<'SQL'
+ATTACH '/root/mevcut.db' AS cur;
+DELETE FROM people WHERE owner IN (SELECT owner FROM cur.erasures WHERE reason='account' AND owner IS NOT NULL);
+UPDATE people SET data=json_set(json_remove(data,'$.answers."2-3"'),'$.seek',json('[]'),'$.special',json('null'))
+  WHERE owner IN (SELECT e.owner FROM cur.erasures e WHERE e.reason='special-withdrawn' AND e.owner IS NOT NULL
+    AND e.at > coalesce(json_extract(people.data,'$.special.at'),0));
+INSERT INTO erasures(at,reason,count,owner) SELECT at,reason,count,owner FROM cur.erasures WHERE id NOT IN (SELECT id FROM erasures);
+SQL
+shred -u /root/mevcut.db
+```
+
+Mevcut veritabanı hiç kurtarılamıyorsa bu adım yapılamaz; o durumu ve geri yüklenen tarihi kaydet. Kayıtsız misafirler günlük temizlikte zaten yeniden silinir.

@@ -71,3 +71,39 @@ Yönetici kurulumu 13 Aralık 2026'da canlı sunucuda doğrulandı. Aydınlatma 
 [Cloudflare müşteri DPA'sı](https://www.cloudflare.com/cloudflare-customer-dpa/) ile [AB standart maddeleri](https://www.cloudflare.com/cloudflare-customer-scc/) mevcut. Türkiye'nin KVKK standart sözleşmesini Pages, Workers ve D1 için Self-Serve planda imzalama imkânı teyit edilmedi. Sağlayıcıdan uygulanabilir aktarım güvencesini ve veri işleme kapsamını yazılı doğrulayın. Türkiye standart sözleşmesi yolunda [imzadan sonraki beş iş günlük bildirim süresi](https://www.kvkk.gov.tr/Icerik/8170/Yurt-Disina-Kisisel-Veri-Aktariminda-Kullanilacak-Standart-Sozlesmelerde-Dikkat-Edilmesi-Gereken-Hususlara-Iliskin-Kamuoyu-Duyurusu) uygulanır.
 
 Yaş doğrulamasında açık konu, keşfedilebilir kullanıcı profilleri ve eşleşme sonrası birebir mesajlaşmanın İkiva'yı sosyal ağ sağlayıcı kapsamına sokup sokmadığıdır. [Yönetmeliğin 12. maddesi](https://edremit65.meb.gov.tr/www/sosyal-ag-saglayici-tarafindan-cocuklara-ozgu-ayristirilmis-hizmet-sunulmasina-ve-yas-dogrulamaya-iliskin-yonetmelik/icerik/2602) teknik rehberi ve uygulama tereddütlerini Siber Güvenlik Başkanlığına bırakır. Görüş ve gerekirse rehber isteyin.
+
+## 16 Aralık 2026 · Zorunlu KVKK ve 5651 düzenlemeleri
+
+Kapsam: yalnız hukuken zorunlu ve veri güvenliği için gerçekten gerekli olanlar. İhtiyati maddeler TODO.md "KVKK ihtiyati" bölümünde. Kesin olmayan konular aşağıda "belirsiz" diye ayrıldı.
+
+**Uygulananlar ve dayanakları**
+
+- Aydınlatma metni (sürüm 2026-12-16.2, `/gizlilik`): veri grupları, toplama yöntemi, her amaç için KVKK m.5/m.6 hukuki sebebi, alıcılar (ViHyper veri işleyen, haftalık yedek ve teknik destek erişimi dahil), otomatik analiz ve itiraz, saklama süreleri, haklar ve başvuru yolu. Dayanak: KVKK m.10, Aydınlatma Yükümlülüğü Tebliği m.4–5.
+- "Okudum ve anladım" kutusu korundu, onay veya rıza dili kaldırıldı. Kurul 2026/347 ilke kararı: aydınlatma metninin okunduğu "okudum, anladım" şeklinde alınabilir, aydınlatma metnine onay veya rıza istenmez, başka hukuki sebep varken rıza metni sunulmaz.
+- Birleşik "uyum analizi için işlenmesine izin veriyorum" kutusu ve hesaba çevirmedeki izin kutusu kaldırıldı. Hesap, profil, eşleştirme ve mesajlaşma sözleşmenin ifasına dayanır (m.5/2-c). Sözleşme yeni Kullanım Koşullarıdır (`/kosullar`, sürüm 2026-12-16.2); 18 yaş beyanıyla tek kutuda kabul edilir. Kayıt ekranında kutu sayısı üçten ikiye indi.
+- Özel nitelikli veri: aranan cinsiyet (`seek`) ve ilişki modeli cevabı (`2-3`) cinsel hayata ilişkin sayılabilir. Ayrı, isteğe bağlı, belirli konuya ilişkin ve geri alınabilir açık rıza (m.6/3) olmadan sunucu bu alanları saklamaz; rıza `special` işlemiyle ayrı kaydedilir, geri alınınca alanlar silinir ve imha kaydı düşülür. Rıza metni eşleşme filtresi ve uyum notlarının bu tercihleri dolaylı hissettirebileceğini söyler.
+- Mevcut kullanıcılar: eski birleşik izin özel nitelikli veri için ayrı açık rıza sayılmaz. Migration 0005 ayrı rızası olmayan profillerde bu iki alanı siler (`specialCleared`), imha kaydına sayıyı yazar. Kullanıcı ilk girişte koşulları bir kez onaylar, silinen tercihleri rızayla yeniden ekleyebilir. Onaylamadan verilerini indirebilir, başvuru yapabilir veya profilini silebilir.
+- Başvuru (KVKK m.11, m.13; Başvuru Usul ve Esasları Tebliği m.5 "başvuru amacına yönelik geliştirilmiş uygulama"): profil sayfasında "KVKK başvurusu" formu, yanıt aynı yerde görünür. Yönetici yanıtı mevcut moderasyon ekranından verir, son yanıt günü (30 gün) gösterilir. Ayrı yönetim paneli yapılmadı, hukuken gerekmiyor. Profili olmayanlar için aydınlatma metninde yazılı başvuru adresi.
+- İmha kaydı (Silme, Yok Etme veya Anonim Hale Getirilme Yönetmeliği m.7, kayıtlar en az 3 yıl): `erasures` tablosu yalnız zaman, neden ve sayı tutar; hangi hesap olduğu 35 gün sonra (yedekler 30 gün) boşaltılır. Yedekten geri dönüşte silinenleri yeniden silme adımı DEPLOYMENT.md'de.
+- `ikiva-import` eski veritabanını açık metin ve süresiz `before-import-*.db` olarak bırakmıyor: şifreli yedeklerin yanına koyup 30 günlük döngüyle siliyor (KVKK m.12/1 güvenlik, m.7 imha).
+- 5651: Kanun m.5/3 (7578 ve 7590 sayılı değişikliklerden sonra da aynı) yer sağlayıcıya trafik bilgisini 1–2 yıl saklama, doğruluk, bütünlük ve gizliliğini sağlama yükümlülüğü verir. İkiva kullanıcı içeriğini (profil, mesaj, fotoğraf) kendi işlettiği sunucuda barındırdığı için yer sağlayıcı tanımına girer. Caddy erişim kaydı 7 günden 1 yıla çıktı, yalnız yönetmelikteki trafik bilgisi tutulur (IP, port, zaman, istek, sonuç; başlıklar, çerezler ve sorgu dizesi yazılmaz), dönen dosyalar günlük SHA-256 zinciriyle mühürlenir (`ikiva-trafik`). Faaliyet Yönetmeliği m.16'daki 6 ay ile kanundaki 1 yıl çeliştiği için 1 yıl seçildi. Tanıtıcı bilgiler (5651 m.3/1, yönetmelik m.14) aydınlatma ve koşullar sayfalarında künye olarak gösterilir.
+- Psikometri: ana sayfadaki "Bilimsel kişilik ve ilişki uyumu" ve paylaşım metnindeki "bilimsel" nitelemesi kaldırıldı (Türkçe çeviri yerel geçerlik çalışmasından geçmedi, ağırlıklar hipotez). "Cevaplarımı kim görür? Kimse." yanıtı uyum özetinden tercih çıkarılabileceğini söyleyecek şekilde düzeltildi. Yöntem sayfasına "tanı veya danışmanlık değildir" eklendi.
+
+**Belirsiz (zorunlu sayılmadı)**
+
+- Yer sağlayıcı faaliyet belgesi (Faaliyet Yönetmeliği m.4): metin ticari ayrım yapmıyor, ancak ücretsiz ve bireysel bir sitenin başvurusunun uygulamada beklenip beklenmediği net değil. Uygulanmadı; Siber Güvenlik Başkanlığından görüş veya hukukçu değerlendirmesi TODO'da.
+- Trafik kayıtlarında nitelikli elektronik zaman damgası: yönetmelik zaman damgasından söz ediyor, yöntemi kesin değil. Günlük özet zinciri uygulandı, nitelikli damga TODO'da.
+- Kendi cinsiyetin "İkili dışı" seçeneği m.6'da sayılmıyor; özel nitelikli sayılması kesin değil, TODO'da.
+- "Fiziksel yakınlık göstermek" (4-4), alkol ve sigara cevapları özel nitelikli sayılmadı (sağlık veya cinsel hayat bilgisi değil, tercih beyanı); TODO'da.
+
+**ViHyper ile iletişim gerekli mi:** Şu an zorunlu değil. KVKK m.12/2 veri işleyenle birlikte güvenlikten müştereken sorumlu olmayı düzenler, yazılı sözleşmeyi açıkça şart koşmaz; Kurul rehberleri sözleşmeyi önerir. Mevcut hizmet sözleşmesi esas alındı ve aydınlatma metninde ViHyper'ın erişebildiği işlemler (haftalık yedek, destek erişimi) açıklandı. İhlal olursa ya da Kurul inceleme yaparsa sözleşmeli güvence istenebilir; TODO'da.
+
+**VERBİS:** Kurul kararlarıyla (güncel eşikler 2025/1572 ve 2025/2393 sayılı kararlarda) yıllık çalışan sayısı 50'den az ve yıllık mali bilanço toplamı eşiğin altında olup ana faaliyet konusu özel nitelikli veri işleme olmayan veri sorumluları muaf. İkiva'nın ana faaliyeti eşleştirmedir, özel nitelikli veri yalnız isteğe bağlı iki alanda ve rızayla işlenir. Muafiyetin sürdüğü kabul edildi, kayıt yapılmadı. Kullanıcı ve ölçek büyürse yeniden değerlendirin.
+
+**Veri ihlali prosedürü (KVKK m.12/5, Kurul kararı 2019/10)**
+
+1. Fark edince: sızıntı kaynağını kapat (servisi durdur, anahtarları değiştir), kanıtı koru, ne olduğunu ve hangi verilerin etkilendiğini not al.
+2. En geç 72 saat içinde Kurula ihlal bildirim formuyla bildir. Gecikirse gerekçesini yaz.
+3. Etkilenen kullanıcılara makul en kısa sürede uygulama içinden ve varsa iletişim bilgileriyle bildir: ne oldu, hangi veriler, ne yaptın, ne yapmaları gerekiyor.
+4. ViHyper kaynaklıysa sağlayıcıdan yazılı bilgi iste.
+5. Olayı, etkiyi ve alınan önlemleri tarihleriyle kaydet; benzerini önleyecek düzeltmeyi yap.

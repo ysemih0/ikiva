@@ -54,6 +54,7 @@ export const env = {
       "MODERATOR_ID",
       "REGISTRATION",
       "CONTROLLER",
+      "CONTROLLER_ADDRESS",
       "CONTACT",
       "QA_ONLY",
     ]
