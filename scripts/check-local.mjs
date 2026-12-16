@@ -2,7 +2,17 @@ import assert from "node:assert/strict";
 import { derive } from "../core/password.mjs";
 import { notice } from "../core/access.mjs";
 import { randomUUID } from "node:crypto";
-const origin = "http://127.0.0.1:8791";
+// Default: empty local D1. CHECK_ORIGIN=https://ikiva.com.tr runs the same flow against the
+// live site with throwaway accounts that are deleted at the end; it only touches its own users.
+const origin = process.env.CHECK_ORIGIN || "http://127.0.0.1:8791";
+// The live site keeps its per-IP login and sign-up limits, so wait a window between sections.
+const pause = () =>
+  process.env.CHECK_ORIGIN
+    ? new Promise((resolve) => setTimeout(resolve, 61000))
+    : null;
+const tag = randomUUID()
+  .replace(/[^a-f]/g, "")
+  .slice(0, 6);
 function client() {
   let cookie = "";
   async function api(op, data = {}, expected = 200) {
@@ -45,7 +55,7 @@ try {
       adult: true,
       informed: true,
       notice,
-      name: "Deneme",
+      name: "Deneme " + tag + (c === a ? "a" : "b"),
       age: 29,
       consent: true,
     };
@@ -71,8 +81,18 @@ try {
   console.log(
     "PASS consent and code-free signup, session, login, logout, profile save",
   );
-  const id = (await a.api("discover")).cards[0].id;
-  const other = (await b.api("discover")).cards[0].id;
+  const find = async (c, name) => {
+    for (let cursor, i = 0; i < 10; i++) {
+      const r = await c.api("discover", cursor ? { after: cursor } : {});
+      const card = r.cards.find((x) => x.name === name);
+      if (card) return card.id;
+      if (!r.after) break;
+      cursor = r.after;
+    }
+    throw Error("Test kartı bulunamadı: " + name);
+  };
+  const id = await find(a, "Deneme " + tag + "b");
+  const other = await find(b, "Deneme " + tag + "a");
   await a.api("like", { id });
   await a.api("send", { id, body: "deneme" }, 403);
   await b.api("like", { id: other });
@@ -107,6 +127,7 @@ try {
     "PASS mutual match, WebSocket notification, incremental chat, block",
   );
   ws.close();
+  await pause();
   const reset = client(),
     username = a.username,
     proof = await derive(
@@ -126,6 +147,7 @@ try {
   await a.api("me", {}, 401);
   await a.api("login", { username, proof });
   console.log("PASS recovery, replay denial, session revocation, key rotation");
+  await pause();
   g = client();
   const { challenge: gc } = await g.api("policy");
   await new Promise((resolve) => setTimeout(resolve, 1650));
