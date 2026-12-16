@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, MoreHorizontal, Send, Copy, Camera } from "lucide-react";
 import { api, Avatar, live } from "./api";
-import { Result } from "./swipe";
+import { Report, ModePicker } from "./report";
+import { modes } from "../core/modes.mjs";
 import { PhotoPicker, PhotoSheet } from "./photo";
 import { IssueMember } from "./access";
 
@@ -478,9 +479,10 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
   );
 }
 
-export function Invites({ tell, token, back }) {
+export function Invites({ tell, token, back, p, start, hint }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("friend");
   async function load() {
     try {
       setData(await api("links"));
@@ -506,47 +508,70 @@ export function Invites({ tell, token, back }) {
       setBusy(false);
     }
   }
-  const url = (t) => location.origin + "/#davet=" + t;
+  // Bağlantıdaki tür yalnız bilgi amaçlı gösterilir; asıl tür sunucuda saklanır ve listede görünür.
+  const url = (t, m) => location.origin + "/#davet=" + t + "&tur=" + m;
+  const shown = modes[hint] ? modes[hint].label : null;
   return (
     <div className="page stack">
       <div className="pagehead">
         <button className="icon" aria-label="Geri" onClick={back}>
           <ArrowLeft />
         </button>
-        <h2>Arkadaşınla karşılaştır</h2>
+        <h2>Birlikte karşılaştırın</h2>
       </div>
       <p className="muted">
-        Bir bağlantı oluştur, gönder. İkiniz de onaylayınca uyum özetinizi
-        görürsünüz. Cevaplarınız gizli kalır. Bağlantı 7 gün geçerli.
+        Arkadaşın, partnerin, proje ortağın ya da merak ettiğin biri. Bir
+        bağlantı gönder; ikiniz de onaylayınca seçtiğin türde uyum raporunuzu
+        görürsünüz. Raporda ortak ilgi, amaç ve roller gibi özetler ikinize de
+        görünür; tek tek cevaplarınız, duygu, ihtiyaç ve kişilik puanlarınız
+        görünmez. Bağlantı 7 gün geçerli.
       </p>
       {token.current ? (
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => run("accept", { token: token.current, consent: true })}
-        >
-          Daveti kabul et, özetimi paylaş
-        </button>
+        <section className="panel stack hotline">
+          <strong>
+            {shown ? shown + " karşılaştırması daveti" : "Karşılaştırma daveti"}
+          </strong>
+          <p className="small muted">
+            Kabul edersen, davet eden onayladıktan sonra ikiniz bu türde ortak
+            bir uyum raporu görürsünüz. İstediğin an iptal edebilirsin.
+          </p>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() =>
+              run("accept", { token: token.current, consent: true })
+            }
+          >
+            Kabul et, raporu birlikte görelim
+          </button>
+        </section>
       ) : (
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => run("invite")}
-        >
-          Yeni bağlantı oluştur
-        </button>
+        <section className="panel stack">
+          <strong>Ne tür bir uyuma bakalım?</strong>
+          <ModePicker value={mode} set={setMode} />
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => run("invite", { mode })}
+          >
+            Davet bağlantısı oluştur
+          </button>
+        </section>
       )}
       {data?.list.map((l) => (
         <section className="panel stack" key={l.token}>
-          <small className="muted">
-            Son gün {new Date(l.expires).toLocaleDateString("tr")}
-          </small>
+          <div className="between">
+            <span className="tagmode">{modes[l.mode]?.label}</span>
+            <small className="muted">
+              Son gün {new Date(l.expires).toLocaleDateString("tr")}
+            </small>
+          </div>
           {!l.summary ? (
             <button
               className="outline"
               onClick={() =>
                 navigator.clipboard
-                  .writeText(url(l.token))
+                  .writeText(url(l.token, l.mode))
                   .then(() => tell("Bağlantı kopyalandı."))
               }
             >
@@ -556,7 +581,7 @@ export function Invites({ tell, token, back }) {
             <>
               <h3>{l.summary.name}</h3>
               {l.summary.result ? (
-                <Result result={l.summary.result} />
+                <Report result={l.summary.result} p={p} start={start} />
               ) : l.mine ? (
                 <button
                   className="primary"

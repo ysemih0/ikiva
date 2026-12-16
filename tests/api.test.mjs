@@ -103,6 +103,33 @@ test("davet çift onayı, tek kullanım ve iptal", async () => {
   await f("BB", "revoke", { token });
   assert.equal((await f("AA", "links")).list.length, 0);
 });
+test("davet modu: rapor seçilen türde, keşif modülü doğrulaması", async () => {
+  let f = fixture();
+  for (let x of ["AA", "BB"]) await f(x, "start", info);
+  await assert.rejects(f("AA", "invite", { mode: "baska" }), { status: 400 });
+  let { token, mode } = await f("AA", "invite", { mode: "project" });
+  assert.equal(mode, "project");
+  await f("BB", "accept", { token, consent: true });
+  await f("AA", "confirm", { token, consent: true });
+  const [l] = (await f("BB", "links")).list;
+  assert.equal(l.mode, "project");
+  assert.equal(l.summary.result.mode, "project");
+  assert.ok(Array.isArray(l.summary.result.dims));
+  // Yeni modüller yalnız kendi yanıtı: beklenti/önem reddedilir, iki haneli grup kabul edilir.
+  const { p, rev } = await f("AA", "me");
+  const ok = { ...p, answers: { "12-3": { x: 5 }, "13-0": { x: 4 } } };
+  assert.equal((await f("AA", "save", { p: ok, rev })).p.answers["12-3"].x, 5);
+  const bad = { ...p, answers: { "12-3": { x: 5, want: 4, w: 2 } } };
+  await assert.rejects(f("AA", "save", { p: bad, rev: rev + 1 }), {
+    status: 400,
+  });
+  await assert.rejects(
+    f("AA", "save", {
+      p: { ...p, answers: { "14-0": { x: 3 } } },
+      rev: rev + 1,
+    }),
+  );
+});
 test("kota", async () => {
   let f = fixture();
   await f("AA", "start", info);

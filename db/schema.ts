@@ -68,6 +68,8 @@ export const links = table(
     guest: text().references(() => people.id, { onDelete: "cascade" }),
     expires: num().notNull(),
     confirmed: num().notNull(),
+    // Karşılaştırma türü (core/modes.mjs). Davet bu türe onay verir, rapor bu türde hesaplanır.
+    mode: text().notNull().default("romantic"),
   },
   (t) => [index("host").on(t.host), index("guest").on(t.guest)],
 );

@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Layers, MessageCircle, User, ArrowLeft, Download } from "lucide-react";
+import {
+  Layers,
+  MessageCircle,
+  User,
+  ArrowLeft,
+  Download,
+  Compass,
+} from "lucide-react";
 import { derive } from "../core/password.mjs";
 import { age } from "../core/model.mjs";
 import { Landing, Brand } from "./home";
-import {
-  Test,
-  Dashboard,
-  Modules,
-  core,
-  full,
-  answered,
-  resume,
-} from "./assessment";
+import { Test, core, coreOf, full, answered, resume } from "./assessment";
+import { Atlas } from "./atlas";
 import { Deck } from "./swipe";
 import { Chats, Invites, Moderation } from "./chat";
 import { api, Avatar, live } from "./api";
@@ -24,7 +24,7 @@ import { terms as currentTerms } from "../core/access.mjs";
 import { cities } from "../core/cities.mjs";
 const me_ = ["Kadın", "Erkek", "İkili dışı", "Söylemeyeyim"];
 const them = ["Kadınlar", "Erkekler", "İkili dışı"];
-const social = ["swipe", "chats", "me"];
+const social = ["report", "swipe", "chats", "me"];
 
 export default function Site() {
   const [ready, setReady] = useState(false);
@@ -50,7 +50,10 @@ export default function Site() {
     timer = useRef(),
     chain = useRef(Promise.resolve()),
     toastTimer = useRef(),
-    invite = useRef(location.hash.match(/^#davet=([a-f0-9-]{36})$/)?.[1] || "");
+    hash = useRef(
+      location.hash.match(/^#davet=([a-f0-9-]{36})(?:&tur=([a-z]{2,12}))?$/),
+    ),
+    invite = useRef(hash.current?.[1] || "");
   const p = user?.p;
   const signedIn = !!p;
   useEffect(() => {
@@ -95,7 +98,15 @@ export default function Site() {
     });
     if (r.recovery) setKey(r.recovery);
     if (entry.register || entry.admin) history.replaceState(null, "", "/");
-    setScreen(staff ? "moderation" : next(r.p));
+    // Temel değerlendirmeyi bitirip keşfe çıkmamış kişi her açılışta yayın ekranına değil atlasına döner.
+    const n = next(r.p);
+    setScreen(
+      staff
+        ? "moderation"
+        : n === "golive" && answered(r.p, coreOf(r.p)) === coreOf(r.p).length
+          ? "report"
+          : n,
+    );
   }
   useEffect(() => {
     document.documentElement.dataset.theme = "dark";
@@ -378,8 +389,17 @@ export default function Site() {
         {Toast}
       </div>
     );
+  // Atlastan açılan modül atlasa döner; temel değerlendirme eski akışı korur.
   const exitTest = () =>
-    go(p.visible ? "me" : next(p) === "test" ? "me" : next(p));
+    go(
+      run !== core
+        ? "report"
+        : p.visible
+          ? "me"
+          : next(p) === "test"
+            ? "me"
+            : next(p),
+    );
   let view;
   if (screen === "about")
     view = (
@@ -469,10 +489,14 @@ export default function Site() {
     );
   else if (screen === "report")
     view = (
-      <Dashboard
+      <Atlas
         p={p}
-        back={() => go("me")}
-        onward={p.visible ? null : () => go("golive")}
+        onward={
+          p.visible || answered(p, coreOf(p)) < coreOf(p).length
+            ? null
+            : () => go(next(p))
+        }
+        compare={user.hidden ? null : () => go("invite")}
         start={(k) => {
           setRun(k);
           setAt(0);
@@ -481,7 +505,20 @@ export default function Site() {
       />
     );
   else if (screen === "invite")
-    view = <Invites tell={tell} token={invite} back={() => go("me")} />;
+    view = (
+      <Invites
+        tell={tell}
+        token={invite}
+        hint={hash.current?.[2]}
+        p={p}
+        start={(k) => {
+          setRun(k);
+          setAt(0);
+          go("test");
+        }}
+        back={() => go("report")}
+      />
+    );
   else if (screen === "moderation")
     view = <Moderation tell={tell} staff={false} back={() => go("me")} />;
   else
@@ -525,6 +562,7 @@ export default function Site() {
       {nav && (
         <nav className="tabbar">
           {[
+            ["report", Compass, "Atlas"],
             ["swipe", Layers, "Keşfet"],
             ["chats", MessageCircle, "Mesajlar"],
             ["me", User, "Profil"],
@@ -914,7 +952,8 @@ function About({ p, save, busy, done, grant }) {
 }
 
 function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
-  const n = answered(p, core);
+  const mine = coreOf(p);
+  const n = answered(p, mine);
   return (
     <div className="app">
       <div className="page stack golive">
@@ -952,9 +991,9 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
             </p>
           )}
         </section>
-        {n < core.length && (
+        {n < mine.length && (
           <button className="link" onClick={more}>
-            Temel değerlendirmede {core.length - n} soru boş kaldı. Doldurursan
+            Temel değerlendirmede {mine.length - n} soru boş kaldı. Doldurursan
             analizler netleşir.
           </button>
         )}
@@ -1094,10 +1133,9 @@ function Me({
         <strong>Değerlendirmelerim</strong>
         <button className="item" onClick={() => go("report")}>
           <span className="grow">
-            Profil analizim · kişilik, değerler, aradıkların
+            Atlasım · kişilik, değerler, düşünme, ilgi ve daha fazlası
           </span>
         </button>
-        <Modules p={p} start={start} />
       </section>
 
       <form
@@ -1255,7 +1293,9 @@ function Me({
 
       <section className="panel stack">
         <button className="item" onClick={() => go("invite")}>
-          <span className="grow">Bir arkadaşınla uyumunuza bak</span>
+          <span className="grow">
+            Biriyle karşılaştır · romantik, arkadaşlık, entelektüel, proje
+          </span>
         </button>
         {user.admin && (
           <button className="item" onClick={() => go("moderation")}>

@@ -20,5 +20,24 @@ core/model.mjs tek kaynak. Ürün çerçevesi PRODUCT_VISION.md, kanıt düzeyle
 
 **Sınırlar.** Kapsam güven aralığı veya geçerlik değildir. Her iki yönde bilgi olmayan kategoriler yok sayıldığı için eksik veri seçilimi mümkündür. Hiçbir gerçek sonuç üzerinde başarı testi yapılmadı. Çevrimdışı karşılaştırma core/evaluation.mjs, ileriye dönük sınama BILIM.md.
 
-
 Keşif sırası · Aynı il, ardından il merkezleri arasındaki yaklaşık kuş uçuşu mesafeye göre diğer iller. Tanınmayan şehirlerde aynı metin öncelikli, diğer bilinmeyenler sonda. Aynı kilometrede aynı sayfadaki adaylar uyum puanına göre sıralanır. Mesafe skoru değiştirmez. Açık kesin şartlar korunur.
+
+## Bağlantı modları (core/modes.mjs)
+
+Romantik mod yukarıdaki ikiva-2.0'dır, değişmedi; davette `compare(a, b, "romantic")` bayt düzeyinde `match(a, b, true)` ile aynıdır (test). Diğer modlar yalnız onaylı davet karşılaştırmasında kullanılır, keşifte yok.
+
+**Ölçüler.** Benzerlik 1 − |x − y| / 4, yalnız iki tarafın da yanıtladığı maddelerde ortalama. İlgi örtüşmesi ağırlıklı Jaccard: Σ(min − 1) / Σ(max − 1); ortak ilgisizlik örtüşme sayılmaz. Değerler romantik moddaki merkezlenmiş kosinüs. Karşılıklı koşul (min − 1) / 4. Rol tamamlayıcılığı altı rolde ikilinin kapsaması: ortalama (max − 1) / 4. Sohbet beklentisi: iki tarafta en az ikişer "Zihin ve sohbet" beklentisi varsa romantik modeldeki beklenti-beyan uyumunun iki yönlü harmonik ortalaması, yoksa davranış benzerliği.
+
+| Mod (sürüm)                        | Boyut · mekanizma · ağırlık                                                                                                                                                                                                             | Asgari veri |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Arkadaşlık (ikiva-arkadas-0.1)     | Ortak ilgi · benzerlik · 25 (≥8 ortak madde); mizah · 15 (≥4); sosyal ritim (5-0, 5-1, 5-2, 5-12) · 20 (≥2); değerler · 15; yaşam amaçları · 10 (≥6); sohbet tarzı (3-\*) · 15 (≥4)                                                     | —           |
+| Entelektüel (ikiva-zihin-0.1)      | Fikir ayrılığına açıklık · karşılıklı koşul · 25; düşünme keyfi · 15; merak · 10; ortak merak alanları (bilim, matematik, teknoloji, felsefe, psikoloji, tarih, edebiyat, sanat, ekonomi; ≥5) · 25; sohbet beklentileri · beklenti · 25 | —           |
+| Birlikte üretmek (ikiva-proje-0.1) | Rol dağılımı · tamamlayıcılık · 30 (altı rolün hepsi); zaman ve taahhüt · 25; tempo (plan, hız) · 15; risk · 10; geri bildirim · 5; ortak alan · 15                                                                                     | —           |
+
+Kapsam = verisi olan boyutların ağırlık toplamı. Kapsam 40'ın altındaysa genel özet gizli. Genel özet, verisi olan boyutların ağırlıklı ortalamasıdır ve raporun en altında küçük gösterilir. Simetriktir: `compare(a,b)` ve `compare(b,a)` aynı puanı verir (yönlü metinler hariç).
+
+**Açıklama kuralları.** ≥75 boyutlar "güçlü örtüşme"; iki tarafın da ≥4 verdiği ilgi, amaç ve mizah türleri "buluşturan"; birinin ≥4, farkın ≥2 olduğu ilgiler "yeni kapı" (kimin olduğu söylenmez); projede ≥4/≤3 rol ayrımı "tamamlayan" (taraflar söylenir); iki tarafın da ≤2 olduğu rol, ≥3 kara/iğneleyici mizah farkı, ≥3 sosyal tempo farkı, ≥2 zaman/süre/plan farkı "konuşmaya değer". Rapor duygu, ihtiyaç, bağlanma ve kişilik alanlarını içermez (test).
+
+## Atlas (core/atlas.mjs, atlas-0.1)
+
+Alt boyut puanı, alt boyutun bütün maddeleri yanıtlandıysa ters maddeler çevrilmiş 1–5 ortalaması; kısmi ortalama yok. Değer üst eksenleri merkezlenmiş puanlardan: değişime açıklık = ort(özerklik, yenilik) − ort(güvenlik, gelenek, uyum); öz-aşkınlık = ort(iyilikseverlik, evrenselcilik) − ort(başarı, güç); hazcılık dışarıda. |eksen| ≥ 0,75 bir yön sayılır. Çemberde karşıt duran çiftlerin ikisi de ilk üç değerdeyse "içindeki çekişme". İçgörü eşikleri ≥3,7 yüksek, ≤2,6 düşük; her içgörü `bulgu`, `kuram` veya `yorum` düzeyini taşır.

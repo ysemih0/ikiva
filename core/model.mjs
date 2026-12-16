@@ -1,8 +1,9 @@
-import { big, mini, values, sections } from "./tr.mjs";
+import { big, mini, values, sections, group } from "./tr.mjs";
 // Single source of the matching model. MATCHING_ALGORITHM.md explains every constant.
+// tr-2: katalog 7–13. gruplarla genişledi; 0–6. grupların madde kimlikleri ve metni aynı.
 export const config = {
   version: "ikiva-2.0",
-  instrument: "tr-1",
+  instrument: "tr-2",
   prior: [0, 1, 3, 0],
   minimum: 30,
 };
@@ -106,8 +107,8 @@ export function match(a, b, invite = false) {
   ]) {
     if (!invite && p.seek.length && !p.seek.includes(q.gender)) blocked = true;
     for (let [key, r] of Object.entries(p.answers))
-      if (r.w === 3 && r.want && key[0] !== "1")
-        if (fitOf(+key[0], r, q.answers[key]?.x) !== 1) blocked = true;
+      if (r.w === 3 && r.want && group(key) !== 1)
+        if (fitOf(group(key), r, q.answers[key]?.x) !== 1) blocked = true;
   }
   for (const c of categories) {
     let scores = [0, 0],
@@ -155,7 +156,7 @@ export function match(a, b, invite = false) {
         for (const key of c.keys) {
           let r = p.answers[key];
           if (!r?.want) continue;
-          add(r.w, fitOf(+key[0], r, q.answers[key]?.x), { key });
+          add(r.w, fitOf(group(key), r, q.answers[key]?.x), { key });
         }
     }
     let n = c.id === "values" ? 10 : c.keys.length;

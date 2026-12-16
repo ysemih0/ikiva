@@ -1,4 +1,5 @@
-export const notice = "2026-12-16.2";
+// .3: isteğe bağlı keşif modülleri ve türlü karşılaştırma raporları eklendi (Kullanım Koşulları değişmedi).
+export const notice = "2026-12-16.3";
 // Kullanım Koşulları sürümü. Değişince mevcut kullanıcılar bir kez yeniden onaylar.
 export const terms = "2026-12-16.2";
 // Özel nitelikli veri (aranan cinsiyet, ilişki modeli) açık rıza metninin sürümü.
