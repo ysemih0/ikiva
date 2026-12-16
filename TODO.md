@@ -27,3 +27,9 @@
 
 - [x] 81 il için yakından uzağa keşif ve uzak eşleşme testi.
 - [ ] Büyüme öncesi yakınlık sıralamasının D1 satır okuma maliyetini ölç ve gerekirse şehir indeksini ekle.
+
+**Türkiye sunucusu sonrası** (ayrıntı PROGRESS.md 47)
+- [ ] Günlük yedek zamanlayıcısını ve geri yükleme provasını doğrula.
+- [ ] 20–23 Aralık civarı, onayla: Cloudflare D1, Worker ve Pages'teki eski kişisel verileri sil; deploy.yml Cloudflare işini ve migrate-d1.yml'i kaldır.
+- [ ] Kullanıcı sayısı artınca sunucu dışı otomatik yedek (farklı veri merkezinde ikinci VDS, çekme modeli).
+- [ ] ViHyper ile KVKK m.12 veri işleme sözleşmesi; yaş doğrulama ve VERBİS değerlendirmesi.
