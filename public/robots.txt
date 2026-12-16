@@ -1,4 +1,4 @@
-# Search engines stay out during the beta. Link preview bots may read the home page and its image.
+# Search engines stay out during the beta. Link preview bots may read the home pages and their images.
 User-agent: LinkedInBot
 User-agent: facebookexternalhit
 User-agent: Twitterbot
@@ -7,7 +7,9 @@ User-agent: TelegramBot
 User-agent: Slackbot-LinkExpanding
 User-agent: Discordbot
 Allow: /$
+Allow: /en$
 Allow: /og.png
+Allow: /og-en.png
 Disallow: /
 
 User-agent: *

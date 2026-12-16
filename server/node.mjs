@@ -116,8 +116,17 @@ const server = http.createServer(async (req, res) => {
         });
         return res.end(data);
       } catch {
+        // Caddy ile aynı sıra: dosya, dil sayfası (/en → en.html), uygulama kabuğu.
+        let page;
+        try {
+          page = readFileSync(
+            join(statics, path.replace(/\/+$/, "") + ".html"),
+          );
+        } catch {
+          page = readFileSync(join(statics, "index.html"));
+        }
         res.writeHead(200, { "content-type": types[".html"] });
-        return res.end(readFileSync(join(statics, "index.html")));
+        return res.end(page);
       }
     }
     const chunks = [];
