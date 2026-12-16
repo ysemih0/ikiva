@@ -13,6 +13,7 @@ import { Landing, Brand } from "./home";
 import { Test, core, coreOf, full, answered, resume } from "./assessment";
 import { Atlas } from "./atlas";
 import { Deck } from "./swipe";
+import { ModeTabs, CircleSetup } from "./circles";
 import { Chats, Invites, Moderation } from "./chat";
 import { api, Avatar, live } from "./api";
 import { PhotoPicker } from "./photo";
@@ -45,6 +46,15 @@ export default function Site() {
   const [at, setAt] = useState(0);
   const [run, setRun] = useState(core);
   const [photo, setPhoto] = useState(null);
+  const [lens, setLensState] = useState(
+    () => localStorage.getItem("ikiva-mode") || "romantic",
+  );
+  const [tuning, setTuning] = useState(false);
+  const setLens = (m) => {
+    localStorage.setItem("ikiva-mode", m);
+    setLensState(m);
+    setTuning(false);
+  };
   const rev = useRef(0),
     draft = useRef(null),
     timer = useRef(),
@@ -149,6 +159,21 @@ export default function Site() {
       rev.current = r.rev;
       setUser((u) => ({ ...u, p: r.p }));
       return r.p;
+    } catch (e) {
+      tell(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Romantik dışı modların keşif ayarı ayrı işlemdir; yeni mod açılırken paylaşım onayı ister.
+  async function circle(c, share) {
+    setBusy(true);
+    try {
+      await flush();
+      const r = await api("circle", { circle: c, share, rev: rev.current });
+      rev.current = r.rev;
+      setUser((u) => ({ ...u, p: r.p }));
+      return true;
     } catch (e) {
       tell(e.message);
     } finally {
@@ -456,9 +481,14 @@ export default function Site() {
         </p>
       </div>
     );
-  else if (screen === "swipe")
-    view = p.visible ? (
+  else if (screen === "swipe") {
+    const tabs = <ModeTabs value={lens} set={setLens} p={p} />;
+    const deck = (
       <Deck
+        key={lens}
+        mode={lens}
+        head={tabs}
+        tune={lens === "romantic" ? null : () => setTuning(true)}
         photo={photo}
         p={p}
         tell={tell}
@@ -471,19 +501,47 @@ export default function Site() {
           go("chats");
         }}
       />
-    ) : (
-      <div className="empty page">
-        <h2>Keşif kapalı.</h2>
-        <p className="muted">Profilin şu an kimseye görünmüyor.</p>
-        <button
-          className="primary"
-          onClick={() => go(next(p) === "swipe" ? "golive" : next(p))}
-        >
-          Keşfe çık
-        </button>
-      </div>
     );
-  else if (screen === "chats")
+    const startModule = (k) => {
+      setRun(k);
+      setAt(0);
+      go("test");
+    };
+    view =
+      lens === "romantic" ? (
+        p.visible ? (
+          deck
+        ) : (
+          <div className="page stack">
+            {tabs}
+            <div className="empty">
+              <h2>Romantik keşif kapalı.</h2>
+              <p className="muted">Profilin şu an kimseye görünmüyor.</p>
+              <button
+                className="primary"
+                onClick={() => go(next(p) === "swipe" ? "golive" : next(p))}
+              >
+                Keşfe çık
+              </button>
+            </div>
+          </div>
+        )
+      ) : p.circle?.modes?.includes(lens) && !tuning ? (
+        deck
+      ) : (
+        <div className="page stack">
+          {tabs}
+          <CircleSetup
+            p={p}
+            mode={lens}
+            busy={busy}
+            apply={circle}
+            start={startModule}
+            done={() => setTuning(false)}
+          />
+        </div>
+      );
+  } else if (screen === "chats")
     view = (
       <Chats {...{ tell, go, photo, setPhoto }} open={chat} setOpen={setChat} />
     );

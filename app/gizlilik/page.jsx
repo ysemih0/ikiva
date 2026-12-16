@@ -146,6 +146,15 @@ export default function Privacy() {
           yer almaz. Daveti iptal edince rapor ikiniz için de kapanır.
         </li>
         <li>
+          Arkadaşlık, entelektüel ve proje keşfi: her biri ayrı açılır. Açtığın
+          modda, o modu açmış ve yaş aralığınız karşılıklı uyan kişiler takma
+          adını, yaşını, şehrini, tanıtımını, ilgi etiketlerini ve o moddaki
+          uyum özetinizi görür. Romantik tercihlerin, kişilik, duygu ve ihtiyaç
+          puanların bu modlarda kullanılmaz ve gösterilmez. "Yalnız kendi
+          cinsiyetimden" seçeneği için profildeki cinsiyetin kullanılır.
+          Engellediğin kişi seni hiçbir modda göremez.
+        </li>
+        <li>
           Düşünce kartları: yazdığın en çok 3 kısa yanıt yalnız karşılıklı
           eşleştiğin ve karşılaştırmayı onayladığın kişilere görünür, keşifte
           gösterilmez ve hiçbir puana girmez. Şikâyet edilirse moderatör

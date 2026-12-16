@@ -39,7 +39,7 @@
 - [x] Aşama 1: kişisel atlas, keşif modülleri (tr-2), bağlantı modları (romantik, arkadaşlık, entelektüel, proje), türlü davet karşılaştırması ve çok boyutlu rapor.
 - [x] Aşama 2: düşünce kartları (PR, 16 Aralık). Takip: sohbet ve moderasyon ekranında tarayıcı denemesi; serbest metinde özel nitelikli veri için yalnız uyarı var, gerekirse basit anahtar sözcük uyarısı (sunucu reddetmez).
 - [ ] Cloudflare `deploy.yml` işi her birleştirmede şema kapısında kırmızı; eski Cloudflare verisi silinirken iş akışıyla birlikte kaldır. Ana dalın adı (`cloudflare`) yanıltıcı; değiştirmek iş akışları, dal koruması ve belgeler için ayrı küçük iş.
-- [ ] Aşama 3: yeni modlarda keşif. `actions` (actor, peer) tek ilişki tutar; mod başına ayrı görünürlük, beğeni ve eşleşme için ayrı tablo ya da mod sütunu ve sohbet yetkisinin moda göre ayrılması gerekir. Arkadaşlık modunda cinsiyet filtresi uygulanmaz.
+- [x] Aşama 3: yeni modlarda keşif (16 Aralık, PR). Takip: entelektüel ve proje modlarını arayüzde gez; havuz küçükken boş durum metni ("bu modda henüz az kişi var") ve modu açan sayısını göstermek; mod başına ayrı yaş/cinsiyet ayarı gerekirse ayır; keşif kartında romantik moda da mekanizma etiketi.
 - [ ] Atlas: içgörü kurallarını gerçek cihazda okuma testiyle gözden geçir; ilgi modülünü tek ekranlı ızgaraya çevirmeyi değerlendir (16 madde tek tek).
 - [ ] Yeni modül maddeleri için bilişsel görüşme ve küçük pilot (BILIM.md protokolü); mod ağırlıklarını izinli sonuçlarla sınama planı.
 - [ ] Romantik modele ilgi ve mizah benzerliğinin eklenip eklenmeyeceği: ancak yeni model sürümüyle (ikiva-2.1) ve BILIM.md gerekçesiyle.

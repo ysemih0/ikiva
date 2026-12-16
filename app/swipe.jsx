@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Heart, X, Info, RotateCcw, Share2 } from "lucide-react";
+import { Heart, X, Info, RotateCcw, Share2, Settings2 } from "lucide-react";
 import { api, Avatar } from "./api";
 import { itemLabel, valueName } from "./assessment";
 import { Safety } from "./chat";
+import { Report } from "./report";
+import { modes } from "../core/modes.mjs";
 
 const noteLabel = (k) =>
   k === "age" ? "Yaş aralığın" : k === "city" ? "Şehir tercihin" : itemLabel(k);
@@ -204,7 +206,92 @@ function Card({ q, onInfo }) {
     </div>
   );
 }
-export function Deck({ p, tell, openChat, go, photo }) {
+// Romantik dışı mod kartı: tek sayı yerine boyutlar ve nedenler. Cevaplar ve duygu/ihtiyaç verisi gelmez.
+function ModeCard({ q, onInfo }) {
+  const r = q.result;
+  const why = [...r.strengths, ...r.complements].slice(0, 3);
+  const tags = q.tags
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 5);
+  return (
+    <div className={"swipecard insight tone" + (q.tone || 0)}>
+      <div className="cardhead">
+        <div>
+          <h2>
+            {q.name}, {q.age}
+          </h2>
+          <p className="muted">{q.city}</p>
+        </div>
+        <div className="score">
+          <b>{r.score}</b>
+          <small>örtüşme</small>
+        </div>
+      </div>
+      <div className="cardbody">
+        <div className="dims compact">
+          {r.dims
+            .filter((d) => d.score != null)
+            .map((d) => (
+              <div key={d.id} className="dim">
+                <div className="between small">
+                  <span>{d.label}</span>
+                  <strong>{d.score}</strong>
+                </div>
+                <div className="track">
+                  <i style={{ width: d.score + "%" }} />
+                </div>
+              </div>
+            ))}
+        </div>
+        {!!why.length && (
+          <div className="stack tight">
+            <span className="kicker">Neden önerildi</span>
+            <ul className="plain why">
+              {why.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {!!r.frictions.length && (
+          <div className="stack tight">
+            <span className="kicker">Konuşmaya değer farklar</span>
+            <ul className="plain gap">
+              {r.frictions.slice(0, 2).map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {q.bio && <p className="bio">{q.bio}</p>}
+        {!!tags.length && (
+          <div className="tags">
+            {tags.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </div>
+        )}
+        <button className="outline" onClick={onInfo}>
+          <Info size={18} /> Raporun tamamı
+        </button>
+      </div>
+    </div>
+  );
+}
+export function Deck({
+  p,
+  tell,
+  openChat,
+  go,
+  photo,
+  mode = "romantic",
+  head,
+  tune,
+}) {
+  const romantic = mode === "romantic";
+  const Face = romantic ? Card : ModeCard;
   const [cards, setCards] = useState(null);
   const [after, setAfter] = useState(null);
   const [error, setError] = useState("");
@@ -219,7 +306,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
     if (loading.current) return;
     loading.current = true;
     try {
-      const r = await api("discover", { after: cursor || undefined });
+      const r = await api("discover", { mode, after: cursor || undefined });
       const fresh = r.cards.filter((c) => !seen.current.has(c.id));
       empty.current = fresh.length ? 0 : empty.current + 1;
       setCards((old) => [...(cursor ? old || [] : []), ...fresh]);
@@ -243,7 +330,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
     setCards((old) => old.filter((c) => c.id !== q.id));
     setInfo(null);
     try {
-      const r = await api(kind, { id: q.id });
+      const r = await api(kind, { id: q.id, mode });
       if (r.paired) setMatched(q);
     } catch (e) {
       tell(e.message);
@@ -268,10 +355,17 @@ export function Deck({ p, tell, openChat, go, photo }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  if (cards === null) return <div className="center muted">Yükleniyor…</div>;
+  if (cards === null)
+    return (
+      <div className="deck">
+        {head}
+        <div className="center muted">Yükleniyor…</div>
+      </div>
+    );
   if (error && !cards.length)
     return (
       <div className="empty">
+        {head}
         <p>{error}</p>
         <button className="outline" onClick={() => load(null)}>
           Tekrar dene
@@ -280,6 +374,12 @@ export function Deck({ p, tell, openChat, go, photo }) {
     );
   return (
     <div className="deck">
+      {head}
+      {tune && (
+        <button className="link small tune" onClick={tune}>
+          <Settings2 size={14} /> {modes[mode].label} ayarları
+        </button>
+      )}
       {!photo && (
         <button className="nophoto" onClick={() => go("me")}>
           Reveal fotoğrafın yok. Eşleşmelerinde fotoğraf açılmaz.{" "}
@@ -289,7 +389,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
       {cards.length ? (
         <div className="stackarea">
           <div className={"cardwrap " + leaving} key={cards[0].id}>
-            <Card q={cards[0]} onInfo={() => setInfo(cards[0])} />
+            <Face q={cards[0]} onInfo={() => setInfo(cards[0])} />
           </div>
         </div>
       ) : (
@@ -370,7 +470,11 @@ export function Deck({ p, tell, openChat, go, photo }) {
                 <span className="muted small">{info.city}</span>
               </div>
             </div>
-            <Result result={info.result} />
+            {romantic ? (
+              <Result result={info.result} />
+            ) : (
+              <Report result={info.result} />
+            )}
             <Safety
               id={info.id}
               tell={tell}
@@ -389,7 +493,9 @@ export function Deck({ p, tell, openChat, go, photo }) {
       {matched && (
         <div className="matchlayer">
           <div className="stack center">
-            <span className="kicker">Karşılıklı</span>
+            <span className="kicker">
+              {romantic ? "Karşılıklı" : modes[mode].label + " · karşılıklı"}
+            </span>
             <h1>Eşleştiniz.</h1>
             <div className="pairmarks">
               <Avatar q={p} big />

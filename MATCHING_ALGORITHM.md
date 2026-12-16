@@ -41,3 +41,15 @@ Kapsam = verisi olan boyutların ağırlık toplamı. Kapsam 40'ın altındaysa 
 ## Atlas (core/atlas.mjs, atlas-0.1)
 
 Alt boyut puanı, alt boyutun bütün maddeleri yanıtlandıysa ters maddeler çevrilmiş 1–5 ortalaması; kısmi ortalama yok. Değer üst eksenleri merkezlenmiş puanlardan: değişime açıklık = ort(özerklik, yenilik) − ort(güvenlik, gelenek, uyum); öz-aşkınlık = ort(iyilikseverlik, evrenselcilik) − ort(başarı, güç); hazcılık dışarıda. |eksen| ≥ 0,75 bir yön sayılır. Çemberde karşıt duran çiftlerin ikisi de ilk üç değerdeyse "içindeki çekişme". İçgörü eşikleri ≥3,7 yüksek, ≤2,6 düşük; her içgörü `bulgu`, `kuram` veya `yorum` düzeyini taşır.
+
+## Mod keşfi (16 Aralık 2026, aşama 3)
+
+Arkadaşlık, entelektüel ve proje modları keşifte de kullanılır. Aday olmanın koşulları (`eligible`, core/service.mjs):
+
+1. İki taraf da modu ayrı açmış (`circles` tablosu, `people.data.circle`).
+2. Yaşlar karşılıklı aralıkta. Aralık yeni üç mod için ortaktır, varsayılanı kişinin yaşı ±10.
+3. Taraflardan biri "yalnız kendi cinsiyetimden" seçtiyse cinsiyetler aynı ve belirtilmiş (0–2) olmalı.
+4. Deneme ve genel hesaplar ayrı.
+5. Modun kapsam eşiği (40) geçilmiş, yani genel özet hesaplanabiliyor. Eşiğin altında kalan kişi o modda önerilmez.
+
+Sıralama romantik moddakiyle aynı: önce il merkezine uzaklık, sonra günlük dönen sıra, sayfa içinde mod özeti. Romantik kesin şartlar, aranan cinsiyet ve romantik yaş tercihi bu modlarda kullanılmaz. Beğeni ve geçme mod başına `ties` tablosunda tutulur; romantik ilişki `actions`'ta kalır. Engel (`actions.kind='block'`) bütün modları kapatır. Karşılıklı beğeni hangi modda olursa olsun aynı sohbeti açar. Reveal süresi ilk eşleşmeden başlar. Araştırma geri bildirimi ve öneri kayıtları (`exposures`) yalnız romantik modda tutulur.
