@@ -41,7 +41,7 @@ install -d -m 700 -o deploy -g deploy /home/deploy/incoming /home/deploy/.ssh
 echo "== Yardımcı betikler ve servisler"
 tmp=$(mktemp -d)
 curl -fsSL "$REPO/archive/$REF.tar.gz" | tar -xz -C "$tmp" --strip-components=1
-for f in ikiva-deploy ikiva-import ikiva-secret ikiva-backup ikiva-handover ikiva-ssh-lock; do
+for f in ikiva-deploy ikiva-import ikiva-secret ikiva-backup ikiva-ssh-lock; do
   install -m 750 -o root -g root "$tmp/deploy/vds/$f" /usr/local/bin/$f
 done
 install -m 644 "$tmp/deploy/vds/ikiva.service" /etc/systemd/system/ikiva.service
@@ -106,7 +106,7 @@ if [ ! -f /etc/ikiva/backup.pub ]; then
   shred -u "$k/key" && rm -rf "$k"
 fi
 
-echo "== Sır aktarımı anahtarı"
-/usr/local/bin/ikiva-handover init
+echo "== Sırlar"
+echo "AUTH_PEPPER, CONTROLLER, CONTACT, MODERATOR_HASH: sudo ikiva-secret <AD> ile girin (değer ekrana yazılmaz)."
 echo
 echo "Kurulum tamamlandı."
