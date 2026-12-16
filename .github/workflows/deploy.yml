@@ -68,5 +68,6 @@ jobs:
         env:
           OPEN_BEFORE: ${{ steps.before.outputs.open }}
         run: |
+          if grep -q MOVED_TO pages/wrangler.json; then echo "Site Türkiye sunucusuna taşındı; Cloudflare API'si kasıtlı olarak kapalı. Duman testi Deploy VDS iş akışında."; exit 0; fi
           sleep 10
           if [ -n "$OPEN_BEFORE" ]; then node scripts/smoke.mjs "--expect-open=$OPEN_BEFORE"; else node scripts/smoke.mjs; fi

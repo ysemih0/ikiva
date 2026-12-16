@@ -1,4 +1,4 @@
-export const notice = "2026-12-13.4";
+export const notice = "2026-12-16.1";
 export const hex64 = (v) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 export function policy(env, origin) {
   const local = origin === "http://127.0.0.1:8791";

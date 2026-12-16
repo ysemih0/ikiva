@@ -1,5 +1,7 @@
 **1.3.2 güncel durum** · Açık beta etkin. Davet gerekli değil. Yönetici kurulumu tamamlandı. Veri sorumlusu ve iletişim bilgileri yayımlandı. Yaş doğrulama kapsamı ve aktarım dayanağı halen açık. Erişim kararı hukuki uygunluk beyanı değildir. Eski kapalı sürüm notları tarihseldir.
 
+**16 Aralık 2026 · Türkiye'ye taşıma** · Uygulama, veritabanı ve yedekler ViHyper'ın İstanbul'daki VDS'inde. Cloudflare yalnız DNS (proxy kapalı, gri bulut); istek ve veri Cloudflare'den geçmez. Kalan yurt dışı noktaları: tek seferlik taşımada veritabanı kopyasının GitHub runner'ından (ABD) şifreli bağlantıyla geçişi (aydınlatma metninde açıklandı); Let's Encrypt (kişisel veri yok); GitHub (yalnız kod, loglarda kişisel veri yazdırılmaz). Aşağıdaki Cloudflare aktarım incelemesi 16 Aralık öncesi dönem için geçerli kalır. ViHyper ile veri işleme sözleşmesi (KVKK m.12) henüz yapılmadı. Yaş doğrulama ve VERBİS değerlendirmesi açık.
+
 **1.1 güncellemesi** · Bu incelemenin Sites bölümü ilk sürüme aittir. Mevcut Worker doğrudan Cloudflare hesabında. Açık cihaz testinde bile bağlantı verileri barındırma sağlayıcısından geçer. 1.3 sürümünde pilot kodu kaldırıldı, genel üyelik kapalı. Yurt dışı aktarım ve yaş doğrulama değerlendirmesi halen açık.
 
 # İkiva • Gerçek kullanıcılara açılmadan önce
@@ -20,13 +22,13 @@
 
 [6698 sayılı Kanun](https://mevzuat.adalet.gov.tr/mevzuat/104383?query=6698) m.4–13 ve 16 kapsamında önce veri sorumlusunun gerçek kimliğini, başvuru adresini ve varsa temsilcisini belirleyin. VERBİS yükümlülüğü ve istisnaları ayrıca incelenmeli. Her amaç için veri alanı, yöntem, hukuki sebep, alıcı, saklama süresi ve imha sorumlusu kayda geçmeli.
 
-| İşlem | Açılış kontrolü |
-| --- | --- |
-| Oturum ve hesap | Sağlayıcıdan gelen kimlik, ad, e-posta gibi alanların hangilerinin kullanıldığını açıklayın. Gereksiz alanları kopyalamayın. Sözleşmenin ifası dayanağını yalnız zorunlu işlemlerde kullanın. |
-| Öz değerlendirme | Ham yanıtları kullanıcıyla sınırlayın. Klinik veri, inanç veya yönelim çıkarmayın. Kullanıcıyı serbest metinde hassas bilgi paylaşmaması konusunda bilgilendirin. |
-| Keşif ve davet | Ayrı ve geri alınabilir seçimler sunun. Kime hangi özetlerin gösterileceğini önceden gösterin. Eşleşme puanı ve katı filtreler dahi bilgi sızdırabilir. Tek bir tercihi değiştirerek başka birinin özel yanıtının bulunup bulunamadığını sınayın. |
-| İletişim ve şikâyet | Sadece taraflar mesajları görebilsin. İncelemeyi bildirilen olay ve gerekli kanıtla sınırlayın. Altyapı sahibinin teknik erişimini ayrıca denetleyin. |
-| Gelecek araştırma | Ayrı gönüllü izin, sürüm, zaman ve geri çekme kaydı tutun. Mesaj içeriklerini, isimleri ve iletişim bilgilerini analiz kümesine almayın. Takma kimlik kullanımı anonimleştirme sağlamaz. |
+| İşlem               | Açılış kontrolü                                                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Oturum ve hesap     | Sağlayıcıdan gelen kimlik, ad, e-posta gibi alanların hangilerinin kullanıldığını açıklayın. Gereksiz alanları kopyalamayın. Sözleşmenin ifası dayanağını yalnız zorunlu işlemlerde kullanın.                                                     |
+| Öz değerlendirme    | Ham yanıtları kullanıcıyla sınırlayın. Klinik veri, inanç veya yönelim çıkarmayın. Kullanıcıyı serbest metinde hassas bilgi paylaşmaması konusunda bilgilendirin.                                                                                 |
+| Keşif ve davet      | Ayrı ve geri alınabilir seçimler sunun. Kime hangi özetlerin gösterileceğini önceden gösterin. Eşleşme puanı ve katı filtreler dahi bilgi sızdırabilir. Tek bir tercihi değiştirerek başka birinin özel yanıtının bulunup bulunamadığını sınayın. |
+| İletişim ve şikâyet | Sadece taraflar mesajları görebilsin. İncelemeyi bildirilen olay ve gerekli kanıtla sınırlayın. Altyapı sahibinin teknik erişimini ayrıca denetleyin.                                                                                             |
+| Gelecek araştırma   | Ayrı gönüllü izin, sürüm, zaman ve geri çekme kaydı tutun. Mesaj içeriklerini, isimleri ve iletişim bilgilerini analiz kümesine almayın. Takma kimlik kullanımı anonimleştirme sağlamaz.                                                          |
 
 [Aydınlatma ve açık rıza ayrı düzenlenir](https://www.kvkk.gov.tr/Icerik/8710/veri-sorumlulari-tarafindan-acik-riza-ve-aydinlatma-metinlerinin-ayri-ayri-duzenlenmesi-gerektigi-hakkinda-kisisel-verileri-koruma-kurulunun-18-02-2026-tarihli-ve-2026-347-sayili-ilke-kararina-iliskin-kamuoyu-duyurusu). Aydınlatma veri toplanırken yapılır. Her seçim için boş başlayan bir kontrol, değişiklik tarihi ve metin sürümü bulundurun. Rızayı geri çekmek vermek kadar kolay olmalı. Partner tercihleri ve serbest metin cinsel hayat, sağlık veya inanç bilgisi açığa çıkarabilir. [Özel nitelikli veri rehberi](https://www.kvkk.gov.tr/Icerik/8184/Ozel-Nitelikli-Kisisel-Verilerin-Islenmesine-Iliskin-Rehber) doğrultusunda m.6 şartı ve ek güvenlik tedbirleri olmadan işlemeyin. Gereksiz hassas alanı hiç açmayın.
 
@@ -48,10 +50,10 @@
 
 **Alternatif doğrudan Cloudflare Free hesabı** — Aşağıdaki rakamlar yalnız ayrı dağıtım planlaması içindir. Sites üzerindeki uygulamaya doğrudan uygulanamaz. Taşıma, kimlik doğrulamanın da değiştirilmesini gerektirir. İstemciden gelen kimlik başlıklarına güvenilmemelidir.
 
-| Kaynak | Free sınırı |
-| --- | --- |
-| [Workers](https://developers.cloudflare.com/workers/platform/limits/) | Günde 100.000 istek, çağrı başına 10 ms CPU, 128 MB bellek |
-| [D1](https://developers.cloudflare.com/d1/platform/limits/) | Hesapta 10 veritabanı, toplam 5 GB, veritabanı başına 500 MB, çağrı başına 50 sorgu, 7 gün geri yükleme |
+| Kaynak                                                                      | Free sınırı                                                                                                                       |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [Workers](https://developers.cloudflare.com/workers/platform/limits/)       | Günde 100.000 istek, çağrı başına 10 ms CPU, 128 MB bellek                                                                        |
+| [D1](https://developers.cloudflare.com/d1/platform/limits/)                 | Hesapta 10 veritabanı, toplam 5 GB, veritabanı başına 500 MB, çağrı başına 50 sorgu, 7 gün geri yükleme                           |
 | [D1 okuma ve yazma](https://developers.cloudflare.com/d1/platform/pricing/) | Günde 5 milyon taranan satır ve 100.000 yazılan satır. İndeks yazımları da sayılır. Günlük sınır aşılınca sorgular hata döndürür. |
 
 Örnek bütçe hesabında 500 kişi günde 20 dakika boyunca 15 saniyede bir sohbeti yenilerse yalnız yoklama 40.000 istek eder. Her istek 25 satır tararsa bir milyon okuma, her istekte iki satır yazılırsa 80.000 yazma oluşur. Bu bir kapasite testi değildir. Gerçek tarama ve yazma sayılarını D1 sorgu sonuçlarının meta.rows_read ile meta.rows_written alanlarından izleyin. Kullanıcı kimliği ve yanıtları metriklere koymayın. Önerilen işletim eşikleri %70'te inceleme, %85'te arka plan işini azaltma ve %95'te zorunlu olmayan yazımları durdurmadır. Silme ve güvenlik talepleri için bağımsız iletişim kanalı bulundurun. Ücretli plana geçiş ayrı karar gerektirir.

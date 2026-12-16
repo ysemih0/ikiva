@@ -4,11 +4,11 @@
 
 ## Akış
 
-| İş akışı | Tetikleyici | Ne yapar | Sır |
-| --- | --- | --- | --- |
-| `ci.yml` | cloudflare'e açılan PR, diğer dallara push | npm ci, depo hijyeni (sır/yerel dosya izlenmiyor mu), uygulanmış migration değişmemiş mi, npm test, npm run build, npm run build:pages | Yok |
-| `deploy.yml` | cloudflare'e push, elle | verify (test + iki derleme + şema kapısı) → deploy (Worker, Pages, duman testi) | `production` ortamı |
-| `migrate-d1.yml` | Yalnız elle | Bekleyen migration listesi, onay ve APPLY ile uygulama | `production-migrations` ortamı, gözden geçiren onayı |
+| İş akışı         | Tetikleyici                                | Ne yapar                                                                                                                               | Sır                                                  |
+| ---------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `ci.yml`         | cloudflare'e açılan PR, diğer dallara push | npm ci, depo hijyeni (sır/yerel dosya izlenmiyor mu), uygulanmış migration değişmemiş mi, npm test, npm run build, npm run build:pages | Yok                                                  |
+| `deploy.yml`     | cloudflare'e push, elle                    | verify (test + iki derleme + şema kapısı) → deploy (Worker, Pages, duman testi)                                                        | `production` ortamı                                  |
+| `migrate-d1.yml` | Yalnız elle                                | Bekleyen migration listesi, onay ve APPLY ile uygulama                                                                                 | `production-migrations` ortamı, gözden geçiren onayı |
 
 Güvence ve sınırlar:
 
@@ -29,20 +29,20 @@ Cloudflare paneli → sağ üst profil → **My Profile** → **API Tokens** →
 
 **Token A, yayın (adı: `ikiva-github-deploy`)**
 
-| Alan | Değer |
-| --- | --- |
-| Permissions | Account · **Workers Scripts** · Edit |
-| | Account · **Cloudflare Pages** · Edit |
-| Account Resources | Include · yalnız ikiva hesabı |
-| Zone Resources | Gerekmez, ekleme |
+| Alan                | Değer                                          |
+| ------------------- | ---------------------------------------------- |
+| Permissions         | Account · **Workers Scripts** · Edit           |
+|                     | Account · **Cloudflare Pages** · Edit          |
+| Account Resources   | Include · yalnız ikiva hesabı                  |
+| Zone Resources      | Gerekmez, ekleme                               |
 | Client IP Filtering | Boş bırak (GitHub çalıştırıcı IP'leri değişir) |
-| TTL | İsteğe bağlı, örn. 1 yıl |
+| TTL                 | İsteğe bağlı, örn. 1 yıl                       |
 
 **Token B, migration (adı: `ikiva-github-migrate`)**
 
-| Alan | Değer |
-| --- | --- |
-| Permissions | Account · **D1** · Edit |
+| Alan              | Değer                         |
+| ----------------- | ----------------------------- |
+| Permissions       | Account · **D1** · Edit       |
 | Account Resources | Include · yalnız ikiva hesabı |
 
 Wrangler bir izin hatası verirse hata satırı eksik izni adıyla söyler. Yalnız onu ekleyin. Token'ı bir kez gösterir, kopyalayıp doğrudan GitHub'a yapıştırın. Sohbete, issue'ya veya koda yazmayın.
@@ -64,10 +64,10 @@ Secret'lar Settings → Environments → ortam adı → **Add environment secret
 
 Settings → **Secrets and variables** → **Actions** → **Variables** → **New repository variable**:
 
-| Ad | Değer |
-| --- | --- |
+| Ad                          | Değer                                                                                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `D1_LAST_APPLIED_MIGRATION` | Üretim D1'e uygulanmış son migration'ın dört hanesi. PROGRESS.md'ye göre 0003/0004 uygulanmamış, yani büyük olasılıkla `0002`. Emin değilseniz önce Migrate D1 → mode `list` çalıştırıp bekleyen listesine bakın, ondan sonra değeri girin. |
-| `SITE_URL` | İsteğe bağlı. Varsayılan https://ikiva.pages.dev |
+| `SITE_URL`                  | İsteğe bağlı. Varsayılan https://ikiva.pages.dev                                                                                                                                                                                            |
 
 ### 4. Dal koruması (önerilir)
 
@@ -109,13 +109,13 @@ Dikkat: 0003 `sessions` tablosunu yeniden oluşturur (kopyala, DROP, RENAME) ve 
 
 ## Sorun giderme
 
-| Belirti | Neden |
-| --- | --- |
-| verify "Şema kapısı" kırmızı | Yeni migration var veya `D1_LAST_APPLIED_MIGRATION` tanımsız. Yukarıdaki 5. adım. |
-| deploy "Authentication error [code: 10000]" | Token A izinleri veya hesap kapsamı yanlış, ya da secret yanlış ortamda. |
-| `CLOUDFLARE_D1_DATABASE_ID geçerli bir D1 UUID` | Secret boş veya UUID değil. |
-| Duman testi "Kayıt durumu değişti" | Yayın REGISTRATION değişkenini değiştirmiş. Panelde Worker → Settings → Variables kontrol edin, gerekirse Worker rollback. |
-| Duman testi 1010 uyarısı | Cloudflare otomatik istemciyi engelledi, API doğrulanamadı. Tarayıcıdan ana sayfa ve /kayit kontrol edin. |
+| Belirti                                         | Neden                                                                                                                      |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| verify "Şema kapısı" kırmızı                    | Yeni migration var veya `D1_LAST_APPLIED_MIGRATION` tanımsız. Yukarıdaki 5. adım.                                          |
+| deploy "Authentication error [code: 10000]"     | Token A izinleri veya hesap kapsamı yanlış, ya da secret yanlış ortamda.                                                   |
+| `CLOUDFLARE_D1_DATABASE_ID geçerli bir D1 UUID` | Secret boş veya UUID değil.                                                                                                |
+| Duman testi "Kayıt durumu değişti"              | Yayın REGISTRATION değişkenini değiştirmiş. Panelde Worker → Settings → Variables kontrol edin, gerekirse Worker rollback. |
+| Duman testi 1010 uyarısı                        | Cloudflare otomatik istemciyi engelledi, API doğrulanamadı. Tarayıcıdan ana sayfa ve /kayit kontrol edin.                  |
 
 ## ikiva.com.tr geçişi
 
@@ -128,3 +128,17 @@ SITE_URL=https://ikiva.pages.dev node scripts/smoke.mjs --expect-open=true
 ```
 
 Yeni adres doğrulanınca Actions SITE_URL değişkeni yeni köke geçirilebilir. D1, Worker ve PILOT aynı kalır. Eski adrese zorunlu yönlendirme ekleme. Çerezler ayrı olduğu için kayıtlı kullanıcı tekrar giriş yapar. Misafir önce eski tarayıcısında kullanıcı adı ve şifre eklemeli. Sorun halinde eski adresi kullan.
+
+## Türkiye sunucusu (VDS, 16 Aralık 2026'dan itibaren)
+
+Canlı site ViHyper VDS'te (212.64.216.178, Ubuntu 24.04): Caddy (443, otomatik sertifika) → Node.js `server/node.mjs` (127.0.0.1:8787) → SQLite `/var/lib/ikiva/ikiva.db`. Kurulum `deploy/vds/bootstrap.sh`, ayrıntı DECISIONS.md.
+
+- **Yayın:** `cloudflare` dalına her birleştirmede `deploy-vds.yml` (ortam `vds`, secret `VDS_SSH_KEY`, `VDS_HOST_KEY`, variable `VDS_HOST`). Sunucuda `ikiva-deploy`: yedek, migration, sembolik bağ, yeniden başlatma, sağlık kontrolü; başarısızsa önceki sürüme döner. Son beş sürüm `/srv/ikiva/releases` altında.
+- **Migration:** yayında otomatik (`server/migrate.mjs`), her yayından önce şifreli yedek alınır. D1 için kurallar artık yalnız geri dönüş kopyası içindir.
+- **Yedek:** her gün 02:30 UTC `/var/backups/ikiva/*.age`, 30 gün. Açmak için özel anahtar (Bitwarden): `age -d -i anahtar.txt dosya.age | gunzip > ikiva.db`. Yedekler aynı sunucuda; kendi bilgisayarına düzenli indir: `scp root@212.64.216.178:/var/backups/ikiva/*.age .`
+- **Sunucu betikleri** (`/usr/local/bin/ikiva-*`) yayınla güncellenmez; değişince root olarak repodan yeniden kurulur.
+- **SSH:** yalnız anahtar. CI anahtarı `deploy` kullanıcısında `restrict` ile; yenilemek için PROGRESS.md 43'teki komut, sonra iki ortamdaki `VDS_SSH_KEY` güncellenir.
+
+### Geri dönüş (Cloudflare'e)
+
+Cloudflare Pages, Worker ve D1 silinmedi; D1 taşıma anındaki hâlinde donduruldu. Geri dönmek için: (1) `pages/wrangler.json` içindeki `MOVED_TO` satırını kaldıran PR'ı birleştir, (2) gerekiyorsa sunucudaki güncel veriyi D1'e geri yükle (taşımadan sonra oluşan kayıtlar yalnız sunucuda), (3) Cloudflare DNS'te `ikiva.com.tr` ve `www` kayıtlarını yeniden `ikiva.pages.dev` CNAME, proxied yap.

@@ -2,6 +2,19 @@
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // Once the data has moved to the Türkiye server the Cloudflare copy is frozen:
+    // no request may write to D1 any more (old address, or a resolver still caching
+    // Cloudflare for ikiva.com.tr). Static pages stay. Rollback: remove MOVED_TO.
+    if (env.MOVED_TO && (url.pathname === "/api" || url.pathname === "/live"))
+      return Response.json(
+        {
+          error:
+            "İkiva yeni sunucusuna taşındı. Birkaç dakika sonra " +
+            env.MOVED_TO +
+            " adresini yenile.",
+        },
+        { status: 503 },
+      );
     if (url.pathname !== "/api" && url.pathname !== "/live") {
       return env.ASSETS.fetch(req);
     }

@@ -48,3 +48,15 @@ test("Yeni alan adı ve eski adres yalnız kendi kökenlerinden erişebilir", as
     }
   }
 });
+
+test("Taşındıktan sonra Cloudflare kopyası hiçbir adresten yazılmaz", async () => {
+  const moved = { ...env, MOVED_TO: "https://ikiva.com.tr" };
+  for (const host of [base, "https://ikiva.com.tr"])
+    for (const path of ["/api", "/live"]) {
+      const r = await gateway.fetch(
+        new Request(host + path, { method: "POST", headers: { Origin: host } }),
+        moved,
+      );
+      assert.equal(r.status, 503);
+    }
+});
