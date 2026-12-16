@@ -24,11 +24,24 @@
 		try_files {path} /index.html
 		file_server
 	}
-	# Access logs hold IP addresses: kept 7 days for security, then deleted.
+	# Erişim (trafik) kayıtları: 5651 m.5/3 uyarınca 1 yıl saklanır, sonra silinir.
+	# Yönetmelikteki trafik bilgisi kadar yazılır: IP, port, zaman, istek, sonuç. Başlıklar,
+	# çerezler ve sorgu dizesi yazılmaz. Dönen dosyaların bütünlüğünü ikiva-trafik zincirler.
 	log {
 		output file /var/log/caddy/ikiva.log {
-			roll_size 20MiB
-			roll_keep_for 168h
+			roll_interval 24h
+			roll_size 100MiB
+			roll_keep 1000
+			roll_keep_for 8784h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>tls delete
+				resp_headers delete
+				request>uri regexp [?].*$ ""
+			}
 		}
 	}
 }

@@ -22,7 +22,7 @@ test("Üretim koşulları ve yerel ayrım", () => {
   assert.equal(policy({}, "https://127.0.0.1:8791").open, false);
 });
 test("Aydınlatma, yaş, ayrı kayıt ve yerel aktarım", () => {
-  const b = { notice, adult: true, informed: true, consent: true };
+  const b = { notice, adult: true, informed: true, terms: true };
   assert.ok(accepts(b));
   for (const k of Object.keys(b)) assert.ok(!accepts({ ...b, [k]: false }));
   assert.ok(!accepts({ ...b, transfer: {} }));

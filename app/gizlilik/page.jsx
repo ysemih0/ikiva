@@ -1,133 +1,211 @@
-import { useEffect, useState } from "react";
 import { Brand } from "../home";
+import { Kunye, usePolicy } from "../kunye";
 export const metadata = { title: "Gizlilik | İkiva" };
+const retention = [
+  ["Kayıtsız profil", "30 gün kullanılmayınca günlük temizlikte silinir."],
+  ["Hesap, profil ve cevaplar", "Profilini silene kadar."],
+  [
+    "Mesajlar, eşleşmeler, şikâyetler",
+    "Taraflardan biri profilini silince birlikte silinir.",
+  ],
+  ["Araştırma kayıtları", "İznini geri alınca veya profilini silince."],
+  ["Hassas tercihler", "Açık rızanı geri alınca hemen silinir."],
+  ["Erişim (trafik) kayıtları", "1 yıl, sonra silinir."],
+  ["KVKK başvuruları", "Yanıtlandıktan 1 yıl sonra silinir."],
+  [
+    "İmha kayıtları",
+    "Ne zaman ve neden silindiği 3 yıl tutulur. Hangi profil olduğu 35 gün sonra silinir. İçerik tutulmaz.",
+  ],
+  ["Şifreli günlük yedekler", "30 gün, sonra silinir."],
+];
 export default function Privacy() {
-  const [info, set] = useState(null);
-  useEffect(() => {
-    fetch("/api", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-ikiva": "1" },
-      body: JSON.stringify({ op: "policy" }),
-    })
-      .then((r) => r.json())
-      .then(set)
-      .catch(() => set({}));
-  }, []);
+  const info = usePolicy();
   return (
     <article className="doc stack">
       <Brand />
-      <h2>Kişisel verilerin işlenmesi</h2>
-      <p>İkiva · 18+ · {info?.notice || "16 Aralık 2026"}</p>
-      {info?.controller && info?.contact ? (
-        <p>
-          Veri sorumlusu {info.controller}. Başvuru ve itiraz için{" "}
-          {info.contact}
-        </p>
-      ) : (
-        <p>
-          Veri sorumlusu ve başvuru kanalı henüz ilan edilmedi. Bu metin mevcut
-          işleyişi açıklar.
-        </p>
-      )}
+      <h2>Kişisel verilerin işlenmesine ilişkin aydınlatma metni</h2>
+      <p className="muted">İkiva · 18+ · Sürüm {info?.notice || "…"}</p>
       <p>
-        Formlardan elektronik olarak verdiğin bilgiler ve bağlantı sırasında
-        oluşan teknik kayıtlar işlenir. Sunucu, güvenlik amacıyla IP adresini,
-        istenen adresi ve tarayıcı bilgisini erişim kaydında yedi gün tutar. Yaş
-        beyanı kimlik doğrulaması sağlamaz.
+        Bu metin 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) madde 10
+        uyarınca, İkiva'yı kullandığında verilerinin nasıl işlendiğini anlatır.
       </p>
-      <h3>Amaç ve hukuki dayanak</h3>
+      <Kunye info={info} />
+
+      <h3>Hangi verileri, nasıl topluyoruz</h3>
       <p>
-        Hesap açtığında hesap ve mesaj hizmeti için gerekli veriler sözleşmenin
-        kurulması ve ifası, kötüye kullanımı önlemek için sınırlı güvenlik
-        kayıtları hak ve özgürlüklerin gözetilmesi koşuluyla meşru menfaat,
-        zorunlu resmi talepler hukuki yükümlülük kapsamında değerlendirilir.
-        İsteğe bağlı profil analizi, görünürlük ve araştırma için seçimlerin
-        ayrı alınır. Hassas bilgileri ve başka kişilerin verilerini serbest
-        metne yazma.
+        Verileri, sitedeki formlara elektronik olarak yazdıkların ve sunucunun
+        bağlantı sırasında otomatik tuttuğu kayıtlar yoluyla topluyoruz:
       </p>
-      <h3>Kayıtsız kullandığında</h3>
+      <ul className="plain">
+        <li>
+          Profil: takma ad, yaşından hesaplanan yaklaşık doğum tarihi, şehir,
+          cinsiyetin, tanıtım, ilgi alanları, ayarların.
+        </li>
+        <li>
+          Değerlendirme cevapları: kişilik, değerler, ilişki beklentileri,
+          iletişim ve yaşam tarzı soruları.
+        </li>
+        <li>
+          Hesap: kullanıcı adı, şifreden cihazında türetilen doğrulama kaydı,
+          kurtarma anahtarının özeti, oturum çerezi. Şifrenin kendisi sunucuya
+          gelmez.
+        </li>
+        <li>
+          Kullanım: beğeni ve geçişler, eşleşmeler, mesajlar, şikâyetler, isteğe
+          bağlı reveal fotoğrafı, KVKK başvuruların.
+        </li>
+        <li>
+          Erişim kaydı: IP adresi, tarih ve saat, istenen sayfa, işlem ve
+          sonucu. Çerezler ve adres satırındaki parametreler kayda yazılmaz.
+        </li>
+      </ul>
       <p>
-        Takma adını, yaşından hesaplanan yaklaşık doğum tarihini, ayarlarını ve
-        test cevaplarını sunucuda bir profil olarak tutarız. Bu profile sadece
-        tarayıcındaki oturum çereziyle ulaşılır. Çerez silinirse profile geri
-        dönülemez. 30 gün kullanılmayan kayıtsız profiller, mesajları ve
-        eşleşmeleriyle birlikte silinir. İstersen kullanıcı adı ve şifre
-        ekleyerek profilini hesaba çevirebilirsin.
+        Yaş beyanı kimlik doğrulaması sağlamaz. Hassas bilgileri ve başka
+        kişilerin verilerini serbest metin alanlarına yazma.
       </p>
-      <h3>Hesap açtığında</h3>
+
+      <h3>Amaçlar ve hukuki sebepler</h3>
+      <ul className="plain">
+        <li>
+          Hesabı ve profili oluşturmak, uyum analizini yapmak, keşifte uygun
+          kişileri göstermek, eşleşme ve mesajlaşmayı sağlamak:{" "}
+          <strong>
+            sözleşmenin kurulması ve ifası için gerekli olması (KVKK m.5/2-c)
+          </strong>
+          . Sözleşme, kayıtta kabul ettiğin{" "}
+          <a className="link" href="/kosullar">
+            Kullanım Koşullarıdır
+          </a>
+          .
+        </li>
+        <li>
+          Görmek istediğin cinsiyet ve ilişki modeli cevabın (cinsel hayata
+          ilişkin özel nitelikli veri sayılabilir):{" "}
+          <strong>açık rızan (KVKK m.6/3)</strong>. Rıza isteğe bağlıdır,
+          vermezsen bu iki tercih boş kalır ve hizmetin geri kalanı aynen
+          çalışır. Rızanı profilinden istediğin an geri alabilirsin, o zaman bu
+          cevaplar silinir.
+        </li>
+        <li>
+          Araştırmaya katılım (öneri sırası, puanlar, buluşma ve iletişim
+          değerlendirmeleri): <strong>açık rızan (KVKK m.5/1)</strong>.
+          Profilinden kapatınca ilgili kayıtlar silinir.
+        </li>
+        <li>
+          Kötüye kullanımı önlemek, şikâyetleri incelemek, hız sınırı ve
+          güvenlik:{" "}
+          <strong>
+            temel hak ve özgürlüklerine zarar vermemek kaydıyla meşru menfaat
+            (KVKK m.5/2-f)
+          </strong>
+          .
+        </li>
+        <li>
+          Erişim kayıtlarını 1 yıl saklamak ve yetkili makamların kanuni
+          taleplerini karşılamak:{" "}
+          <strong>
+            kanunlarda öngörülme ve hukuki yükümlülük (KVKK m.5/2-a ve ç; 5651
+            sayılı Kanun m.5)
+          </strong>
+          .
+        </li>
+        <li>
+          KVKK başvurularını yanıtlamak ve imha kaydını tutmak:{" "}
+          <strong>hukuki yükümlülük (KVKK m.5/2-ç, m.13)</strong>.
+        </li>
+      </ul>
+
+      <h3>Otomatik analiz</h3>
       <p>
-        Kullanıcı adını, şifreden cihazında türetilen doğrulama kaydını,
-        kurtarma anahtarının özetini, yaş hesabı için yaklaşık doğum tarihini,
-        takma adını, ayarlarını ve yanıtlarını sunucuda tutarız. Hizmet
-        sağlayıcısı ve yasal olarak yetkili makamlar dışında, diğer üyeler
-        yalnızca paylaşmayı seçtiğin bilgileri ve onlara gönderdiğin mesajları
-        görür. Oturum çerezi kullanıldıkça uzar ve 30 gün kullanılmazsa geçersiz
-        olur. Profilin başlangıçta gizli.
+        Uyum endeksi ve keşif sırası cevaplarından otomatik olarak hesaplanır.
+        Kesin şart olarak işaretlediğin tercihlere uymayan kişiler birbirine
+        gösterilmez. Kişilik puanları eşleşmeye katılmaz. Otomatik analizle
+        aleyhine bir sonuç çıktığını düşünüyorsan itiraz edebilirsin.
       </p>
+
+      <h3>Kimler görür, kime aktarılır</h3>
+      <ul className="plain">
+        <li>
+          Diğer üyeler: keşfi açarsan takma ad, yaş, şehir, tanıtım, ilgi
+          alanları ve karşılıklı uyum özeti; eşleşince mesajların ve reveal
+          fotoğrafın. Ham cevapların gösterilmez, ama uyum notlarından bazı
+          tercihlerin çıkarılabilir.
+        </li>
+        <li>
+          Barındırma sağlayıcısı: İkiva, Sunucun Bilgi İletişim Teknolojileri
+          (ViHyper) tarafından İstanbul'daki veri merkezinde sağlanan sanal
+          sunucuda çalışır. Sağlayıcı veri işleyen olarak altyapıyı sunar,
+          hizmet paketi kapsamında sunucunun haftalık yedeğini alır ve teknik
+          destek talebinde sunucuya erişebilir. Bu yedeklerin saklama süresi
+          sağlayıcının hizmet koşullarına bağlıdır.
+        </li>
+        <li>
+          Yetkili kamu kurum ve kuruluşları ile yargı mercileri: yalnız kanuni
+          talep olduğunda ve talep edilen kadarıyla.
+        </li>
+      </ul>
       <p>
-        Keşfi açarsan takma ad, yaş, şehir, tanıtım, ilgi alanları ve karşılıklı
-        uyum özetin uygun adaylara görünür. Ham cevaplar paylaşılmaz. Özetlerden
-        bazı tercihlerin çıkarılabilir. Keşfi kapatmak mevcut bağlantılarını
-        sonlandırmaz. Davetler yedi gün geçerli ve ayrıca iptal edilebilir.
+        Kişisel veriler yurt dışına aktarılmaz. Alan adının DNS kaydı
+        Cloudflare'de tutulur, sayfa istekleri ve veriler Cloudflare'den geçmez.
+        Kaynak kodu GitHub'da tutulur ve kişisel veri içermez. Hizmet 16 Aralık
+        2026'ya kadar Cloudflare, Inc. altyapısında çalıştı ve o tarihe kadarki
+        veriler Türkiye dışındaki sunucularda işlenmiş olabilir. Bu veriler
+        Türkiye'deki sunucuya taşındı. Taşıma sırasında veritabanı kopyası
+        şifreli bağlantıyla, yalnız aktarım süresince GitHub'ın yurt dışındaki
+        geçici bir sunucusundan geçti ve orada saklanmadı. Eski altyapıdaki
+        kopyalar silinecek.
       </p>
-      <h3>Barındırma</h3>
+
+      <h3>Saklama süreleri</h3>
+      <ul className="plain">
+        {retention.map(([k, v]) => (
+          <li key={k}>
+            <strong>{k}:</strong> {v}
+          </li>
+        ))}
+      </ul>
       <p>
-        İkiva, Sunucun Bilgi İletişim Teknolojileri (ViHyper) tarafından
-        İstanbul'daki veri merkezinde sağlanan sanal sunucuda çalışır. Profil,
-        cevap, fotoğraf, mesaj ve oturum kayıtları bu sunucuda saklanır ve
-        işlenir; sağlayıcı yalnızca altyapıyı sunar. Kişisel veriler yurt dışına
-        aktarılmaz. Alan adının DNS kaydı Cloudflare'de tutulur; bu kayıt
-        yalnızca adresin sunucuyu göstermesini sağlar, sayfa istekleri ve
-        veriler Cloudflare'den geçmez. Bağlantı Let's Encrypt sertifikasıyla
-        şifrelenir. Kaynak kodu GitHub'da tutulur ve kişisel veri içermez.
-        Hizmet 16 Aralık 2026'ya kadar Cloudflare, Inc. altyapısında çalıştı ve
-        o tarihe kadarki veriler Türkiye dışındaki sunucularda işlenmiş
-        olabilir. Bu veriler Türkiye'deki sunucuya taşındı. Taşıma sırasında
-        veritabanı kopyası şifreli bağlantıyla, yalnızca aktarım süresince
-        GitHub'ın yurt dışındaki geçici bir sunucusundan geçti ve orada
-        saklanmadı. Eski altyapıdaki kopyalar geçiş doğrulandıktan sonra
-        silinir.
+        Profilini sildiğinde aktif veritabanındaki bağlantılı kayıtlar hemen
+        silinir. Yedekler kendi sürelerinin sonunda kendiliğinden silinir; bir
+        yedekten geri dönülürse silinmiş profiller yeniden silinir. Bağlantı
+        Let's Encrypt sertifikasıyla şifrelenir, yedekler şifreli tutulur.
       </p>
+
       <h3>Reveal fotoğrafı</h3>
       <p>
-        Reveal fotoğrafı isteğe bağlı. Yüklemeden önce cihazında küçültülür ve
-        yeniden kaydedilir; bu sırada konum gibi dosya bilgileri silinir.
-        Fotoğrafı sunucuda saklarız. Sadece karşılıklı eşleştiğin kişi,
-        eşleşmeden 10 dakika sonra ve ikiniz de fotoğraf eklediyseniz görür.
-        Engellediğinde erişim kapanır. Şikâyet edilen fotoğrafı moderasyon
-        görebilir ve kaldırabilir. Fotoğrafını profil sayfasından istediğin an
-        değiştirebilir veya silebilirsin. Karşı tarafın ekran görüntüsü almasını
-        engelleyemeyiz.
+        İsteğe bağlı. Yüklemeden önce cihazında küçültülür ve konum gibi dosya
+        bilgileri silinir. Sadece karşılıklı eşleştiğin kişi, eşleşmeden 10
+        dakika sonra ve ikiniz de fotoğraf eklediyseniz görür. Şikâyet edilen
+        fotoğrafı moderasyon görebilir ve kaldırabilir. Karşı tarafın ekran
+        görüntüsü almasını engelleyemeyiz.
       </p>
-      <h3>Mesajlar ve araştırma</h3>
+
+      <h3>Mesajlar</h3>
       <p>
-        Yazışmalar sunucuda saklanır. İçerikler model eğitimine girmez. Uçtan
-        uca şifreleme yok. Moderasyon ekranı şikâyet metnini, işlem durumunu ve
-        fotoğraf şikâyetinde ilgili fotoğrafı gösterir. İki taraf da isterse
-        önerilerin günü, sırası, kapsamı ve puanları ile buluşma ve iletişim
-        değerlendirmeleri kaydedilir. İzin geri alındığında ilgili
-        değerlendirmeler silinir.
+        Yazışmalar sunucuda saklanır, model eğitimine girmez ve uçtan uca
+        şifreli değildir. Moderasyon yalnız şikâyet metnini ve fotoğraf
+        şikâyetinde ilgili fotoğrafı görür.
       </p>
-      <h3>Verilerini yönet</h3>
+
+      <h3>Hakların ve başvuru</h3>
       <p>
-        Hesap açık kaldıkça profil ve konuşmalar saklanır. Kendi verilerini
-        indirip hesabı sildiğinde aktif veritabanındaki bağlantılı kayıtlar da
-        kaldırılır. Veritabanının şifreli günlük yedekleri aynı sunucuda en çok
-        30 gün tutulur, sonra silinir.
+        KVKK madde 11 uyarınca verilerinin işlenip işlenmediğini öğrenme,
+        işlendiyse bilgi isteme, amacını ve amaca uygun kullanılıp
+        kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme, eksik veya
+        yanlış işlendiyse düzeltilmesini, şartları oluştuğunda silinmesini veya
+        yok edilmesini ve bu işlemlerin aktarılan kişilere bildirilmesini
+        isteme, yalnız otomatik sistemlerle analiz edilmesi sonucu aleyhine
+        çıkan sonuca itiraz etme ve kanuna aykırı işleme nedeniyle zararının
+        giderilmesini isteme hakların var.
       </p>
       <p>
-        Keşif ve araştırma izinlerini profil sayfasından kapatabilirsin. Hesap
-        kapsamındaki iznini geri almak için verilerini indirebilir ve hesabını
-        silebilirsin.
-      </p>
-      <h3>Başvuru ve itiraz</h3>
-      <p>
-        KVKK madde 11 kapsamında işleme durumunu, amacını ve alıcıları öğrenme,
-        bilgi isteme, düzeltme, şartları oluştuğunda silme veya yok etme, ilgili
-        işlemlerin alıcılara bildirilmesini isteme, yalnız otomatik analizle
-        aleyhine çıkan sonuca itiraz ve kanuna aykırı işlem nedeniyle zararının
-        giderilmesini isteme hakkın var. Başvuruda şifre veya kurtarma anahtarı
-        paylaşma.
+        Başvurunu profil sayfandaki “KVKK başvurusu” bölümünden yapabilirsin;
+        yanıt aynı yerde görünür. Profilin yoksa veya ona ulaşamıyorsan
+        yukarıdaki adrese yazılı olarak başvurabilirsin. Başvuruları en geç 30
+        gün içinde ücretsiz yanıtlarız. Verilerini indirmek ve profilini silmek
+        için profil sayfasındaki düğmeler beklemeden çalışır. Başvuruda şifre
+        veya kurtarma anahtarı paylaşma. Yanıttan memnun kalmazsan Kişisel
+        Verileri Koruma Kurulu'na şikâyette bulunabilirsin.
       </p>
       <a className="link" href="/">
         Ana sayfa

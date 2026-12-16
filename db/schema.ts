@@ -135,3 +135,33 @@ export const photos = table("photos", {
   data: text().notNull(),
   at: num().notNull(),
 });
+// KVKK m.11/m.13 başvuruları. Sahip silinse de kayıt yanıt süresi ve ispat için kalır (owner bağsız); kapanıştan 1 yıl sonra sweep siler.
+export const requests = table(
+  "requests",
+  {
+    id: text().primaryKey(),
+    owner: text().notNull(),
+    kind: text().notNull(),
+    body: text().notNull(),
+    at: num().notNull(),
+    state: text().notNull(),
+    answer: text().notNull().default(""),
+    closed: num(),
+  },
+  (t) => [
+    index("request_owner").on(t.owner),
+    index("request_queue").on(t.state, t.at),
+  ],
+);
+// İmha kaydı (Silme, Yok Etme veya Anonim Hale Getirilme Yönetmeliği m.7). İçerik tutmaz; owner 35 gün sonra boşaltılır, kayıt 3 yıl sonra silinir.
+export const erasures = table(
+  "erasures",
+  {
+    id: num().primaryKey({ autoIncrement: true }),
+    at: num().notNull(),
+    reason: text().notNull(),
+    count: num().notNull(),
+    owner: text(),
+  },
+  (t) => [index("erasure_at").on(t.at)],
+);

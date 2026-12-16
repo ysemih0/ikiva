@@ -72,6 +72,11 @@ export default function Science() {
         karşılıklı örtüşmesinin özetidir; ilişkinin tutma olasılığı değildir.
         Yakınlık (bağlanma) puanları yalnız sana görünür ve eşleşmeye katılmaz.
       </p>
+      <p>
+        Sonuçlar psikolojik değerlendirme, tanı veya danışmanlık değildir. Bir
+        kişiyi ya da ilişkiyi “iyi” veya “kötü” diye sınıflandırmak için
+        kullanılmamalıdır.
+      </p>
       <h3>Kaynaklar</h3>
       {[
         [

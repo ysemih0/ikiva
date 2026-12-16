@@ -39,7 +39,7 @@ const faq = [
   ],
   [
     "Cevaplarımı kim görür?",
-    "Kimse. Diğerleri takma adını, yaşını, şehrini, yazdığın kısa tanıtımı ve aranızdaki uyumun özetini görür. Tek tek cevapların ve kişilik puanların gösterilmez.",
+    "Diğer üyeler tek tek cevaplarını ve kişilik puanlarını görmez. Takma adını, yaşını, şehrini, yazdığın kısa tanıtımı ve aranızdaki uyumun özetini görür; bu özetten bazı tercihlerin çıkarılabilir.",
   ],
   [
     "Kayıt olmadan kullanabilir miyim?",
@@ -62,7 +62,9 @@ export function Landing({ start }) {
         </button>
       </header>
       <section className="hero">
-        <span className="kicker">Bilimsel kişilik ve ilişki uyumu · 18+</span>
+        <span className="kicker">
+          Araştırmalara dayanan kişilik ve ilişki uyumu · 18+
+        </span>
         <h1>
           Önce kendini tanı.
           <br />
@@ -119,6 +121,7 @@ export function Landing({ start }) {
       <footer className="foot">
         <a href="/bilim">Puan nasıl hesaplanıyor?</a>
         <a href="/gizlilik">Gizlilik</a>
+        <a href="/kosullar">Kullanım Koşulları</a>
         <a href="/yonetim">Yönetim</a>
         <span>18+</span>
       </footer>

@@ -2,6 +2,16 @@ import { distances, distanceSQL } from "./cities.mjs";
 import { z } from "zod";
 import { age, match, config } from "./model.mjs";
 import { blank, sections } from "./tr.mjs";
+import { terms, special } from "./access.mjs";
+// KVKK m.6 özel nitelikli veri: aranan cinsiyet (cinsel hayat) ve ilişki modeli cevabı. Ayrı açık rıza olmadan saklanmaz.
+export const specialKeys = ["2-3"];
+export function stripSpecial(p) {
+  const answers = { ...p.answers };
+  for (const k of specialKeys) delete answers[k];
+  return { ...p, seek: [], answers };
+}
+const kinds = ["bilgi", "duzeltme", "silme", "itiraz", "diger"];
+const year = 365 * 86400000;
 const int = (n = 0, m = 3) => z.number().int().min(n).max(m);
 const str = (n) => z.string().trim().max(n);
 const prefs = z.object({
@@ -60,7 +70,7 @@ function fromAge(years, now) {
   return d.toISOString().slice(0, 10);
 }
 export function initialProfile(b, now) {
-  valid(b.consent === true);
+  valid(b.terms === true, "Kullanım Koşullarını onayla.");
   // Sign-up asks only for age. The stored date keeps that age until the same day next year.
   const birth =
     b.age != null
@@ -72,7 +82,7 @@ export function initialProfile(b, now) {
     ...blank,
     birth,
     name,
-    consent: now,
+    terms: { version: terms, at: now },
     instrument: config.instrument,
   };
   if (b.transfer) {
@@ -83,7 +93,7 @@ export function initialProfile(b, now) {
       step: b.transfer.step,
     });
     validate(imported);
-    p.answers = imported.answers;
+    p.answers = stripSpecial(imported).answers;
     p.step = imported.step;
   }
   return p;
@@ -133,6 +143,7 @@ export async function service(
       "save",
       "accept",
       "photo",
+      "request",
     ].includes(op)
       ? op
       : "other";
@@ -151,6 +162,7 @@ export async function service(
           accept: 5,
           save: 100,
           photo: 10,
+          request: 3,
         }[bucket] || 100),
       "Çok hızlı işlem yaptın. Bir dakika bekle.",
       429,
@@ -175,9 +187,94 @@ export async function service(
   const u = me.id,
     p = parse(me);
   if (op === "me") return { p, rev: me.rev, admin, hidden: !!me.hidden };
+  // Güncellenen Kullanım Koşulları onaylanana kadar yalnız hak kullanımı ve onay işlemleri açık.
+  if (
+    !admin &&
+    p.terms?.version !== terms &&
+    !["terms", "export", "delete", "request", "requests", "special"].includes(
+      op,
+    )
+  )
+    check(false, "Güncellenen Kullanım Koşullarını onayla.", 428);
+  const update = (next, rev) =>
+    sql(
+      "UPDATE people SET data=?,rev=rev+1 WHERE id=? AND rev=?",
+      JSON.stringify(next),
+      u,
+      rev,
+    );
+  const fresh = (res) =>
+    check(
+      res.meta.changes === 1,
+      "Başka bir sekmede değişiklik var. Sayfayı yenile.",
+      409,
+    );
+  // after: yalnız hemen önceki ifade bir satır değiştirdiyse yazılır (sürüm çakışmasında kayıt düşmez).
+  const erased = (reason, after = false) =>
+    sql(
+      "INSERT INTO erasures(at,reason,count,owner) SELECT ?,?,1,?" +
+        (after ? " WHERE changes()=1" : ""),
+      now,
+      reason,
+      owner,
+    );
+  if (op === "terms") {
+    valid(b.terms === true, "Kullanım Koşullarını onayla.");
+    const next = { ...p, terms: { version: terms, at: now } };
+    fresh(await update(next, me.rev).run());
+    return { p: next, rev: me.rev + 1 };
+  }
+  if (op === "special") {
+    const rev = int(1, 1e9).parse(b.rev);
+    if (b.on === true) {
+      valid(b.consent === true, "Açık rıza kutusunu işaretle.");
+      const next = { ...p, special: { version: special, at: now } };
+      fresh(await update(next, rev).run());
+      return { p: next, rev: rev + 1 };
+    }
+    valid(b.on === false);
+    const next = { ...stripSpecial(p), special: null, specialOff: now };
+    const [res] = await db.batch([
+      update(next, rev),
+      erased("special-withdrawn", true),
+    ]);
+    fresh(res);
+    return { p: next, rev: rev + 1 };
+  }
+  const mine = () =>
+    all(
+      "SELECT id,kind,body,at,state,answer,closed FROM requests WHERE owner=? ORDER BY at DESC LIMIT 20",
+      owner,
+    );
+  if (op === "requests") return { requests: await mine() };
+  if (op === "request") {
+    valid(kinds.includes(b.kind), "Başvuru türünü seç.");
+    const body = str(1000)
+      .min(10, "Talebini en az birkaç kelimeyle yaz.")
+      .parse(b.body);
+    const open = await one(
+      "SELECT count(*) n FROM requests WHERE owner=? AND state='open'",
+      owner,
+    );
+    check(
+      open.n < 5,
+      "Yanıt bekleyen başvuruların var. Önce onlar yanıtlansın.",
+      429,
+    );
+    await run(
+      "INSERT INTO requests(id,owner,kind,body,at,state) VALUES(?,?,?,?,?,'open')",
+      uuid(),
+      owner,
+      b.kind,
+      body,
+      now,
+    );
+    return { requests: await mine() };
+  }
   if (op === "delete") {
     valid(b.confirm === "SİL");
     await db.batch([
+      erased("account"),
       sql("DELETE FROM people WHERE id=?", u),
       sql(
         "DELETE FROM limits WHERE substr(key,1,?)=?",
@@ -201,6 +298,7 @@ export async function service(
       feedback: await all("SELECT * FROM outcomes WHERE actor=?", u),
       photo:
         (await one("SELECT data,at FROM photos WHERE person=?", u)) || null,
+      requests: await mine(),
     };
   if (op === "myphoto")
     return {
@@ -251,7 +349,20 @@ export async function service(
       );
       await db.batch(tasks);
     }
+    if (b.request) {
+      z.string().uuid().parse(b.request);
+      const answer = str(2000).min(2, "Yanıtı yaz.").parse(b.answer);
+      await run(
+        "UPDATE requests SET state='closed',answer=?,closed=? WHERE id=? AND state='open'",
+        answer,
+        now,
+        b.request,
+      );
+    }
     return {
+      requests: await all(
+        "SELECT id,owner,kind,body,at FROM requests WHERE state='open' ORDER BY at LIMIT 100",
+      ),
       queue: await all(
         "SELECT id,reason,state,at,kind FROM reports WHERE state IN ('open','suspended') ORDER BY at LIMIT 100",
       ),
@@ -261,7 +372,8 @@ export async function service(
     };
   }
   if (op === "save") {
-    const next = { ...p, ...prefs.parse(b.p) };
+    let next = { ...p, ...prefs.parse(b.p) };
+    if (!p.special) next = stripSpecial(next);
     validate(next);
     if (!p.visible && next.visible)
       valid(b.share === true, "Paylaşımı onayla.");
@@ -673,5 +785,24 @@ export async function sweep(db, now = Date.now()) {
     removed += r.meta.changes;
     if (r.meta.changes < 500) break;
   }
+  const sql = (s, ...v) => db.prepare(s).bind(...v);
+  const tasks = [
+    // Yedekler 30 gün tutulur; 35 gün sonra hangi hesabın silindiği bilgisi gerekmez.
+    sql(
+      "UPDATE erasures SET owner=NULL WHERE owner IS NOT NULL AND at<?",
+      now - 35 * 86400000,
+    ),
+    sql("DELETE FROM erasures WHERE at<?", now - 3 * year),
+    sql("DELETE FROM requests WHERE closed<?", now - year),
+  ];
+  if (removed)
+    tasks.push(
+      sql(
+        "INSERT INTO erasures(at,reason,count) VALUES(?,'guest-expired',?)",
+        now,
+        removed,
+      ),
+    );
+  for (const t of tasks) await t.run();
   return removed;
 }

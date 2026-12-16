@@ -1,9 +1,14 @@
-export const notice = "2026-12-16.1";
+export const notice = "2026-12-16.2";
+// Kullanım Koşulları sürümü. Değişince mevcut kullanıcılar bir kez yeniden onaylar.
+export const terms = "2026-12-16.2";
+// Özel nitelikli veri (aranan cinsiyet, ilişki modeli) açık rıza metninin sürümü.
+export const special = "2026-12-16.2";
 export const hex64 = (v) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 export function policy(env, origin) {
   const local = origin === "http://127.0.0.1:8791";
   const controller = env.CONTROLLER?.trim() || "";
   const contact = env.CONTACT?.trim() || "";
+  const address = env.CONTROLLER_ADDRESS?.trim() || "";
   const test = local || env.QA_ONLY === "isolated";
   // Explicit deployment switch. Never infer legal status from availability.
   const open =
@@ -12,14 +17,14 @@ export function policy(env, origin) {
       ["https://ikiva.com.tr", "https://ikiva.pages.dev"].includes(origin) &&
       hex64(env.MODERATOR_HASH) &&
       env.AUTH_PEPPER?.length >= 32);
-  return { open, test, controller, contact, notice };
+  return { open, test, controller, contact, address, notice, terms };
 }
 export function accepts(b) {
   return (
     b.notice === notice &&
     b.adult === true &&
     b.informed === true &&
-    b.consent === true &&
+    b.terms === true &&
     (!b.transfer || b.importConsent === true)
   );
 }

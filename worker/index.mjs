@@ -350,7 +350,7 @@ async function handle(req, env, ctx) {
       if (!setup) await fresh();
       if (setup) owner = "mod:" + env.MODERATOR_HASH;
       p = setup
-        ? { name: "Yönetici", visible: false, notify: false, consent: now }
+        ? { name: "Yönetici", visible: false, notify: false, created: now }
         : initialProfile(b, now);
       if (invite) p.trial = true;
       p.permissions = {
@@ -464,7 +464,6 @@ async function handle(req, env, ctx) {
       "Hesap erişimi yapılandırılmadı.",
       503,
     );
-    check(b.consent === true, "Hesap iznini onayla.", 400);
     const user = String(b.username || "")
       .trim()
       .toLowerCase();

@@ -649,6 +649,34 @@ export function Moderation({ tell, back, staff }) {
           {data.usage.accounts} profil · {data.usage.visible || 0} keşifte
         </p>
       )}
+      {data?.requests?.length > 0 && <h3>KVKK başvuruları</h3>}
+      {data?.requests?.map((q) => (
+        <form
+          className="panel stack"
+          key={q.id}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const answer = new FormData(e.currentTarget).get("answer").trim();
+            run({ request: q.id, answer });
+          }}
+        >
+          <small className="muted">
+            {new Date(q.at).toLocaleDateString("tr")} · {q.kind} · son yanıt
+            günü {new Date(q.at + 30 * 86400000).toLocaleDateString("tr")} ·
+            hesap {q.owner}
+          </small>
+          <p>{q.body}</p>
+          <textarea
+            name="answer"
+            rows={3}
+            required
+            minLength={2}
+            maxLength={2000}
+            placeholder="Yanıt (başvurana görünür)"
+          />
+          <button className="outline">Yanıtla ve kapat</button>
+        </form>
+      ))}
       {data && !data.queue.length && <p>Bekleyen şikâyet yok.</p>}
       {data?.queue.map((q) => (
         <section className="panel stack" key={q.id}>

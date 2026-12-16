@@ -57,9 +57,10 @@ try {
       notice,
       name: "Deneme " + tag + (c === a ? "a" : "b"),
       age: 29,
-      consent: true,
+      terms: true,
     };
     if (c === a) await c.api("signup", { ...form, informed: false }, 400);
+    if (c === a) await c.api("signup", { ...form, terms: false }, 400);
     if (c === a)
       await c.api("signup", { ...form, challenge: [1, "0".repeat(64)] }, 400);
     if (c === a) await c.api("signup", { ...form, age: 17 }, 400);
@@ -156,12 +157,17 @@ try {
     adult: true,
     informed: true,
     notice,
-    consent: true,
+    terms: true,
   };
   await g.api("guest", { ...consent, name: "Misafir", age: 17 }, 400);
   await g.api(
     "guest",
     { ...consent, informed: false, name: "Misafir", age: 31 },
+    400,
+  );
+  await g.api(
+    "guest",
+    { ...consent, terms: false, name: "Misafir", age: 31 },
     400,
   );
   const { p: gp } = await g.api("guest", {
@@ -180,14 +186,10 @@ try {
   const gname = "test" + randomUUID().slice(0, 8);
   const { salt: gsalt } = await g.api("salt", { username: gname });
   const gproof = await derive(randomUUID(), gsalt);
-  await g.api("claim", { username: gname, proof: gproof }, 400);
-  const claimed = await g.api("claim", {
-    username: gname,
-    proof: gproof,
-    consent: true,
-  });
+  // Hesaba çevirme sözleşmeye dayanır, ayrıca izin kutusu istemez.
+  const claimed = await g.api("claim", { username: gname, proof: gproof });
   assert.match(claimed.recovery, /^[0-9a-f]{64}$/);
-  await g.api("claim", { username: gname, proof: gproof, consent: true }, 409);
+  await g.api("claim", { username: gname, proof: gproof }, 409);
   await g.api("logout");
   const back = await g.api("login", { username: gname, proof: gproof });
   assert.equal(back.p.city, "İzmit");

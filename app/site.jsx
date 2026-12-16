@@ -18,6 +18,8 @@ import { api, Avatar, live } from "./api";
 import { PhotoPicker } from "./photo";
 import { route, trialLink } from "../core/routes.mjs";
 import { KeyCard, Setup, Reset } from "./access";
+import { SpecialConsent } from "./special";
+import { terms as currentTerms } from "../core/access.mjs";
 
 import { cities } from "../core/cities.mjs";
 const me_ = ["Kadın", "Erkek", "İkili dışı", "Söylemeyeyim"];
@@ -142,6 +144,24 @@ export default function Site() {
       setBusy(false);
     }
   }
+  // Açık rıza ayrı bir işlemdir; sunucu rızası olmayan profilde bu tercihleri saklamaz.
+  async function special(on) {
+    setBusy(true);
+    try {
+      await flush();
+      const r = await api("special", { on, consent: on, rev: rev.current });
+      rev.current = r.rev;
+      setUser((u) => ({ ...u, p: r.p }));
+      tell(
+        on ? "Rızan kaydedildi." : "Rızan geri alındı, bu tercihler silindi.",
+      );
+      return r.p;
+    } catch (e) {
+      tell(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     const away = () =>
       document.hidden && draft.current && flush().catch(() => {});
@@ -230,9 +250,9 @@ export default function Site() {
         notice: policy?.notice,
         challenge: policy?.challenge,
         website: f.get("website"),
-        adult: f.has("adult"),
+        adult: f.has("terms"),
         informed: f.has("informed"),
-        consent: f.has("account"),
+        terms: f.has("terms"),
         trial: f.has("trial"),
         invitation: policy?.invited ? entry.invitation : undefined,
         setup: setup || undefined,
@@ -337,11 +357,38 @@ export default function Site() {
         {Toast}
       </div>
     );
+  if (p.terms?.version !== currentTerms)
+    return (
+      <div className="app">
+        <Renew
+          {...{ p, busy, tell }}
+          accept={async () => {
+            setBusy(true);
+            try {
+              const r = await api("terms", { terms: true });
+              rev.current = r.rev;
+              setUser((u) => ({ ...u, p: r.p }));
+            } catch (e) {
+              tell(e.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        {Toast}
+      </div>
+    );
   const exitTest = () =>
     go(p.visible ? "me" : next(p) === "test" ? "me" : next(p));
   let view;
   if (screen === "about")
-    view = <About {...{ p, save, busy }} done={(q) => go(next(q))} />;
+    view = (
+      <About
+        {...{ p, save, busy }}
+        grant={() => special(true)}
+        done={(q) => go(next(q))}
+      />
+    );
   else if (screen === "test" || screen === "detail") {
     const keys = screen === "test" ? run : full;
     view = (
@@ -351,6 +398,8 @@ export default function Site() {
         at={at || resume(p, keys)}
         p={p}
         stage={stage}
+        busy={busy}
+        grant={() => special(true)}
         onExit={() => {
           setAt(0);
           exitTest();
@@ -439,6 +488,7 @@ export default function Site() {
     view = (
       <Me
         {...{ user, setUser, save, busy, tell, flush, photo, setPhoto, setKey }}
+        special={special}
         go={(s, i = 0) => {
           setAt(i);
           go(s);
@@ -664,8 +714,14 @@ function Join({
                         </label>
                       )}
                       <label className="check">
-                        <input name="adult" type="checkbox" required />
-                        <span>18 yaşımı doldurdum.</span>
+                        <input name="terms" type="checkbox" required />
+                        <span>
+                          18 yaşımı doldurdum,{" "}
+                          <a href="/kosullar" target="_blank" className="link">
+                            Kullanım Koşullarını
+                          </a>{" "}
+                          kabul ediyorum.
+                        </span>
                       </label>
                       <label className="check">
                         <input name="informed" type="checkbox" required />
@@ -673,15 +729,7 @@ function Join({
                           <a href="/gizlilik" target="_blank" className="link">
                             Aydınlatma metnini
                           </a>{" "}
-                          okudum.
-                        </span>
-                      </label>
-                      <label className="check">
-                        <input name="account" type="checkbox" required />
-                        <span className="small">
-                          {guest
-                            ? "Profilimin, ayarlarımın ve cevaplarımın eşleşme ve mesaj hizmeti için sunucuda işlenmesine izin veriyorum."
-                            : "Hesap bilgilerimin, profilimin ve cevaplarımın hesap hizmeti ve uyum analizi için işlenmesine izin veriyorum."}
+                          okudum ve anladım.
                         </span>
                       </label>
                       {policy.invited && !guest && (
@@ -761,7 +809,7 @@ function Chips({ options, value, multi, set }) {
   );
 }
 
-function About({ p, save, busy, done }) {
+function About({ p, save, busy, done, grant }) {
   const mine = age(p.birth);
   const [v, setV] = useState({
     ...p,
@@ -815,15 +863,24 @@ function About({ p, save, busy, done }) {
           <span>Ben</span>
           <Chips options={me_} value={v.gender} set={(x) => put("gender", x)} />
         </div>
-        <div className="field">
-          <span>Görmek istediklerim · seçmezsen herkes</span>
-          <Chips
-            options={them}
-            value={v.seek}
-            multi
-            set={(x) => put("seek", x)}
-          />
-        </div>
+        {p.special ? (
+          <div className="field">
+            <span>Görmek istediklerim · seçmezsen herkes</span>
+            <Chips
+              options={them}
+              value={v.seek}
+              multi
+              set={(x) => put("seek", x)}
+            />
+          </div>
+        ) : (
+          <details className="field">
+            <summary className="muted small">
+              Görmek istediğin cinsiyeti seçmek ister misin? İsteğe bağlı.
+            </summary>
+            <SpecialConsent grant={grant} busy={busy} />
+          </details>
+        )}
         <div className="field">
           <span>Yaş aralığı</span>
           <div className="row">
@@ -924,6 +981,7 @@ function Me({
   setPhoto,
   setKey,
   start,
+  special,
 }) {
   const p = user.p;
   const [v, setV] = useState(p);
@@ -965,11 +1023,7 @@ function Me({
                   const username = f.get("username").trim().toLowerCase();
                   const { salt } = await api("salt", { username });
                   const proof = await derive(f.get("password"), salt);
-                  const r = await api("claim", {
-                    username,
-                    proof,
-                    consent: f.has("account"),
-                  });
+                  const r = await api("claim", { username, proof });
                   setUser((u) => ({ ...u, username: r.username }));
                   setKey(r.recovery);
                   tell("Hesabın hazır. Artık her cihazdan girebilirsin.");
@@ -997,13 +1051,10 @@ function Me({
                 maxLength={128}
                 autoComplete="new-password"
               />
-              <label className="check">
-                <input name="account" type="checkbox" required />
-                <span className="small">
-                  Kullanıcı adımın ve şifre doğrulama kaydımın hesap hizmeti
-                  için saklanmasına izin veriyorum.
-                </span>
-              </label>
+              <p className="small muted">
+                Kullanıcı adın ve şifrenden türetilen doğrulama kaydı yalnız
+                giriş için saklanır. Şifrenin kendisi sunucuya gelmez.
+              </p>
               <button className="primary">Kaydet</button>
             </form>
           )}
@@ -1108,15 +1159,17 @@ function Me({
           <span>Ben</span>
           <Chips options={me_} value={v.gender} set={(x) => put("gender", x)} />
         </div>
-        <div className="field">
-          <span>Görmek istediklerim · seçmezsen herkes</span>
-          <Chips
-            options={them}
-            value={v.seek}
-            multi
-            set={(x) => put("seek", x)}
-          />
-        </div>
+        {p.special && (
+          <div className="field">
+            <span>Görmek istediklerim · seçmezsen herkes</span>
+            <Chips
+              options={them}
+              value={v.seek}
+              multi
+              set={(x) => put("seek", x)}
+            />
+          </div>
+        )}
         <div className="field">
           <span>Yaş aralığı</span>
           <div className="row">
@@ -1164,6 +1217,42 @@ function Me({
         </button>
       </form>
 
+      {p.special ? (
+        <section className="panel stack">
+          <strong>Hassas tercihler</strong>
+          <p className="muted small">
+            Görmek istediğin cinsiyet ve ilişki modeli cevabın için{" "}
+            {new Date(p.special.at).toLocaleDateString("tr-TR")} tarihinde açık
+            rıza verdin. Geri alırsan bu iki tercih hemen silinir, gerisi aynen
+            kalır.
+          </p>
+          <button
+            className="outline"
+            disabled={busy}
+            onClick={() =>
+              confirm(
+                "Görmek istediğin cinsiyet ve ilişki modeli cevabın silinecek. Devam edilsin mi?",
+              ) && special(false)
+            }
+          >
+            Rızamı geri al
+          </button>
+        </section>
+      ) : (
+        <details className="panel">
+          <summary>Hassas tercihler · isteğe bağlı</summary>
+          {p.specialCleared && (
+            <p className="small muted">
+              Bu tercihler ayrı açık rızan olmadığı için silindi. İstersen
+              rızanla yeniden ekleyebilirsin.
+            </p>
+          )}
+          <SpecialConsent grant={() => special(true)} busy={busy} />
+        </details>
+      )}
+
+      <Requests tell={tell} />
+
       <section className="panel stack">
         <button className="item" onClick={() => go("invite")}>
           <span className="grow">Bir arkadaşınla uyumunuza bak</span>
@@ -1178,6 +1267,9 @@ function Me({
         </a>
         <a className="item" href="/gizlilik">
           <span className="grow">Gizlilik</span>
+        </a>
+        <a className="item" href="/kosullar">
+          <span className="grow">Kullanım Koşulları</span>
         </a>
       </section>
 
@@ -1246,6 +1338,171 @@ function Me({
           Profilimi sil
         </button>
       </section>
+    </div>
+  );
+}
+
+const kinds = [
+  ["bilgi", "Verilerim hakkında bilgi"],
+  ["duzeltme", "Düzeltme"],
+  ["silme", "Silme"],
+  ["itiraz", "Otomatik eşleştirme sonucuna itiraz"],
+  ["diger", "Diğer"],
+];
+// KVKK m.11 ve m.13: ayrı panel yerine uygulama içinden yazılı başvuru. Yanıt 30 gün içinde burada görünür.
+function Requests({ tell }) {
+  const [list, setList] = useState(null);
+  const [sending, setSending] = useState(false);
+  const load = () =>
+    api("requests")
+      .then((r) => setList(r.requests))
+      .catch((e) => tell(e.message));
+  return (
+    <details
+      className="panel"
+      onToggle={(e) => e.currentTarget.open && !list && load()}
+    >
+      <summary>KVKK başvurusu</summary>
+      <form
+        className="stack"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const f = new FormData(form);
+          setSending(true);
+          try {
+            const r = await api("request", {
+              kind: f.get("kind"),
+              body: f.get("body").trim(),
+            });
+            setList(r.requests);
+            form.reset();
+            tell("Başvurun alındı. En geç 30 gün içinde yanıtlarız.");
+          } catch (x) {
+            tell(x.message);
+          } finally {
+            setSending(false);
+          }
+        }}
+      >
+        <p className="small muted">
+          Kişisel verilerinle ilgili haklarını buradan kullanabilirsin. En geç
+          30 gün içinde ücretsiz yanıtlarız, yanıt burada görünür. Hesabını
+          silmeyi düşünüyorsan yanıt için bir e-posta adresini metne ekle.
+          Verilerini indirmek ve profilini silmek için aşağıdaki düğmeler
+          beklemeden çalışır.
+        </p>
+        <select name="kind" required defaultValue="">
+          <option value="" disabled>
+            Başvuru türü
+          </option>
+          {kinds.map(([k, t]) => (
+            <option key={k} value={k}>
+              {t}
+            </option>
+          ))}
+        </select>
+        <textarea
+          name="body"
+          rows={3}
+          required
+          minLength={10}
+          maxLength={1000}
+          placeholder="Talebini yaz."
+        />
+        <button className="outline" disabled={sending}>
+          Gönder
+        </button>
+      </form>
+      {list?.map((r) => (
+        <div key={r.id} className="stack small">
+          <span className="muted">
+            {new Date(r.at).toLocaleDateString("tr-TR")} ·{" "}
+            {kinds.find(([k]) => k === r.kind)?.[1]} ·{" "}
+            {r.state === "open" ? "yanıt bekliyor" : "yanıtlandı"}
+          </span>
+          <span>{r.body}</span>
+          {r.answer && <strong>{r.answer}</strong>}
+        </div>
+      ))}
+    </details>
+  );
+}
+
+// Kullanım Koşulları değişince bir kez gösterilir. Hak kullanımı bu ekranda da açıktır.
+function Renew({ p, busy, accept, tell }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <div className="page stack">
+      <Brand />
+      <h1 className="title">Koşullarımızı güncelledik.</h1>
+      <p>
+        Devam etmek için{" "}
+        <a href="/kosullar" target="_blank" className="link">
+          Kullanım Koşullarını
+        </a>{" "}
+        kabul etmen gerekiyor. Verilerini nasıl işlediğimizi{" "}
+        <a href="/gizlilik" target="_blank" className="link">
+          aydınlatma metninde
+        </a>{" "}
+        anlattık.
+      </p>
+      {p.specialCleared && (
+        <p className="note">
+          Görmek istediğin cinsiyet ve ilişki modeli cevabın, bunlar için ayrı
+          açık rızan olmadığı için silindi. İstersen profilinden rızanla yeniden
+          ekleyebilirsin.
+        </p>
+      )}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={ok}
+          onChange={(e) => setOk(e.target.checked)}
+        />
+        <span>Kullanım Koşullarını kabul ediyorum.</span>
+      </label>
+      <button className="primary wide" disabled={!ok || busy} onClick={accept}>
+        Devam et
+      </button>
+      <button
+        className="quiet"
+        onClick={async () => {
+          try {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(
+              new Blob([JSON.stringify(await api("export"), null, 2)], {
+                type: "application/json",
+              }),
+            );
+            a.download = "ikiva.json";
+            a.click();
+          } catch (x) {
+            tell(x.message);
+          }
+        }}
+      >
+        Verilerimi indir
+      </button>
+      <button
+        className="quiet danger"
+        onClick={async () => {
+          if (
+            prompt(
+              "Kabul etmek istemezsen profilini silebilirsin. Onay için SİL yaz.",
+            ) !== "SİL"
+          )
+            return;
+          try {
+            await api("delete", { confirm: "SİL" });
+            location.replace("/");
+          } catch (x) {
+            tell(x.message);
+          }
+        }}
+      >
+        Profilimi sil
+      </button>
     </div>
   );
 }

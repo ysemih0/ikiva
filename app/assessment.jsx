@@ -10,6 +10,7 @@ import {
   values,
 } from "../core/tr.mjs";
 import { profile, top, categories } from "../core/model.mjs";
+import { SpecialConsent, specialKeys } from "./special";
 import { ArrowLeft, Download, X } from "lucide-react";
 
 // Every item keeps its catalogue id ("group-index"), so the core form, the modules and the full form feed the same model.
@@ -99,7 +100,7 @@ const hints = [
   "Yakın ilişkilerinde bu seni ne kadar anlatıyor? Sadece sen görürsün.",
 ];
 
-export function Test({ keys, at = 0, p, stage, onDone, onExit }) {
+export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
   const [i, setI] = useState(at);
   const timer = useRef();
   const key = keys[i];
@@ -114,6 +115,7 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit }) {
     return () => clearTimeout(timer.current);
   }, [key]);
   const locked = key === "2-0" && !r.x;
+  const ask = specialKeys.includes(key) && !p.special;
   function move(d) {
     clearTimeout(timer.current);
     const j = i + d;
@@ -169,7 +171,9 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit }) {
         <p className="muted">
           {i === 0 || keys[i - 1][0] !== key[0] ? intros[g] : hints[g]}
         </p>
-        {!pair ? (
+        {ask ? (
+          <SpecialConsent grant={grant} busy={busy} />
+        ) : !pair ? (
           <div className="scale">
             {scale.map((t, j) => (
               <button

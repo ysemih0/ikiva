@@ -305,7 +305,7 @@ export function Deck({ p, tell, openChat, go, photo }) {
             onClick={() => {
               const data = {
                 title: "ikiva",
-                text: "Önce kendini tanı, sonra uyumunu gör. Ücretsiz bilimsel kişilik ve değer profili.",
+                text: "Önce kendini tanı, sonra uyumunu gör. Ücretsiz kişilik ve değer profili.",
                 url: location.origin,
               };
               if (navigator.share) navigator.share(data).catch(() => {});
