@@ -5,21 +5,27 @@ import { itemLabel, valueName } from "./assessment";
 import { Safety } from "./chat";
 import { Report } from "./report";
 import { modes } from "../core/modes.mjs";
+import { t, href, home, rich } from "./i18n";
+import { placeText } from "./place";
 
 const noteLabel = (k) =>
-  k === "age" ? "Yaş aralığın" : k === "city" ? "Şehir tercihin" : itemLabel(k);
+  k === "age"
+    ? t("Yaş aralığın")
+    : k === "city"
+      ? t("Şehir tercihin")
+      : itemLabel(k);
 // Turns a model result into plain reasons. Items come only from the viewer's own expectations.
 export function explain(r) {
   const known = r.parts.filter((x) => x.score != null);
-  const strong = known.filter((x) => x.score >= 75).map((x) => x.label);
+  const strong = known.filter((x) => x.score >= 75).map((x) => t(x.label));
   const reasons = [
     ...(r.shared || []).map(
-      (i) => "İkinizin de öncelikli değeri: " + valueName(i),
+      (i) => t("İkinizin de öncelikli değeri: {0}", [valueName(i)]),
     ),
     ...r.notes
       .filter((n) => n.fit >= 0.75)
       .sort((a, b) => b.w - a.w || b.fit - a.fit)
-      .map((n) => noteLabel(n.key) + " · beklentin karşılanıyor"),
+      .map((n) => t("{0} · beklentin karşılanıyor", [noteLabel(n.key)])),
   ];
   const gaps = [
     ...r.notes
@@ -28,11 +34,14 @@ export function explain(r) {
       .map((n) => ({ text: noteLabel(n.key), important: n.w === 2 })),
     ...known
       .filter((x) => x.id === "values" && x.score < 50)
-      .map(() => ({ text: "Değer öncelikleriniz farklı", important: false })),
+      .map(() => ({
+        text: t("Değer öncelikleriniz farklı"),
+        important: false,
+      })),
     ...known
       .filter((x) => x.id !== "values" && x.sides[1] < 50)
       .map((x) => ({
-        text: x.label + " · onun beklentileriyle örtüşme düşük",
+        text: t("{0} · onun beklentileriyle örtüşme düşük", [t(x.label)]),
         important: false,
       })),
   ];
@@ -47,18 +56,20 @@ export function Result({ result: r }) {
       <div className="between">
         <strong>
           {r.score == null
-            ? "Genel endeks için veri az"
-            : "Uyum endeksi " + r.score + "/100"}
+            ? t("Genel endeks için veri az")
+            : t("Uyum endeksi {0}/100", [r.score])}
         </strong>
-        <span className="muted small">Veri kapsamı {r.coverage}/100</span>
+        <span className="muted small">
+          {t("Veri kapsamı {0}/100", [r.coverage])}
+        </span>
       </div>
       {r.conflict && (
-        <p className="note">Bazı kesin şartlar uymuyor ya da eksik.</p>
+        <p className="note">{t("Bazı kesin şartlar uymuyor ya da eksik.")}</p>
       )}
       {r.parts.map((x) => (
         <div className="meter" key={x.id}>
           <div className="between small">
-            <span>{x.label}</span>
+            <span>{t(x.label)}</span>
             <strong>{x.score ?? "—"}</strong>
           </div>
           <div className="track">
@@ -67,58 +78,67 @@ export function Result({ result: r }) {
           <p className="muted small">
             {x.score == null
               ? x.own
-                ? "Henüz bilinmiyor: karşı tarafın bu alanda verisi yok."
-                : "Henüz bilinmiyor: bu modülü doldurursan değerlendirilir."
+                ? t("Henüz bilinmiyor: karşı tarafın bu alanda verisi yok.")
+                : t("Henüz bilinmiyor: bu modülü doldurursan değerlendirilir.")
               : x.id === "values"
-                ? "Değer önceliklerinizin benzerliği"
-                : "Senin beklentilerin " +
-                  x.sides[0] +
-                  " · onun beklentileri " +
-                  x.sides[1]}
+                ? t("Değer önceliklerinizin benzerliği")
+                : t("Senin beklentilerin {0} · onun beklentileri {1}", [
+                    x.sides[0],
+                    x.sides[1],
+                  ])}
           </p>
         </div>
       ))}
       {!!reasons.length && (
         <div className="stack tight">
-          <span className="kicker">Örtüşen noktalar</span>
+          <span className="kicker">{t("Örtüşen noktalar")}</span>
           <ul className="plain why">
-            {reasons.slice(0, 6).map((t) => (
-              <li key={t}>{t}</li>
+            {reasons.slice(0, 6).map((tv) => (
+              <li key={tv}>{tv}</li>
             ))}
           </ul>
         </div>
       )}
       {!!gaps.length && (
         <div className="stack tight">
-          <span className="kicker">Farklılıklar</span>
+          <span className="kicker">{t("Farklılıklar")}</span>
           <ul className="plain gap">
             {gaps.slice(0, 6).map((g) => (
               <li key={g.text}>
                 {g.text}
                 {g.important && (
-                  <span className="hot"> · senin için önemli</span>
+                  <span className="hot"> {t("· senin için önemli")}</span>
                 )}
               </li>
             ))}
           </ul>
           <p className="muted small">
-            Esnek dediğin farklar sohbetle konuşulabilecek konular. Kesin
-            şartlar zaten filtrelenir.
+            {t(
+              "Esnek dediğin farklar sohbetle konuşulabilecek konular. Kesin şartlar zaten filtrelenir.",
+            )}
           </p>
         </div>
       )}
       {!!unknown.length && r.score != null && (
         <p className="muted small">
-          Henüz bilinmiyor: {unknown.map((x) => x.label).join(", ")}.
+          {t("Henüz bilinmiyor: {0}.", [
+            unknown.map((x) => t(x.label)).join(", "),
+          ])}
         </p>
       )}
       <p className="muted small">
-        Kişilik ve yakınlık puanları bu endekse katılmaz: benzerliklerinin
-        ilişki tatminine ek katkısı araştırmalarda çok küçük. Endeks beyanların
-        karşılıklı örtüşmesidir, ilişkinin tutma olasılığı değildir.{" "}
-        <a className="link" href="/bilim" target="_blank">
-          Yöntem
-        </a>
+        {rich(
+          t(
+            "Kişilik ve yakınlık puanları bu endekse katılmaz: benzerliklerinin ilişki tatminine ek katkısı araştırmalarda çok küçük. Endeks beyanların karşılıklı örtüşmesidir, ilişkinin tutma olasılığı değildir. <a>Yöntem</a>",
+          ),
+          {
+            a: (s) => (
+              <a className="link" href={href("science")} target="_blank">
+                {s}
+              </a>
+            ),
+          },
+        )}
       </p>
     </div>
   );
@@ -128,7 +148,7 @@ function Card({ q, onInfo }) {
   const { strong, reasons, gaps, unknown } = explain(q.result);
   const why = [
     ...(strong.length
-      ? ["Güçlü örtüşme · " + strong.slice(0, 2).join(", ")]
+      ? [t("Güçlü örtüşme · {0}", [strong.slice(0, 2).join(", ")])]
       : []),
     ...reasons,
   ].slice(0, 3);
@@ -145,42 +165,42 @@ function Card({ q, onInfo }) {
           <h2>
             {q.name}, {q.age}
           </h2>
-          <p className="muted">{q.city}</p>
+          <p className="muted">{placeText(q)}</p>
         </div>
         <div className="score">
           {q.result.score == null ? (
-            <small>veri az</small>
+            <small>{t("veri az")}</small>
           ) : (
             <>
               <b>{q.result.score}</b>
-              <small>endeks</small>
+              <small>{t("endeks")}</small>
             </>
           )}
         </div>
       </div>
       <div className="cardbody">
         <div className="stack tight">
-          <span className="kicker">Neden önerildi</span>
+          <span className="kicker">{t("Neden önerildi")}</span>
           {why.length ? (
             <ul className="plain why">
-              {why.map((t) => (
-                <li key={t}>{t}</li>
+              {why.map((tv) => (
+                <li key={tv}>{tv}</li>
               ))}
             </ul>
           ) : (
             <p className="muted small">
-              Kesin şartlarınız uyuşuyor, ama ortak veri henüz az.
+              {t("Kesin şartlarınız uyuşuyor, ama ortak veri henüz az.")}
             </p>
           )}
         </div>
         {!!diff.length && (
           <div className="stack tight">
-            <span className="kicker">Konuşmaya değer farklar</span>
+            <span className="kicker">{t("Konuşmaya değer farklar")}</span>
             <ul className="plain gap">
               {diff.map((g) => (
                 <li key={g.text}>
                   {g.text}
-                  {g.important && <span className="hot"> · önemli</span>}
+                  {g.important && <span className="hot"> {t("· önemli")}</span>}
                 </li>
               ))}
             </ul>
@@ -188,19 +208,21 @@ function Card({ q, onInfo }) {
         )}
         {!!unknown.length && (
           <p className="muted small">
-            Henüz bilinmiyor: {unknown.map((x) => x.label).join(", ")}
+            {t("Henüz bilinmiyor: {0}", [
+              unknown.map((x) => t(x.label)).join(", "),
+            ])}
           </p>
         )}
         {q.bio && <p className="bio">{q.bio}</p>}
         {!!tags.length && (
           <div className="tags">
-            {tags.map((t) => (
-              <span key={t}>{t}</span>
+            {tags.map((tv) => (
+              <span key={tv}>{tv}</span>
             ))}
           </div>
         )}
         <button className="outline" onClick={onInfo}>
-          <Info size={18} /> Uyum analizinin tamamı
+          <Info size={18} /> {t("Uyum analizinin tamamı")}
         </button>
       </div>
     </div>
@@ -222,11 +244,11 @@ function ModeCard({ q, onInfo }) {
           <h2>
             {q.name}, {q.age}
           </h2>
-          <p className="muted">{q.city}</p>
+          <p className="muted">{placeText(q)}</p>
         </div>
         <div className="score">
           <b>{r.score}</b>
-          <small>örtüşme</small>
+          <small>{t("örtüşme")}</small>
         </div>
       </div>
       <div className="cardbody">
@@ -247,20 +269,20 @@ function ModeCard({ q, onInfo }) {
         </div>
         {!!why.length && (
           <div className="stack tight">
-            <span className="kicker">Neden önerildi</span>
+            <span className="kicker">{t("Neden önerildi")}</span>
             <ul className="plain why">
-              {why.map((t) => (
-                <li key={t}>{t}</li>
+              {why.map((tv) => (
+                <li key={tv}>{tv}</li>
               ))}
             </ul>
           </div>
         )}
         {!!r.frictions.length && (
           <div className="stack tight">
-            <span className="kicker">Konuşmaya değer farklar</span>
+            <span className="kicker">{t("Konuşmaya değer farklar")}</span>
             <ul className="plain gap">
-              {r.frictions.slice(0, 2).map((t) => (
-                <li key={t}>{t}</li>
+              {r.frictions.slice(0, 2).map((tv) => (
+                <li key={tv}>{tv}</li>
               ))}
             </ul>
           </div>
@@ -268,13 +290,13 @@ function ModeCard({ q, onInfo }) {
         {q.bio && <p className="bio">{q.bio}</p>}
         {!!tags.length && (
           <div className="tags">
-            {tags.map((t) => (
-              <span key={t}>{t}</span>
+            {tags.map((tv) => (
+              <span key={tv}>{tv}</span>
             ))}
           </div>
         )}
         <button className="outline" onClick={onInfo}>
-          <Info size={18} /> Raporun tamamı
+          <Info size={18} /> {t("Raporun tamamı")}
         </button>
       </div>
     </div>
@@ -359,7 +381,7 @@ export function Deck({
     return (
       <div className="deck">
         {head}
-        <div className="center muted">Yükleniyor…</div>
+        <div className="center muted">{t("Yükleniyor…")}</div>
       </div>
     );
   if (error && !cards.length)
@@ -368,7 +390,7 @@ export function Deck({
         {head}
         <p>{error}</p>
         <button className="outline" onClick={() => load(null)}>
-          Tekrar dene
+          {t("Tekrar dene")}
         </button>
       </div>
     );
@@ -377,13 +399,13 @@ export function Deck({
       {head}
       {tune && (
         <button className="link small tune" onClick={tune}>
-          <Settings2 size={14} /> {modes[mode].label} ayarları
+          <Settings2 size={14} /> {t("{0} ayarları", [t(modes[mode].label)])}
         </button>
       )}
       {!photo && (
         <button className="nophoto" onClick={() => go("me")}>
-          Reveal fotoğrafın yok. Eşleşmelerinde fotoğraf açılmaz.{" "}
-          <span className="hot">Ekle</span>
+          {t("Reveal fotoğrafın yok. Eşleşmelerinde fotoğraf açılmaz.")}{" "}
+          <span className="hot">{t("Ekle")}</span>
         </button>
       )}
       {cards.length ? (
@@ -395,27 +417,30 @@ export function Deck({
       ) : (
         <div className="empty">
           <div className="bigmark">∅</div>
-          <h2>Şimdilik bu kadar.</h2>
+          <h2>{t("Şimdilik bu kadar.")}</h2>
           <p className="muted">
-            Sana uyan herkesi gördün. Yeni insanlar katıldıkça burada
-            belirecekler.
+            {t(
+              "Sana uyan herkesi gördün. Yeni insanlar katıldıkça burada belirecekler.",
+            )}
           </p>
           <button
             className="primary"
             onClick={() => {
               const data = {
                 title: "ikiva",
-                text: "Önce kendini tanı, sonra uyumunu gör. Ücretsiz kişilik ve değer profili.",
-                url: location.origin,
+                text: t(
+                  "Önce kendini tanı, sonra uyumunu gör. Ücretsiz kişilik ve değer profili.",
+                ),
+                url: location.origin + home(),
               };
               if (navigator.share) navigator.share(data).catch(() => {});
               else
                 navigator.clipboard
-                  .writeText(location.origin)
-                  .then(() => tell("Bağlantı kopyalandı."));
+                  .writeText(location.origin + home())
+                  .then(() => tell(t("Bağlantı kopyalandı.")));
             }}
           >
-            <Share2 size={18} /> Arkadaşlarına gönder
+            <Share2 size={18} /> {t("Arkadaşlarına gönder")}
           </button>
           {after ? (
             <button
@@ -425,15 +450,15 @@ export function Deck({
                 load(after);
               }}
             >
-              <RotateCcw size={18} /> Daha fazla aday ara
+              <RotateCcw size={18} /> {t("Daha fazla aday ara")}
             </button>
           ) : (
             <button className="outline" onClick={() => load(null)}>
-              <RotateCcw size={18} /> Yeniden bak
+              <RotateCcw size={18} /> {t("Yeniden bak")}
             </button>
           )}
           <button className="link" onClick={() => go("report")}>
-            Profilini derinleştir, analizler netleşsin
+            {t("Profilini derinleştir, analizler netleşsin")}
           </button>
         </div>
       )}
@@ -441,20 +466,20 @@ export function Deck({
         <div className="actions">
           <button
             className="round no"
-            aria-label="Geç"
+            aria-label={t("Geç")}
             onClick={() => fling("pass")}
           >
             <X size={30} />
           </button>
           <button
             className="round yes"
-            aria-label="İlgileniyorum"
+            aria-label={t("İlgileniyorum")}
             onClick={() => fling("like")}
           >
             <Heart size={30} />
           </button>
           <p className="keys" aria-hidden="true">
-            <kbd>←</kbd> geç · <kbd>→</kbd> ilgileniyorum
+            <kbd>←</kbd> {t("geç")} · <kbd>→</kbd> {t("ilgileniyorum")}
           </p>
         </div>
       )}
@@ -467,7 +492,7 @@ export function Deck({
                 <h3>
                   {info.name}, {info.age}
                 </h3>
-                <span className="muted small">{info.city}</span>
+                <span className="muted small">{placeText(info)}</span>
               </div>
             </div>
             {romantic ? (
@@ -485,7 +510,7 @@ export function Deck({
               }}
             />
             <button className="outline" onClick={() => setInfo(null)}>
-              Kapat
+              {t("Kapat")}
             </button>
           </div>
         </div>
@@ -494,18 +519,22 @@ export function Deck({
         <div className="matchlayer">
           <div className="stack center">
             <span className="kicker">
-              {romantic ? "Karşılıklı" : modes[mode].label + " · karşılıklı"}
+              {romantic
+                ? t("Karşılıklı")
+                : t("{0} · karşılıklı", [t(modes[mode].label)])}
             </span>
-            <h1>Eşleştiniz.</h1>
+            <h1>{t("Eşleştiniz.")}</h1>
             <div className="pairmarks">
               <Avatar q={p} big />
               <Avatar q={matched} big />
             </div>
             <p className="muted">
-              Sen ve {matched.name} birbirinizle ilgilendiniz.{" "}
-              {photo
-                ? "10 dakika sonra fotoğraflarınız ikinize de açılacak."
-                : "Fotoğraf eklersen 10 dakika sonra ikinize de açılır."}
+              {t("Sen ve {0} birbirinizle ilgilendiniz. {1}", [
+                matched.name,
+                photo
+                  ? t("10 dakika sonra fotoğraflarınız ikinize de açılacak.")
+                  : t("Fotoğraf eklersen 10 dakika sonra ikinize de açılır."),
+              ])}
             </p>
             <button
               className="primary wide"
@@ -515,10 +544,10 @@ export function Deck({
                 openChat(q);
               }}
             >
-              Mesaj yaz
+              {t("Mesaj yaz")}
             </button>
             <button className="outline wide" onClick={() => setMatched(null)}>
-              Keşfe devam
+              {t("Keşfe devam")}
             </button>
           </div>
         </div>

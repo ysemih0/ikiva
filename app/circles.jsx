@@ -2,13 +2,14 @@ import { useState } from "react";
 import { modes } from "../core/modes.mjs";
 import { age } from "../core/model.mjs";
 import { Modules, modules } from "./assessment";
+import { t } from "./i18n";
 
 // Keşif modları. Romantik keşif p.visible ile, diğerleri p.circle ile ayrı ayrı açılır.
 export function ModeTabs({ value, set, p }) {
   const on = (id) =>
     id === "romantic" ? !!p.visible : !!p.circle?.modes?.includes(id);
   return (
-    <nav className="modetabs" aria-label="Keşif modu">
+    <nav className="modetabs" aria-label={t("Keşif modu")}>
       {Object.entries(modes).map(([id, m]) => (
         <button
           key={id}
@@ -16,8 +17,8 @@ export function ModeTabs({ value, set, p }) {
           aria-pressed={value === id}
           onClick={() => set(id)}
         >
-          {m.label}
-          {on(id) && <i className="live" aria-label="açık" />}
+          {t(m.label)}
+          {on(id) && <i className="live" aria-label={t("açık")} />}
         </button>
       ))}
     </nav>
@@ -54,26 +55,27 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
   return (
     <section className="panel stack">
       <div className="stack tight">
-        <span className="kicker">{m.label} keşfi</span>
-        <p>{m.blurb}</p>
+        <span className="kicker">{t("{0} keşfi", [t(m.label)])}</span>
+        <p>{t(m.blurb)}</p>
         <p className="muted small">
-          Uyum bu modun kendi değişkenleriyle hesaplanır; romantik tercihlerin,
-          kişilik, duygu ve ihtiyaç puanların kullanılmaz. Bu modda yalnız bu
-          modu açmış kişileri görürsün, onlar da seni.
+          {t(
+            "Uyum bu modun kendi değişkenleriyle hesaplanır; romantik tercihlerin, kişilik, duygu ve ihtiyaç puanların kullanılmaz. Bu modda yalnız bu modu açmış kişileri görürsün, onlar da seni.",
+          )}
         </p>
       </div>
       {!!missing.length && (
         <div className="stack tight">
           <span className="small">
-            Bu modda önerilebilmen için şu modüller gerekli. Ne kadar çoğu
-            doluysa analiz o kadar net olur:
+            {t(
+              "Bu modda önerilebilmen için şu modüller gerekli. Ne kadar çoğu doluysa analiz o kadar net olur:",
+            )}
           </span>
           <Modules p={p} start={start} only={missing.map((x) => x.id)} />
         </div>
       )}
       <div className="row">
         <label className="grow">
-          En küçük yaş
+          {t("En küçük yaş")}
           <input
             type="number"
             min="18"
@@ -83,7 +85,7 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
           />
         </label>
         <label className="grow">
-          En büyük yaş
+          {t("En büyük yaş")}
           <input
             type="number"
             min="18"
@@ -100,14 +102,17 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
           disabled={!canSame}
           onChange={(e) => setSame(e.target.checked)}
         />{" "}
-        Yalnız kendi cinsiyetimden kişiler
+        {t("Yalnız kendi cinsiyetimden kişiler")}
       </label>
       <p className="muted small">
         {canSame
-          ? "Açarsan yalnız aynı cinsiyetten kişileri görürsün ve yalnız onlara görünürsün."
-          : "Bu seçenek için profilinde cinsiyetini belirtmen gerekir."}{" "}
-        Yaş aralığı ve bu seçenek arkadaşlık, entelektüel ve proje modlarının
-        hepsinde geçerli.
+          ? t(
+              "Açarsan yalnız aynı cinsiyetten kişileri görürsün ve yalnız onlara görünürsün.",
+            )
+          : t("Bu seçenek için profilinde cinsiyetini belirtmen gerekir.")}{" "}
+        {t(
+          "Yaş aralığı ve bu seçenek arkadaşlık, entelektüel ve proje modlarının hepsinde geçerli.",
+        )}
       </p>
       {!active && (
         <label className="check">
@@ -116,8 +121,9 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
             checked={share}
             onChange={(e) => setShare(e.target.checked)}
           />{" "}
-          Bu modu açanlar takma adımı, yaşımı, şehrimi, tanıtımımı, ilgi
-          etiketlerimi ve aramızdaki uyum özetini görebilir.
+          {t(
+            "Bu modu açanlar takma adımı, yaşımı, şehrimi, tanıtımımı, ilgi etiketlerimi ve aramızdaki uyum özetini görebilir.",
+          )}
         </label>
       )}
       <button
@@ -125,7 +131,7 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
         disabled={busy || (!active && !share) || +min > +max}
         onClick={() => submit(true)}
       >
-        {active ? "Ayarları kaydet" : "Bu modda görün"}
+        {active ? t("Ayarları kaydet") : t("Bu modda görün")}
       </button>
       {active && (
         <button
@@ -133,12 +139,12 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
           disabled={busy}
           onClick={() => submit(false)}
         >
-          Bu modda görünmeyi kapat
+          {t("Bu modda görünmeyi kapat")}
         </button>
       )}
       {active && done && (
         <button className="quiet" onClick={done}>
-          Keşfe dön
+          {t("Keşfe dön")}
         </button>
       )}
     </section>

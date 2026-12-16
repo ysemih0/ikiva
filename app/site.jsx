@@ -22,12 +22,14 @@ import { KeyCard, Setup, Reset } from "./access";
 import { SpecialConsent } from "./special";
 import { terms as currentTerms } from "../core/access.mjs";
 
-import { cities } from "../core/cities.mjs";
-const me_ = ["Kadın", "Erkek", "İkili dışı", "Söylemeyeyim"];
-const them = ["Kadınlar", "Erkekler", "İkili dışı"];
+import { t, N_, LangSwitch, href, home, date, rich, useLang } from "./i18n";
+import { Place, placeText } from "./place";
+const me_ = [N_("Kadın"), N_("Erkek"), N_("İkili dışı"), N_("Söylemeyeyim")];
+const them = [N_("Kadınlar"), N_("Erkekler"), N_("İkili dışı")];
 const social = ["report", "swipe", "chats", "me"];
 
 export default function Site() {
+  useLang();
   const [ready, setReady] = useState(false);
   const [entry] = useState(() => route(location));
   const [policy, setPolicy] = useState(null);
@@ -73,9 +75,9 @@ export default function Site() {
         .catch(() => {});
   }, [signedIn]);
 
-  function tell(t) {
+  function tell(tv) {
     clearTimeout(toastTimer.current);
-    setToast(t);
+    setToast(tv);
     toastTimer.current = setTimeout(() => setToast(""), 3800);
   }
   function go(s) {
@@ -107,7 +109,7 @@ export default function Site() {
       hidden: !!r.hidden,
     });
     if (r.recovery) setKey(r.recovery);
-    if (entry.register || entry.admin) history.replaceState(null, "", "/");
+    if (entry.register || entry.admin) history.replaceState(null, "", home());
     // Temel değerlendirmeyi bitirip keşfe çıkmamış kişi her açılışta yayın ekranına değil atlasına döner.
     const n = next(r.p);
     setScreen(
@@ -189,7 +191,9 @@ export default function Site() {
       rev.current = r.rev;
       setUser((u) => ({ ...u, p: r.p }));
       tell(
-        on ? "Rızan kaydedildi." : "Rızan geri alındı, bu tercihler silindi.",
+        on
+          ? t("Rızan kaydedildi.")
+          : t("Rızan geri alındı, bu tercihler silindi."),
       );
       return r.p;
     } catch (e) {
@@ -221,7 +225,7 @@ export default function Site() {
     if (!online) return;
     let closed = false,
       ws,
-      t,
+      tv,
       delay = 2000;
     const refresh = () => window.dispatchEvent(new Event("ikiva-refresh"));
     function connect() {
@@ -240,13 +244,13 @@ export default function Site() {
       ws.onclose = () => {
         live.open = false;
         if (closed || document.hidden) return;
-        clearTimeout(t);
-        t = setTimeout(connect, delay);
+        clearTimeout(tv);
+        tv = setTimeout(connect, delay);
         delay = Math.min(120000, delay * 2);
       };
     }
     function visible() {
-      clearTimeout(t);
+      clearTimeout(tv);
       if (document.hidden) ws?.close();
       else if (!ws || ws.readyState > 1) connect();
       else refresh();
@@ -256,7 +260,7 @@ export default function Site() {
     return () => {
       closed = true;
       live.open = false;
-      clearTimeout(t);
+      clearTimeout(tv);
       ws?.close();
       document.removeEventListener("visibilitychange", visible);
     };
@@ -270,10 +274,10 @@ export default function Site() {
         .catch(() => {});
     load();
     window.addEventListener("ikiva-refresh", load);
-    const t = setInterval(() => !live.open && load(), 120000);
+    const tv = setInterval(() => !live.open && load(), 120000);
     return () => {
       window.removeEventListener("ikiva-refresh", load);
-      clearInterval(t);
+      clearInterval(tv);
     };
   }, [online]);
 
@@ -315,13 +319,13 @@ export default function Site() {
       sessionStorage.removeItem("ikivaSetup");
     } catch (x) {
       tell(x.message);
-      if (/yenileyip/.test(x.message)) loadPolicy();
+      if (/yenileyip/.test(x.raw)) loadPolicy();
     } finally {
       setBusy(false);
     }
   }
 
-  if (!ready) return <div className="center muted full">ikiva</div>;
+  if (!ready) return <div className="center muted full">{t("ikiva")}</div>;
   const Toast = toast && (
     <div role="status" className="toast" onClick={() => setToast("")}>
       {toast}
@@ -386,7 +390,7 @@ export default function Site() {
             staff
             back={async () => {
               await api("logout").catch(() => {});
-              location.replace("/");
+              location.replace(home());
             }}
           />
         </main>
@@ -474,10 +478,11 @@ export default function Site() {
   else if (user.hidden && ["swipe", "chats", "invite"].includes(screen))
     view = (
       <div className="empty page">
-        <h2>Hesabın incelemede.</h2>
+        <h2>{t("Hesabın incelemede.")}</h2>
         <p className="muted">
-          Bir şikâyet nedeniyle sosyal özellikler geçici olarak kapalı.
-          Verilerine profil sayfasından ulaşabilirsin.
+          {t(
+            "Bir şikâyet nedeniyle sosyal özellikler geçici olarak kapalı. Verilerine profil sayfasından ulaşabilirsin.",
+          )}
         </p>
       </div>
     );
@@ -515,13 +520,13 @@ export default function Site() {
           <div className="page stack">
             {tabs}
             <div className="empty">
-              <h2>Romantik keşif kapalı.</h2>
-              <p className="muted">Profilin şu an kimseye görünmüyor.</p>
+              <h2>{t("Romantik keşif kapalı.")}</h2>
+              <p className="muted">{t("Profilin şu an kimseye görünmüyor.")}</p>
               <button
                 className="primary"
                 onClick={() => go(next(p) === "swipe" ? "golive" : next(p))}
               >
-                Keşfe çık
+                {t("Keşfe çık")}
               </button>
             </div>
           </div>
@@ -613,7 +618,7 @@ export default function Site() {
           <Brand />
           {!user.username && (
             <button className="pill" onClick={() => go("me")}>
-              Misafir
+              {t("Misafir")}
             </button>
           )}
         </header>
@@ -622,10 +627,10 @@ export default function Site() {
       {nav && (
         <nav className="tabbar">
           {[
-            ["report", Compass, "Atlas"],
-            ["swipe", Layers, "Keşfet"],
-            ["chats", MessageCircle, "Mesajlar"],
-            ["me", User, "Profil"],
+            ["report", Compass, t("Atlas")],
+            ["swipe", Layers, t("Keşfet")],
+            ["chats", MessageCircle, t("Mesajlar")],
+            ["me", User, t("Profil")],
           ].map(([s, Icon, label]) => (
             <button
               key={s}
@@ -683,10 +688,11 @@ function Join({
     <div className="app">
       <div className="page join stack">
         <div className="pagehead">
-          <button className="icon" aria-label="Geri" onClick={back}>
+          <button className="icon" aria-label={t("Geri")} onClick={back}>
             <ArrowLeft />
           </button>
           <Brand />
+          <LangSwitch className="end" />
         </div>
         {reset ? (
           <Reset
@@ -699,23 +705,25 @@ function Join({
           <>
             <h1 className="title">
               {setup
-                ? "Yönetici hesabı."
+                ? t("Yönetici hesabı.")
                 : guest
-                  ? "Hemen başla."
+                  ? t("Hemen başla.")
                   : login
-                    ? "Tekrar hoş geldin."
+                    ? t("Tekrar hoş geldin.")
                     : policy?.invited
-                      ? "Deneme üyeliği."
-                      : "Hesap aç."}
+                      ? t("Deneme üyeliği.")
+                      : t("Hesap aç.")}
             </h1>
             {!policy ? (
-              <p className="muted">Bekle…</p>
+              <p className="muted">{t("Bekle…")}</p>
             ) : !allowed ? (
               <div className="stack">
                 <p className="muted">
                   {policy.unavailable
-                    ? "Sunucuya ulaşılamadı. Biraz sonra tekrar dene."
-                    : "Yeni kayıtlar şu an kapalı. Davet bağlantın varsa aşağıya yapıştır."}
+                    ? t("Sunucuya ulaşılamadı. Biraz sonra tekrar dene.")
+                    : t(
+                        "Yeni kayıtlar şu an kapalı. Davet bağlantın varsa aşağıya yapıştır.",
+                      )}
                 </p>
                 {!policy.unavailable && (
                   <form
@@ -724,16 +732,16 @@ function Join({
                       e.preventDefault();
                       const path = trialLink(paste, location.origin);
                       if (path) location.assign(path);
-                      else tell("Bu bağlantı geçerli bir davet değil.");
+                      else tell(t("Bu bağlantı geçerli bir davet değil."));
                     }}
                   >
                     <input
                       value={paste}
                       onChange={(e) => setPaste(e.target.value)}
-                      placeholder="Davet bağlantısı"
-                      aria-label="Davet bağlantısı"
+                      placeholder={t("Davet bağlantısı")}
+                      aria-label={t("Davet bağlantısı")}
                     />
-                    <button className="outline">Aç</button>
+                    <button className="outline">{t("Aç")}</button>
                   </form>
                 )}
               </div>
@@ -741,12 +749,16 @@ function Join({
               <>
                 <p className="muted">
                   {setup
-                    ? "Bu hesap yalnız moderasyon ve üye daveti için."
+                    ? t("Bu hesap yalnız moderasyon ve üye daveti için.")
                     : guest
-                      ? "Kayıt yok. Profilin bu tarayıcının çerezinde durur. Çerezleri silersen profilin ve sohbetlerin de silinir."
+                      ? t(
+                          "Kayıt yok. Profilin bu tarayıcının çerezinde durur. Çerezleri silersen profilin ve sohbetlerin de silinir.",
+                        )
                       : login
-                        ? "Kullanıcı adın ve şifrenle gir."
-                        : "Kullanıcı adı, şifre, yaş. Hesap açınca bir kurtarma anahtarı alırsın."}
+                        ? t("Kullanıcı adın ve şifrenle gir.")
+                        : t(
+                            "Kullanıcı adı, şifre, yaş. Hesap açınca bir kurtarma anahtarı alırsın.",
+                          )}
                 </p>
                 <form key={mode} className="stack" onSubmit={join}>
                   <input
@@ -757,7 +769,7 @@ function Join({
                   />
                   {guest ? (
                     <label>
-                      Takma ad
+                      {t("Takma ad")}
                       <input
                         name="name"
                         required
@@ -769,7 +781,7 @@ function Join({
                   ) : (
                     <>
                       <label>
-                        Kullanıcı adı
+                        {t("Kullanıcı adı")}
                         <input
                           name="username"
                           required
@@ -778,11 +790,11 @@ function Join({
                           minLength={4}
                           maxLength={26}
                           pattern="[A-Za-z0-9_]{4,26}"
-                          title="4–26 karakter: harf, rakam, alt çizgi"
+                          title={t("4–26 karakter: harf, rakam, alt çizgi")}
                         />
                       </label>
                       <label>
-                        Şifre
+                        {t("Şifre")}
                         <input
                           name="password"
                           type="password"
@@ -800,7 +812,7 @@ function Join({
                     <>
                       {!setup && (
                         <label>
-                          Yaş
+                          {t("Yaş")}
                           <input
                             name="age"
                             type="number"
@@ -814,27 +826,48 @@ function Join({
                       <label className="check">
                         <input name="terms" type="checkbox" required />
                         <span>
-                          18 yaşımı doldurdum,{" "}
-                          <a href="/kosullar" target="_blank" className="link">
-                            Kullanım Koşullarını
-                          </a>{" "}
-                          kabul ediyorum.
+                          {rich(
+                            t(
+                              "18 yaşımı doldurdum, <a>Kullanım Koşullarını</a> kabul ediyorum.",
+                            ),
+                            {
+                              a: (s) => (
+                                <a
+                                  href={href("terms")}
+                                  target="_blank"
+                                  className="link"
+                                >
+                                  {s}
+                                </a>
+                              ),
+                            },
+                          )}
                         </span>
                       </label>
                       <label className="check">
                         <input name="informed" type="checkbox" required />
                         <span>
-                          <a href="/gizlilik" target="_blank" className="link">
-                            Aydınlatma metnini
-                          </a>{" "}
-                          okudum ve anladım.
+                          {rich(
+                            t("<a>Aydınlatma metnini</a> okudum ve anladım."),
+                            {
+                              a: (s) => (
+                                <a
+                                  href={href("privacy")}
+                                  target="_blank"
+                                  className="link"
+                                >
+                                  {s}
+                                </a>
+                              ),
+                            },
+                          )}
                         </span>
                       </label>
                       {policy.invited && !guest && (
                         <label className="check">
                           <input name="trial" type="checkbox" required />
                           <span className="small">
-                            Kapalı teste kurgusal bilgilerle katılıyorum.
+                            {t("Kapalı teste kurgusal bilgilerle katılıyorum.")}
                           </span>
                         </label>
                       )}
@@ -844,10 +877,10 @@ function Join({
                     {busy
                       ? "Bekle…"
                       : guest
-                        ? "Başla"
+                        ? t("Başla")
                         : login
-                          ? "Giriş yap"
-                          : "Hesabı aç"}
+                          ? t("Giriş yap")
+                          : t("Hesabı aç")}
                   </button>
                 </form>
               </>
@@ -856,22 +889,22 @@ function Join({
               <div className="switch">
                 {!guest && policy?.open && (
                   <button className="link" onClick={() => setMode("guest")}>
-                    Kayıtsız devam et
+                    {t("Kayıtsız devam et")}
                   </button>
                 )}
                 {mode !== "signup" && (
                   <button className="link" onClick={() => setMode("signup")}>
-                    Hesap aç
+                    {t("Hesap aç")}
                   </button>
                 )}
                 {!login && (
                   <button className="link" onClick={() => setMode("login")}>
-                    Giriş yap
+                    {t("Giriş yap")}
                   </button>
                 )}
                 {login && (
                   <button className="link" onClick={() => setReset(true)}>
-                    Şifremi unuttum
+                    {t("Şifremi unuttum")}
                   </button>
                 )}
               </div>
@@ -886,12 +919,12 @@ function Join({
 function Chips({ options, value, multi, set }) {
   return (
     <div className="chips wide">
-      {options.map((t, i) => {
+      {options.map((tv, i) => {
         const on = multi ? value.includes(i) : value === i;
         return (
           <button
             type="button"
-            key={t}
+            key={tv}
             className={"chip" + (on ? " on" : "")}
             onClick={() =>
               set(
@@ -899,7 +932,7 @@ function Chips({ options, value, multi, set }) {
               )
             }
           >
-            {t}
+            {t(tv)}
           </button>
         );
       })}
@@ -926,9 +959,9 @@ function About({ p, save, busy, done, grant }) {
         }}
       >
         <span className="kicker">1 / 2</span>
-        <h1 className="title">Seni tanıyalım.</h1>
+        <h1 className="title">{t("Seni tanıyalım.")}</h1>
         <label>
-          Takma ad
+          {t("Takma ad")}
           <input
             value={v.name}
             required
@@ -937,33 +970,14 @@ function About({ p, save, busy, done, grant }) {
             onChange={(e) => put("name", e.target.value)}
           />
         </label>
-        <label>
-          Şehir
-          <input
-            list="cities"
-            value={v.city}
-            required
-            minLength={2}
-            maxLength={50}
-            onChange={(e) => put("city", e.target.value)}
-          />
-          <datalist id="cities">
-            {cities.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-          <small className="muted">
-            Önce aynı şehirden, sonra yakından uzağa diğer şehirlerden kişiler
-            gösterilir.
-          </small>
-        </label>
+        <Place v={v} put={put} required />
         <div className="field">
-          <span>Ben</span>
+          <span>{t("Ben")}</span>
           <Chips options={me_} value={v.gender} set={(x) => put("gender", x)} />
         </div>
         {p.special ? (
           <div className="field">
-            <span>Görmek istediklerim · seçmezsen herkes</span>
+            <span>{t("Görmek istediklerim · seçmezsen herkes")}</span>
             <Chips
               options={them}
               value={v.seek}
@@ -974,13 +988,15 @@ function About({ p, save, busy, done, grant }) {
         ) : (
           <details className="field">
             <summary className="muted small">
-              Görmek istediğin cinsiyeti seçmek ister misin? İsteğe bağlı.
+              {t(
+                "Görmek istediğin cinsiyeti seçmek ister misin? İsteğe bağlı.",
+              )}
             </summary>
             <SpecialConsent grant={grant} busy={busy} />
           </details>
         )}
         <div className="field">
-          <span>Yaş aralığı</span>
+          <span>{t("Yaş aralığı")}</span>
           <div className="row">
             <input
               type="number"
@@ -989,7 +1005,7 @@ function About({ p, save, busy, done, grant }) {
               max={99}
               value={v.min}
               onChange={(e) => put("min", +e.target.value)}
-              aria-label="En düşük yaş"
+              aria-label={t("En düşük yaş")}
             />
             <span className="muted">–</span>
             <input
@@ -999,12 +1015,12 @@ function About({ p, save, busy, done, grant }) {
               max={99}
               value={v.max}
               onChange={(e) => put("max", +e.target.value)}
-              aria-label="En yüksek yaş"
+              aria-label={t("En yüksek yaş")}
             />
           </div>
         </div>
         <button className="primary wide" disabled={busy}>
-          Devam
+          {t("Devam")}
         </button>
       </form>
     </div>
@@ -1019,49 +1035,54 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
       <div className="page stack golive">
         <span className="kicker">2 / 2</span>
         <h1 className="title">
-          Hazırsın,
+          {t("Hazırsın,")}
           <br />
           <span className="hot">{p.name}.</span>
         </h1>
-        <p>Keşfe çıktığında kartında şunlar görünür:</p>
+        <p>{t("Keşfe çıktığında kartında şunlar görünür:")}</p>
         <ul className="plain">
-          <li>Takma adın, yaşın, şehrin</li>
-          <li>Yazdıysan kısa tanıtımın ve ilgi alanların</li>
+          <li>{t("Takma adın, yaşın, şehrin")}</li>
+          <li>{t("Yazdıysan kısa tanıtımın ve ilgi alanların")}</li>
           <li>
-            Karşındakine göre uyum analiziniz: neden önerildiğiniz ve hangi
-            konularda farklı olduğunuz
+            {t(
+              "Karşındakine göre uyum analiziniz: neden önerildiğiniz ve hangi konularda farklı olduğunuz",
+            )}
           </li>
         </ul>
         <p className="muted">
-          Tek tek cevapların kimseye gösterilmez. Keşfi profilinden istediğin an
-          kapatabilirsin.
+          {t(
+            "Tek tek cevapların kimseye gösterilmez. Keşfi profilinden istediğin an kapatabilirsin.",
+          )}
         </p>
         <section className="panel stack">
-          <strong>Reveal fotoğrafın</strong>
+          <strong>{t("Reveal fotoğrafın")}</strong>
           <p className="muted small">
-            Kartında fotoğraf yok. Biriyle eşleştikten 10 dakika sonra
-            fotoğraflarınız ikinize de aynı anda açılır. Sadece ikiniz de
-            eklediyseniz açılır, başka kimse görmez.
+            {t(
+              "Kartında fotoğraf yok. Biriyle eşleştikten 10 dakika sonra fotoğraflarınız ikinize de aynı anda açılır. Sadece ikiniz de eklediyseniz açılır, başka kimse görmez.",
+            )}
           </p>
           <PhotoPicker photo={photo} setPhoto={setPhoto} tell={tell} />
           {!photo && (
             <p className="note">
-              Fotoğrafsız da keşfedebilirsin, ama eşleşmelerinde fotoğraf
-              açılmaz.
+              {t(
+                "Fotoğrafsız da keşfedebilirsin, ama eşleşmelerinde fotoğraf açılmaz.",
+              )}
             </p>
           )}
         </section>
         {n < mine.length && (
           <button className="link" onClick={more}>
-            Temel değerlendirmede {mine.length - n} soru boş kaldı. Doldurursan
-            analizler netleşir.
+            {t(
+              "Temel değerlendirmede {0} soru boş kaldı. Doldurursan analizler netleşir.",
+              [mine.length - n],
+            )}
           </button>
         )}
         <button className="primary wide" disabled={busy} onClick={publish}>
-          Keşfe çık
+          {t("Keşfe çık")}
         </button>
         <button className="quiet" onClick={later}>
-          Şimdilik sadece profilim
+          {t("Şimdilik sadece profilim")}
         </button>
       </div>
     </div>
@@ -1094,7 +1115,7 @@ function Me({
         <div>
           <h1 className="title">{p.name}</h1>
           <p className="muted">
-            {age(p.birth)} · {p.city || "Şehir yok"}
+            {age(p.birth)} · {placeText(p) || t("Şehir yok")}
             {user.username ? " · @" + user.username : ""}
           </p>
         </div>
@@ -1102,15 +1123,15 @@ function Me({
 
       {!user.username && (
         <section className="panel warn stack">
-          <strong>Misafir profilisin.</strong>
+          <strong>{t("Misafir profilisin.")}</strong>
           <p className="small">
-            Her şey bu tarayıcının çerezinde. Çerezleri silersen ya da 30 gün
-            girmezsen profilin, testin ve sohbetlerin silinir. Kullanıcı adı ve
-            şifre eklersen kalıcı olur.
+            {t(
+              "Her şey bu tarayıcının çerezinde. Çerezleri silersen ya da 30 gün girmezsen profilin, testin ve sohbetlerin silinir. Kullanıcı adı ve şifre eklersen kalıcı olur.",
+            )}
           </p>
           {!claim ? (
             <button className="primary" onClick={() => setClaim(true)}>
-              Kalıcı yap
+              {t("Kalıcı yap")}
             </button>
           ) : (
             <form
@@ -1125,7 +1146,7 @@ function Me({
                   const r = await api("claim", { username, proof });
                   setUser((u) => ({ ...u, username: r.username }));
                   setKey(r.recovery);
-                  tell("Hesabın hazır. Artık her cihazdan girebilirsin.");
+                  tell(t("Hesabın hazır. Artık her cihazdan girebilirsin."));
                 } catch (x) {
                   tell(x.message);
                 }
@@ -1134,7 +1155,7 @@ function Me({
               <input
                 name="username"
                 required
-                placeholder="Kullanıcı adı"
+                placeholder={t("Kullanıcı adı")}
                 autoCapitalize="none"
                 autoComplete="username"
                 minLength={4}
@@ -1145,33 +1166,35 @@ function Me({
                 name="password"
                 type="password"
                 required
-                placeholder="Şifre (en az 8)"
+                placeholder={t("Şifre (en az 8)")}
                 minLength={8}
                 maxLength={128}
                 autoComplete="new-password"
               />
               <p className="small muted">
-                Kullanıcı adın ve şifrenden türetilen doğrulama kaydı yalnız
-                giriş için saklanır. Şifrenin kendisi sunucuya gelmez.
+                {t(
+                  "Kullanıcı adın ve şifrenden türetilen doğrulama kaydı yalnız giriş için saklanır. Şifrenin kendisi sunucuya gelmez.",
+                )}
               </p>
-              <button className="primary">Kaydet</button>
+              <button className="primary">{t("Kaydet")}</button>
             </form>
           )}
         </section>
       )}
 
       <section className="panel stack">
-        <strong>Reveal fotoğrafım</strong>
+        <strong>{t("Reveal fotoğrafım")}</strong>
         <p className="muted small">
-          Eşleştiğin kişiye eşleşmeden 10 dakika sonra, o da fotoğraf eklediyse
-          açılır.
+          {t(
+            "Eşleştiğin kişiye eşleşmeden 10 dakika sonra, o da fotoğraf eklediyse açılır.",
+          )}
         </p>
         <PhotoPicker photo={photo} setPhoto={setPhoto} tell={tell} />
       </section>
 
       <section className="panel stack">
         <div className="between">
-          <strong>Keşifte görün</strong>
+          <strong>{t("Keşifte görün")}</strong>
           <button
             role="switch"
             aria-checked={p.visible}
@@ -1185,15 +1208,15 @@ function Me({
           </button>
         </div>
         <p className="muted small">
-          Kapatınca yeni kişilere görünmezsin. Mevcut sohbetlerin kalır.
+          {t("Kapatınca yeni kişilere görünmezsin. Mevcut sohbetlerin kalır.")}
         </p>
       </section>
 
       <section className="panel stack">
-        <strong>Değerlendirmelerim</strong>
+        <strong>{t("Değerlendirmelerim")}</strong>
         <button className="item" onClick={() => go("report")}>
           <span className="grow">
-            Atlasım · kişilik, değerler, düşünme, ilgi ve daha fazlası
+            {t("Atlasım · kişilik, değerler, düşünme, ilgi ve daha fazlası")}
           </span>
         </button>
       </section>
@@ -1205,9 +1228,9 @@ function Me({
           if (await save(v, true)) tell("Kaydedildi.");
         }}
       >
-        <strong>Profil</strong>
+        <strong>{t("Profil")}</strong>
         <label>
-          Takma ad
+          {t("Takma ad")}
           <input
             value={v.name}
             minLength={2}
@@ -1216,50 +1239,33 @@ function Me({
             onChange={(e) => put("name", e.target.value)}
           />
         </label>
+        <Place v={v} put={put} />
         <label>
-          Şehir
-          <input
-            list="cities"
-            value={v.city}
-            maxLength={50}
-            onChange={(e) => put("city", e.target.value)}
-          />
-          <datalist id="cities">
-            {cities.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-          <small className="muted">
-            Önce aynı şehirden, sonra yakından uzağa diğer şehirlerden kişiler
-            gösterilir.
-          </small>
-        </label>
-        <label>
-          Hakkımda
+          {t("Hakkımda")}
           <textarea
             rows={3}
             maxLength={400}
             value={v.bio}
-            placeholder="Kısa, sana benzeyen bir şey."
+            placeholder={t("Kısa, sana benzeyen bir şey.")}
             onChange={(e) => put("bio", e.target.value)}
           />
         </label>
         <label>
-          İlgi alanları · virgülle ayır
+          {t("İlgi alanları · virgülle ayır")}
           <input
             value={v.tags}
             maxLength={140}
-            placeholder="kitap, koşu, caz"
+            placeholder={t("kitap, koşu, caz")}
             onChange={(e) => put("tags", e.target.value)}
           />
         </label>
         <div className="field">
-          <span>Ben</span>
+          <span>{t("Ben")}</span>
           <Chips options={me_} value={v.gender} set={(x) => put("gender", x)} />
         </div>
         {p.special && (
           <div className="field">
-            <span>Görmek istediklerim · seçmezsen herkes</span>
+            <span>{t("Görmek istediklerim · seçmezsen herkes")}</span>
             <Chips
               options={them}
               value={v.seek}
@@ -1269,7 +1275,7 @@ function Me({
           </div>
         )}
         <div className="field">
-          <span>Yaş aralığı</span>
+          <span>{t("Yaş aralığı")}</span>
           <div className="row">
             <input
               type="number"
@@ -1277,7 +1283,7 @@ function Me({
               max={99}
               value={v.min}
               onChange={(e) => put("min", +e.target.value)}
-              aria-label="En düşük yaş"
+              aria-label={t("En düşük yaş")}
             />
             <span className="muted">–</span>
             <input
@@ -1286,14 +1292,14 @@ function Me({
               max={99}
               value={v.max}
               onChange={(e) => put("max", +e.target.value)}
-              aria-label="En yüksek yaş"
+              aria-label={t("En yüksek yaş")}
             />
           </div>
         </div>
         <div className="field">
-          <span>Kart rengi</span>
+          <span>{t("Kart rengi")}</span>
           <Chips
-            options={["Turuncu", "Kırmızı", "Kum", "Beyaz"]}
+            options={[t("Turuncu"), t("Kırmızı"), t("Kum"), t("Beyaz")]}
             value={v.tone}
             set={(x) => put("tone", x)}
           />
@@ -1305,44 +1311,47 @@ function Me({
             onChange={(e) => put("research", e.target.checked)}
           />
           <span className="small">
-            Araştırmaya katıl: ikimiz de izin verirsek öneri sırası, puan ve
-            isteğe bağlı değerlendirmelerim modeli geliştirmek için saklansın.
-            Kapatınca silinir.
+            {t(
+              "Araştırmaya katıl: ikimiz de izin verirsek öneri sırası, puan ve isteğe bağlı değerlendirmelerim modeli geliştirmek için saklansın. Kapatınca silinir.",
+            )}
           </span>
         </label>
         <button className="primary" disabled={busy}>
-          Kaydet
+          {t("Kaydet")}
         </button>
       </form>
 
       {p.special ? (
         <section className="panel stack">
-          <strong>Hassas tercihler</strong>
+          <strong>{t("Hassas tercihler")}</strong>
           <p className="muted small">
-            Görmek istediğin cinsiyet ve ilişki modeli cevabın için{" "}
-            {new Date(p.special.at).toLocaleDateString("tr-TR")} tarihinde açık
-            rıza verdin. Geri alırsan bu iki tercih hemen silinir, gerisi aynen
-            kalır.
+            {t(
+              "Görmek istediğin cinsiyet ve ilişki modeli cevabın için {0} tarihinde açık rıza verdin. Geri alırsan bu iki tercih hemen silinir, gerisi aynen kalır.",
+              [date(p.special.at)],
+            )}
           </p>
           <button
             className="outline"
             disabled={busy}
             onClick={() =>
               confirm(
-                "Görmek istediğin cinsiyet ve ilişki modeli cevabın silinecek. Devam edilsin mi?",
+                t(
+                  "Görmek istediğin cinsiyet ve ilişki modeli cevabın silinecek. Devam edilsin mi?",
+                ),
               ) && special(false)
             }
           >
-            Rızamı geri al
+            {t("Rızamı geri al")}
           </button>
         </section>
       ) : (
         <details className="panel">
-          <summary>Hassas tercihler · isteğe bağlı</summary>
+          <summary>{t("Hassas tercihler · isteğe bağlı")}</summary>
           {p.specialCleared && (
             <p className="small muted">
-              Bu tercihler ayrı açık rızan olmadığı için silindi. İstersen
-              rızanla yeniden ekleyebilirsin.
+              {t(
+                "Bu tercihler ayrı açık rızan olmadığı için silindi. İstersen rızanla yeniden ekleyebilirsin.",
+              )}
             </p>
           )}
           <SpecialConsent grant={() => special(true)} busy={busy} />
@@ -1351,31 +1360,38 @@ function Me({
 
       <Requests tell={tell} />
 
+      <section className="panel row">
+        <strong className="grow">{t("Arayüz dili")}</strong>
+        <LangSwitch />
+      </section>
+
       <section className="panel stack">
         <button className="item" onClick={() => go("invite")}>
           <span className="grow">
-            Biriyle karşılaştır · romantik, arkadaşlık, entelektüel, proje
+            {t(
+              "Biriyle karşılaştır · romantik, arkadaşlık, entelektüel, proje",
+            )}
           </span>
         </button>
         {user.admin && (
           <button className="item" onClick={() => go("moderation")}>
-            <span className="grow">Moderasyon</span>
+            <span className="grow">{t("Moderasyon")}</span>
           </button>
         )}
-        <a className="item" href="/bilim">
-          <span className="grow">Puan nasıl hesaplanıyor?</span>
+        <a className="item" href={href("science")}>
+          <span className="grow">{t("Puan nasıl hesaplanıyor?")}</span>
         </a>
-        <a className="item" href="/gizlilik">
-          <span className="grow">Gizlilik</span>
+        <a className="item" href={href("privacy")}>
+          <span className="grow">{t("Gizlilik")}</span>
         </a>
-        <a className="item" href="/kosullar">
-          <span className="grow">Kullanım Koşulları</span>
+        <a className="item" href={href("terms")}>
+          <span className="grow">{t("Kullanım Koşulları")}</span>
         </a>
       </section>
 
       {user.username && (
         <details className="panel">
-          <summary>Kurtarma anahtarını yenile</summary>
+          <summary>{t("Kurtarma anahtarını yenile")}</summary>
           <Reset
             api={api}
             busy={busy}
@@ -1404,7 +1420,7 @@ function Me({
             }
           }}
         >
-          <Download size={18} /> Verilerimi indir
+          <Download size={18} /> {t("Verilerimi indir")}
         </button>
         {user.username && (
           <button
@@ -1412,10 +1428,10 @@ function Me({
             onClick={async () => {
               await flush().catch(() => {});
               await api("logout").catch(() => {});
-              location.replace("/");
+              location.replace(home());
             }}
           >
-            Çıkış yap
+            {t("Çıkış yap")}
           </button>
         )}
         <button
@@ -1423,19 +1439,21 @@ function Me({
           onClick={async () => {
             if (
               prompt(
-                "Profilin, testin ve sohbetlerin silinecek. Onay için SİL yaz.",
-              ) !== "SİL"
+                t(
+                  "Profilin, testin ve sohbetlerin silinecek. Onay için SİL yaz.",
+                ),
+              ) !== t("SİL")
             )
               return;
             try {
               await api("delete", { confirm: "SİL" });
-              location.replace("/");
+              location.replace(home());
             } catch (x) {
               tell(x.message);
             }
           }}
         >
-          Profilimi sil
+          {t("Profilimi sil")}
         </button>
       </section>
     </div>
@@ -1443,11 +1461,11 @@ function Me({
 }
 
 const kinds = [
-  ["bilgi", "Verilerim hakkında bilgi"],
-  ["duzeltme", "Düzeltme"],
-  ["silme", "Silme"],
-  ["itiraz", "Otomatik eşleştirme sonucuna itiraz"],
-  ["diger", "Diğer"],
+  ["bilgi", N_("Verilerim hakkında bilgi")],
+  ["duzeltme", N_("Düzeltme")],
+  ["silme", N_("Silme")],
+  ["itiraz", N_("Otomatik eşleştirme sonucuna itiraz")],
+  ["diger", N_("Diğer")],
 ];
 // KVKK m.11 ve m.13: ayrı panel yerine uygulama içinden yazılı başvuru. Yanıt 30 gün içinde burada görünür.
 function Requests({ tell }) {
@@ -1462,7 +1480,7 @@ function Requests({ tell }) {
       className="panel"
       onToggle={(e) => e.currentTarget.open && !list && load()}
     >
-      <summary>KVKK başvurusu</summary>
+      <summary>{t("KVKK başvurusu")}</summary>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -1477,7 +1495,7 @@ function Requests({ tell }) {
             });
             setList(r.requests);
             form.reset();
-            tell("Başvurun alındı. En geç 30 gün içinde yanıtlarız.");
+            tell(t("Başvurun alındı. En geç 30 gün içinde yanıtlarız."));
           } catch (x) {
             tell(x.message);
           } finally {
@@ -1486,19 +1504,17 @@ function Requests({ tell }) {
         }}
       >
         <p className="small muted">
-          Kişisel verilerinle ilgili haklarını buradan kullanabilirsin. En geç
-          30 gün içinde ücretsiz yanıtlarız, yanıt burada görünür. Hesabını
-          silmeyi düşünüyorsan yanıt için bir e-posta adresini metne ekle.
-          Verilerini indirmek ve profilini silmek için aşağıdaki düğmeler
-          beklemeden çalışır.
+          {t(
+            "Kişisel verilerinle ilgili haklarını buradan kullanabilirsin. En geç 30 gün içinde ücretsiz yanıtlarız, yanıt burada görünür. Hesabını silmeyi düşünüyorsan yanıt için bir e-posta adresini metne ekle. Verilerini indirmek ve profilini silmek için aşağıdaki düğmeler beklemeden çalışır.",
+          )}
         </p>
         <select name="kind" required defaultValue="">
           <option value="" disabled>
-            Başvuru türü
+            {t("Başvuru türü")}
           </option>
-          {kinds.map(([k, t]) => (
+          {kinds.map(([k, tv]) => (
             <option key={k} value={k}>
-              {t}
+              {t(tv)}
             </option>
           ))}
         </select>
@@ -1508,18 +1524,17 @@ function Requests({ tell }) {
           required
           minLength={10}
           maxLength={1000}
-          placeholder="Talebini yaz."
+          placeholder={t("Talebini yaz.")}
         />
         <button className="outline" disabled={sending}>
-          Gönder
+          {t("Gönder")}
         </button>
       </form>
       {list?.map((r) => (
         <div key={r.id} className="stack small">
           <span className="muted">
-            {new Date(r.at).toLocaleDateString("tr-TR")} ·{" "}
-            {kinds.find(([k]) => k === r.kind)?.[1]} ·{" "}
-            {r.state === "open" ? "yanıt bekliyor" : "yanıtlandı"}
+            {date(r.at)} · {t(kinds.find(([k]) => k === r.kind)?.[1])} ·{" "}
+            {r.state === "open" ? t("yanıt bekliyor") : t("yanıtlandı")}
           </span>
           <span>{r.body}</span>
           {r.answer && <strong>{r.answer}</strong>}
@@ -1535,23 +1550,31 @@ function Renew({ p, busy, accept, tell }) {
   return (
     <div className="page stack">
       <Brand />
-      <h1 className="title">Koşullarımızı güncelledik.</h1>
+      <h1 className="title">{t("Koşullarımızı güncelledik.")}</h1>
       <p>
-        Devam etmek için{" "}
-        <a href="/kosullar" target="_blank" className="link">
-          Kullanım Koşullarını
-        </a>{" "}
-        kabul etmen gerekiyor. Verilerini nasıl işlediğimizi{" "}
-        <a href="/gizlilik" target="_blank" className="link">
-          aydınlatma metninde
-        </a>{" "}
-        anlattık.
+        {rich(
+          t(
+            "Devam etmek için <terms>Kullanım Koşullarını</terms> kabul etmen gerekiyor. Verilerini nasıl işlediğimizi <privacy>aydınlatma metninde</privacy> anlattık.",
+          ),
+          {
+            terms: (s) => (
+              <a href={href("terms")} target="_blank" className="link">
+                {s}
+              </a>
+            ),
+            privacy: (s) => (
+              <a href={href("privacy")} target="_blank" className="link">
+                {s}
+              </a>
+            ),
+          },
+        )}
       </p>
       {p.specialCleared && (
         <p className="note">
-          Görmek istediğin cinsiyet ve ilişki modeli cevabın, bunlar için ayrı
-          açık rızan olmadığı için silindi. İstersen profilinden rızanla yeniden
-          ekleyebilirsin.
+          {t(
+            "Görmek istediğin cinsiyet ve ilişki modeli cevabın, bunlar için ayrı açık rızan olmadığı için silindi. İstersen profilinden rızanla yeniden ekleyebilirsin.",
+          )}
         </p>
       )}
       <label className="check">
@@ -1560,10 +1583,10 @@ function Renew({ p, busy, accept, tell }) {
           checked={ok}
           onChange={(e) => setOk(e.target.checked)}
         />
-        <span>Kullanım Koşullarını kabul ediyorum.</span>
+        <span>{t("Kullanım Koşullarını kabul ediyorum.")}</span>
       </label>
       <button className="primary wide" disabled={!ok || busy} onClick={accept}>
-        Devam et
+        {t("Devam et")}
       </button>
       <button
         className="quiet"
@@ -1582,26 +1605,28 @@ function Renew({ p, busy, accept, tell }) {
           }
         }}
       >
-        Verilerimi indir
+        {t("Verilerimi indir")}
       </button>
       <button
         className="quiet danger"
         onClick={async () => {
           if (
             prompt(
-              "Kabul etmek istemezsen profilini silebilirsin. Onay için SİL yaz.",
-            ) !== "SİL"
+              t(
+                "Kabul etmek istemezsen profilini silebilirsin. Onay için SİL yaz.",
+              ),
+            ) !== t("SİL")
           )
             return;
           try {
             await api("delete", { confirm: "SİL" });
-            location.replace("/");
+            location.replace(home());
           } catch (x) {
             tell(x.message);
           }
         }}
       >
-        Profilimi sil
+        {t("Profilimi sil")}
       </button>
     </div>
   );

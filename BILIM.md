@@ -74,6 +74,10 @@ Değerlendirilip eklenmeyenler: mizahı yetenek olarak ölçmek (performans test
 
 Bu bölümdeki kaynaklar ekibin bilgisinden derlendi; bağlantıları ve yıl/dergi bilgileri bir sonraki gözden geçirmede birincil kaynaktan doğrulanmalı.
 
+## İngilizce arayüz ve diller arası karşılaştırma (16 Aralık 2026)
+
+İngilizce arayüz IPIP-50 ve Mini-IPIP'in özgün İngilizce maddelerini kullanır; Türkçe maddeler geri çevrilip özgün ölçekmiş gibi sunulmaz. İkiva'ya özgü maddeler (değerler, bağlanma, modüller) iki dilde de deneyseldir. Puanlama, ağırlıklar ve eşikler dilden bağımsızdır, aynı cevap iki dilde aynı puanı verir (test edildi). Kanıt düzeyi: Türkçe ve İngilizce formların ölçüm değişmezliği **sınanmadı** (düzey 3, hipotez). Bu yüzden farklı dillerde yanıtlamış iki kişinin karşılaştırması aynı formülle hesaplanır ama puanların aynı ölçekte olduğu kanıtlanmış değildir. Ayrıntı ve madde eşlemesi: SCIENTIFIC_METHOD.md "Diller".
+
 ## Ölçüm ve ileriye dönük sınama protokolü
 
 1. Her dil ve sürümde madde kimlikleri, yanıt seçenekleri, eksik yanıtlar, ters anahtarlar ve izinler izlenmeli. [Uluslararası Test Komisyonu uyarlama ilkeleri](https://members.intestcom.org/files/guideline_test_adaptation_2ed.pdf) doğrultusunda çift yönlü çeviri, uzman uzlaşısı ve bilişsel görüşmeler yapılmalı. Yerel pilotta madde dağılımı, düzeltilmiş madde-toplam bağı, ters ifade etkisi, ordinal omega ve güven aralığı, tekrar test kararlılığı, doğrulayıcı faktör yapısı ve dil/grup ölçüm değişmezliği incelenmeli. İç tutarlılık tek başına geçerlik sağlamaz. Tek maddelik tercihlerde iç tutarlılık katsayısı hesaplanamaz.

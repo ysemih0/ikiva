@@ -1,7 +1,9 @@
 import { distances, distanceSQL } from "./cities.mjs";
+import { isCountry } from "./countries.mjs";
 import { z } from "zod";
 import { age, match, config } from "./model.mjs";
 import { compare, modeIds } from "./modes.mjs";
+import { translatorFor } from "./i18n/server.mjs";
 import { blank, sections } from "./tr.mjs";
 import { terms, special } from "./access.mjs";
 import {
@@ -23,6 +25,11 @@ const str = (n) => z.string().trim().max(n);
 const prefs = z.object({
   name: str(32).min(2),
   city: str(50),
+  // İsteğe bağlı ISO ülke kodu. Boş ya da yok: eski profiller, şehir metniyle aynen çalışır.
+  country: z
+    .string()
+    .refine((c) => c === "" || isCountry(c))
+    .optional(),
   tags: str(140),
   bio: str(400),
   tone: int(),
@@ -73,7 +80,7 @@ function validate(p) {
 }
 // Romantik dışı modlar: iki taraf da o modu açmış, yaşlar karşılıklı aralıkta, isteyen için aynı cinsiyet.
 const circleModes = modeIds.filter((m) => m !== "romantic");
-function eligible(p, q, mode) {
+function eligible(p, q, mode, tx) {
   const a = p.circle,
     c = q.circle;
   if (!a?.modes?.includes(mode) || !c?.modes?.includes(mode)) return null;
@@ -83,7 +90,7 @@ function eligible(p, q, mode) {
   if (y < a.min || y > a.max || x < c.min || x > c.max) return null;
   if ((a.same || c.same) && (p.gender !== q.gender || p.gender > 2))
     return null;
-  const r = compare(p, q, mode);
+  const r = compare(p, q, mode, tx);
   return r.score == null ? null : r;
 }
 function fromAge(years, now) {
@@ -146,6 +153,8 @@ export async function service(
   valid(b && typeof b === "object");
   let { op, id, token } = b;
   valid(typeof op === "string" && op.length < 20);
+  // Rapor açıklamalarının dili. Puanlar dilden bağımsızdır.
+  const tx = translatorFor(b.lang);
   if (
     ![
       "me",
@@ -577,14 +586,15 @@ export async function service(
       .slice(0, 40)
       .flatMap((row) => {
         const q = parse(row),
-          result = romantic ? match(p, q) : eligible(p, q, mode);
+          result = romantic ? match(p, q) : eligible(p, q, mode, tx);
         if (!result || !!p.trial !== !!q.trial) return [];
-        const { name, city, bio, tags, tone } = q;
+        const { name, city, country, bio, tags, tone } = q;
         return [
           {
             id: row.id,
             name,
             city,
+            country,
             bio,
             tags,
             tone,
@@ -721,7 +731,7 @@ export async function service(
         summary = {
           name: parse(q).name,
           id: other,
-          result: l.confirmed ? compare(p, parse(q), l.mode) : null,
+          result: l.confirmed ? compare(p, parse(q), l.mode, tx) : null,
         };
       }
       list.push({
@@ -887,7 +897,7 @@ export async function service(
             id,
           )
         ).n === 2 &&
-        eligible(p, q, mode),
+        eligible(p, q, mode, tx),
     );
     await run(
       "INSERT INTO ties(actor,peer,mode,kind,at,seen) VALUES(?,?,?,?,?,0)",

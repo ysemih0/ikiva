@@ -6,6 +6,7 @@ import { modes } from "../core/modes.mjs";
 import { PhotoPicker, PhotoSheet } from "./photo";
 import { IssueMember } from "./access";
 import { TheirThoughts, ModThoughts } from "./thoughts";
+import { t, home, date, time, dateTime } from "./i18n";
 
 const delay = 10 * 60000;
 const clock = (ms) => {
@@ -18,18 +19,18 @@ function useReveal(id) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true,
-      t;
+      tv;
     api("reveal", { id })
       .then((r) => {
         if (!live) return;
         setState({ ...r, until: Date.now() + r.wait });
         if (r.wait > 0)
-          t = setTimeout(() => setTick((x) => x + 1), r.wait + 400);
+          tv = setTimeout(() => setTick((x) => x + 1), r.wait + 400);
       })
       .catch(() => {});
     return () => {
       live = false;
-      clearTimeout(t);
+      clearTimeout(tv);
     };
   }, [id, tick]);
   return [state, () => setTick((x) => x + 1)];
@@ -38,8 +39,8 @@ function useReveal(id) {
 function Countdown({ until }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const tv = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tv);
   }, []);
   const left = Math.max(0, until - now);
   return (
@@ -60,8 +61,8 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
       <button className="revealcard open" onClick={open}>
         <img src={state.photo} alt={chat.name} />
         <span>
-          <strong>Fotoğraflar açıldı</strong>
-          <small>Büyütmek için dokun</small>
+          <strong>{t("Fotoğraflar açıldı")}</strong>
+          <small>{t("Büyütmek için dokun")}</small>
         </span>
       </button>
     );
@@ -72,13 +73,17 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
         <Camera size={20} className="hot" />
         <span className="grow">
           {state.wait > 0 ? (
-            <span className="small">Reveal fotoğrafları açılıyor</span>
+            <span className="small">{t("Reveal fotoğrafları açılıyor")}</span>
           ) : needMine ? (
-            <span className="small">Fotoğrafın yok, bu yüzden açılmadı.</span>
+            <span className="small">
+              {t("Fotoğrafın yok, bu yüzden açılmadı.")}
+            </span>
           ) : (
             <span className="small">
-              {chat.name} henüz fotoğraf eklemedi. Eklediğinde ikinize de
-              açılır.
+              {t(
+                "{0} henüz fotoğraf eklemedi. Eklediğinde ikinize de açılır.",
+                [chat.name],
+              )}
             </span>
           )}
         </span>
@@ -87,7 +92,7 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
       {needMine && (
         <>
           <p className="muted small">
-            Fotoğraflar sadece ikiniz de eklediyseniz açılır.
+            {t("Fotoğraflar sadece ikiniz de eklediyseniz açılır.")}
           </p>
           {pick ? (
             <PhotoPicker
@@ -101,7 +106,7 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
             />
           ) : (
             <button className="primary" onClick={() => setPick(true)}>
-              Fotoğraf ekle
+              {t("Fotoğraf ekle")}
             </button>
           )}
         </>
@@ -117,7 +122,11 @@ export function Safety({ id, tell, done }) {
     setBusy(true);
     try {
       await api(op, { id, ...extra });
-      tell(op === "block" ? "Engellendi." : "Şikâyetin alındı. İnceleyeceğiz.");
+      tell(
+        op === "block"
+          ? t("Engellendi.")
+          : t("Şikâyetin alındı. İnceleyeceğiz."),
+      );
       done?.(op);
     } catch (e) {
       tell(e.message);
@@ -134,16 +143,16 @@ export function Safety({ id, tell, done }) {
           onClick={() => {
             if (
               confirm(
-                "Engellersen birbirinizi bir daha görmezsiniz. Emin misin?",
+                t("Engellersen birbirinizi bir daha görmezsiniz. Emin misin?"),
               )
             )
               run("block");
           }}
         >
-          Engelle
+          {t("Engelle")}
         </button>
         <button className="quiet" onClick={() => setForm(!form)}>
-          Şikâyet et
+          {t("Şikâyet et")}
         </button>
       </div>
       {form && (
@@ -160,10 +169,10 @@ export function Safety({ id, tell, done }) {
             minLength={3}
             maxLength={350}
             rows={3}
-            placeholder="Ne oldu? Bu metin sadece moderasyona gider."
+            placeholder={t("Ne oldu? Bu metin sadece moderasyona gider.")}
           />
           <button className="outline" disabled={busy}>
-            Gönder
+            {t("Gönder")}
           </button>
         </form>
       )}
@@ -175,7 +184,7 @@ function Feedback({ chat, tell }) {
   return (
     <details>
       <summary className="small">
-        Araştırma değerlendirmesi (isteğe bağlı)
+        {t("Araştırma değerlendirmesi (isteğe bağlı)")}
       </summary>
       <form
         className="stack"
@@ -191,7 +200,7 @@ function Feedback({ chat, tell }) {
               communication: +f.get("communication"),
             },
           })
-            .then(() => tell("Kaydedildi. Teşekkürler."))
+            .then(() => tell(t("Kaydedildi. Teşekkürler.")))
             .catch((x) => tell(x.message));
         }}
       >
@@ -200,22 +209,22 @@ function Feedback({ chat, tell }) {
             .filter((x) => x <= (chat.days || 0))
             .map((x) => (
               <option value={x} key={x}>
-                {x ? x + ". gün" : "İlk izlenim"}
+                {x ? t("{0}. gün", [x]) : t("İlk izlenim")}
               </option>
             ))}
         </select>
         <label className="check">
-          <input type="checkbox" name="met" /> Buluştuk
+          <input type="checkbox" name="met" /> {t("Buluştuk")}
         </label>
         <label>
-          Uyumlu hissettim (1–5)
+          {t("Uyumlu hissettim (1–5)")}
           <input name="fit" type="number" required min="1" max="5" />
         </label>
         <label>
-          İletişimimiz (1–5)
+          {t("İletişimimiz (1–5)")}
           <input name="communication" type="number" required min="1" max="5" />
         </label>
-        <button className="outline">Kaydet</button>
+        <button className="outline">{t("Kaydet")}</button>
       </form>
     </details>
   );
@@ -255,11 +264,11 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
     }
     poll();
     window.addEventListener("ikiva-refresh", poll);
-    const t = setInterval(() => !live.open && poll(), 60000);
+    const tv = setInterval(() => !live.open && poll(), 60000);
     return () => {
       live = false;
       window.removeEventListener("ikiva-refresh", poll);
-      clearInterval(t);
+      clearInterval(tv);
     };
   }, [chat.id]);
   useEffect(() => {
@@ -269,8 +278,8 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
     last.current = end;
   }, [msgs]);
   const opener = chat.common?.[0]
-    ? chat.common[0] + " ilgini nasıl çekmeye başladı?"
-    : "Bu aralar seni en çok ne heyecanlandırıyor?";
+    ? t("{0} ilgini nasıl çekmeye başladı?", [chat.common[0]])
+    : t("Bu aralar seni en çok ne heyecanlandırıyor?");
   return (
     <div className="thread">
       {zoom && reveal?.photo && (
@@ -282,14 +291,14 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
         />
       )}
       <header className="threadhead">
-        <button className="icon" aria-label="Geri" onClick={back}>
+        <button className="icon" aria-label={t("Geri")} onClick={back}>
           <ArrowLeft />
         </button>
         {reveal?.photo ? (
           <button
             className="avatar photo"
             onClick={() => setZoom(true)}
-            aria-label="Fotoğrafı büyüt"
+            aria-label={t("Fotoğrafı büyüt")}
           >
             <img src={reveal.photo} alt="" />
           </button>
@@ -299,7 +308,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
         <strong>{chat.name}</strong>
         <button
           className="icon"
-          aria-label="Seçenekler"
+          aria-label={t("Seçenekler")}
           onClick={() => setMenu(true)}
         >
           <MoreHorizontal />
@@ -327,12 +336,12 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
               if (r?.messages.length) setMsgs((m) => [...r.messages, ...m]);
             }}
           >
-            Önceki mesajlar
+            {t("Önceki mesajlar")}
           </button>
         )}
         {!msgs.length && (
           <div className="empty">
-            <p className="muted">Henüz mesaj yok. Bir soru ile başla:</p>
+            <p className="muted">{t("Henüz mesaj yok. Bir soru ile başla:")}</p>
             <button className="chip" onClick={() => setBody(opener)}>
               {opener}
             </button>
@@ -342,7 +351,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
           <div key={m.id} className={"bubble" + (m.mine ? " mine" : "")}>
             {m.body}
             <small>
-              {new Date(m.at).toLocaleTimeString("tr", {
+              {time(m.at, {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
@@ -371,15 +380,15 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
         }}
       >
         <input
-          aria-label="Mesaj"
+          aria-label={t("Mesaj")}
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Bir şey yaz…"
+          placeholder={t("Bir şey yaz…")}
           maxLength={1200}
         />
         <button
           className="send"
-          aria-label="Gönder"
+          aria-label={t("Gönder")}
           disabled={busy || !body.trim()}
         >
           <Send size={20} />
@@ -396,7 +405,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
             />
             {chat.feedback && <Feedback chat={chat} tell={tell} />}
             <button className="outline" onClick={() => setMenu(false)}>
-              Kapat
+              {t("Kapat")}
             </button>
           </div>
         </div>
@@ -419,13 +428,13 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
     if (open) return;
     load();
     window.addEventListener("ikiva-refresh", load);
-    const t = setInterval(
+    const tv = setInterval(
       () => !document.hidden && !live.open && load(),
       90000,
     );
     return () => {
       window.removeEventListener("ikiva-refresh", load);
-      clearInterval(t);
+      clearInterval(tv);
     };
   }, [open?.id]);
   if (open)
@@ -443,16 +452,16 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
     );
   return (
     <div className="page stack">
-      <h1 className="title">Mesajlar</h1>
+      <h1 className="title">{t("Mesajlar")}</h1>
       {list === null ? (
-        <p className="muted">Yükleniyor…</p>
+        <p className="muted">{t("Yükleniyor…")}</p>
       ) : !list.length ? (
         <div className="empty">
           <p className="muted">
-            İkiniz de beğendiğinizde sohbet burada açılır.
+            {t("İkiniz de beğendiğinizde sohbet burada açılır.")}
           </p>
           <button className="primary" onClick={() => go("swipe")}>
-            Kaydırmaya git
+            {t("Kaydırmaya git")}
           </button>
         </div>
       ) : (
@@ -466,17 +475,17 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
                   ?.filter((m) => m !== "romantic")
                   .map((m) => (
                     <span key={m} className="tagmode">
-                      {modes[m]?.label}
+                      {t(modes[m]?.label)}
                     </span>
                   ))}
                 <small className="muted">
                   {q.wait > 0
-                    ? "Reveal " + Math.ceil(q.wait / 60000) + " dk sonra"
+                    ? t("Reveal {0} dk sonra", [Math.ceil(q.wait / 60000)])
                     : q.photos === 2
-                      ? "Fotoğraflar açıldı"
+                      ? t("Fotoğraflar açıldı")
                       : q.common.length
-                        ? "Ortak: " + q.common.join(", ")
-                        : "Sohbeti aç"}
+                        ? t("Ortak: {0}", [q.common.join(", ")])
+                        : t("Sohbeti aç")}
                 </small>
               </span>
               {!!q.unread && <span className="badge">{q.unread}</span>}
@@ -508,7 +517,7 @@ export function Invites({ tell, token, back, p, start, hint }) {
       await api(op, args);
       if (op === "accept") {
         token.current = "";
-        history.replaceState({}, "", "/");
+        history.replaceState({}, "", home());
       }
       await load();
     } catch (e) {
@@ -518,31 +527,34 @@ export function Invites({ tell, token, back, p, start, hint }) {
     }
   }
   // Bağlantıdaki tür yalnız bilgi amaçlı gösterilir; asıl tür sunucuda saklanır ve listede görünür.
-  const url = (t, m) => location.origin + "/#davet=" + t + "&tur=" + m;
-  const shown = modes[hint] ? modes[hint].label : null;
+  // Davet bağlantısında dil öneki yok: alan kişi kendi seçtiği ya da tarayıcısının dilinde açar.
+  // Biçim eski bağlantılarla aynı (/#davet=…).
+  const url = (tv, m) => location.origin + "/#davet=" + tv + "&tur=" + m;
+  const shown = modes[hint] ? t(modes[hint].label) : null;
   return (
     <div className="page stack">
       <div className="pagehead">
-        <button className="icon" aria-label="Geri" onClick={back}>
+        <button className="icon" aria-label={t("Geri")} onClick={back}>
           <ArrowLeft />
         </button>
-        <h2>Birlikte karşılaştırın</h2>
+        <h2>{t("Birlikte karşılaştırın")}</h2>
       </div>
       <p className="muted">
-        Arkadaşın, partnerin, proje ortağın ya da merak ettiğin biri. Bir
-        bağlantı gönder; ikiniz de onaylayınca seçtiğin türde uyum raporunuzu
-        görürsünüz. Raporda ortak ilgi, amaç ve roller gibi özetler ikinize de
-        görünür; tek tek cevaplarınız, duygu, ihtiyaç ve kişilik puanlarınız
-        görünmez. Bağlantı 7 gün geçerli.
+        {t(
+          "Arkadaşın, partnerin, proje ortağın ya da merak ettiğin biri. Bir bağlantı gönder; ikiniz de onaylayınca seçtiğin türde uyum raporunuzu görürsünüz. Raporda ortak ilgi, amaç ve roller gibi özetler ikinize de görünür; tek tek cevaplarınız, duygu, ihtiyaç ve kişilik puanlarınız görünmez. Bağlantı 7 gün geçerli.",
+        )}
       </p>
       {token.current ? (
         <section className="panel stack hotline">
           <strong>
-            {shown ? shown + " karşılaştırması daveti" : "Karşılaştırma daveti"}
+            {shown
+              ? t("{0} karşılaştırması daveti", [shown])
+              : t("Karşılaştırma daveti")}
           </strong>
           <p className="small muted">
-            Kabul edersen, davet eden onayladıktan sonra ikiniz bu türde ortak
-            bir uyum raporu görürsünüz. İstediğin an iptal edebilirsin.
+            {t(
+              "Kabul edersen, davet eden onayladıktan sonra ikiniz bu türde ortak bir uyum raporu görürsünüz. İstediğin an iptal edebilirsin.",
+            )}
           </p>
           <button
             className="primary"
@@ -551,28 +563,28 @@ export function Invites({ tell, token, back, p, start, hint }) {
               run("accept", { token: token.current, consent: true })
             }
           >
-            Kabul et, raporu birlikte görelim
+            {t("Kabul et, raporu birlikte görelim")}
           </button>
         </section>
       ) : (
         <section className="panel stack">
-          <strong>Ne tür bir uyuma bakalım?</strong>
+          <strong>{t("Ne tür bir uyuma bakalım?")}</strong>
           <ModePicker value={mode} set={setMode} />
           <button
             className="primary"
             disabled={busy}
             onClick={() => run("invite", { mode })}
           >
-            Davet bağlantısı oluştur
+            {t("Davet bağlantısı oluştur")}
           </button>
         </section>
       )}
       {data?.list.map((l) => (
         <section className="panel stack" key={l.token}>
           <div className="between">
-            <span className="tagmode">{modes[l.mode]?.label}</span>
+            <span className="tagmode">{t(modes[l.mode]?.label)}</span>
             <small className="muted">
-              Son gün {new Date(l.expires).toLocaleDateString("tr")}
+              {t("Son gün {0}", [date(l.expires)])}
             </small>
           </div>
           {!l.summary ? (
@@ -581,10 +593,10 @@ export function Invites({ tell, token, back, p, start, hint }) {
               onClick={() =>
                 navigator.clipboard
                   .writeText(url(l.token, l.mode))
-                  .then(() => tell("Bağlantı kopyalandı."))
+                  .then(() => tell(t("Bağlantı kopyalandı.")))
               }
             >
-              <Copy size={18} /> Bağlantıyı kopyala
+              <Copy size={18} /> {t("Bağlantıyı kopyala")}
             </button>
           ) : (
             <>
@@ -606,10 +618,10 @@ export function Invites({ tell, token, back, p, start, hint }) {
                     run("confirm", { token: l.token, consent: true })
                   }
                 >
-                  Karşılaştırmayı onayla
+                  {t("Karşılaştırmayı onayla")}
                 </button>
               ) : (
-                <p className="muted">Onun onayı bekleniyor.</p>
+                <p className="muted">{t("Onun onayı bekleniyor.")}</p>
               )}
               <Safety id={l.summary.id} tell={tell} done={load} />
             </>
@@ -618,7 +630,7 @@ export function Invites({ tell, token, back, p, start, hint }) {
             className="quiet"
             onClick={() => run("revoke", { token: l.token })}
           >
-            İptal et
+            {t("İptal et")}
           </button>
         </section>
       ))}
@@ -629,19 +641,19 @@ export function Invites({ tell, token, back, p, start, hint }) {
 function ModPhoto({ id, tell }) {
   const [src, setSrc] = useState(null);
   return src ? (
-    <img className="revealed" src={src} alt="Şikâyet edilen fotoğraf" />
+    <img className="revealed" src={src} alt={t("Şikâyet edilen fotoğraf")} />
   ) : (
     <button
       className="outline"
       onClick={() =>
         api("moderate", { photo: id })
           .then((r) =>
-            r.photo ? setSrc(r.photo) : tell("Fotoğraf artık yok."),
+            r.photo ? setSrc(r.photo) : tell(t("Fotoğraf artık yok.")),
           )
           .catch((e) => tell(e.message))
       }
     >
-      Fotoğrafı gör
+      {t("Fotoğrafı gör")}
     </button>
   );
 }
@@ -672,25 +684,28 @@ export function Moderation({ tell, back, staff }) {
   return (
     <div className="page stack">
       <div className="pagehead">
-        <button className="icon" aria-label="Geri" onClick={back}>
+        <button className="icon" aria-label={t("Geri")} onClick={back}>
           <ArrowLeft />
         </button>
-        <h2>Moderasyon</h2>
+        <h2>{t("Moderasyon")}</h2>
       </div>
       {staff && (
         <>
           <button className="outline" onClick={back}>
-            Çıkış yap
+            {t("Çıkış yap")}
           </button>
           <IssueMember {...{ act, api, busy, tell }} />
         </>
       )}
       {data && (
         <p className="muted">
-          {data.usage.accounts} profil · {data.usage.visible || 0} keşifte
+          {t("{0} profil · {1} keşifte", [
+            data.usage.accounts,
+            data.usage.visible || 0,
+          ])}
         </p>
       )}
-      {data?.requests?.length > 0 && <h3>KVKK başvuruları</h3>}
+      {data?.requests?.length > 0 && <h3>{t("KVKK başvuruları")}</h3>}
       {data?.requests?.map((q) => (
         <form
           className="panel stack"
@@ -702,9 +717,12 @@ export function Moderation({ tell, back, staff }) {
           }}
         >
           <small className="muted">
-            {new Date(q.at).toLocaleDateString("tr")} · {q.kind} · son yanıt
-            günü {new Date(q.at + 30 * 86400000).toLocaleDateString("tr")} ·
-            hesap {q.owner}
+            {t("{0} · {1} · son yanıt günü {2} · hesap {3}", [
+              date(q.at),
+              q.kind,
+              date(q.at + 30 * 86400000),
+              q.owner,
+            ])}
           </small>
           <p>{q.body}</p>
           <textarea
@@ -713,15 +731,15 @@ export function Moderation({ tell, back, staff }) {
             required
             minLength={2}
             maxLength={2000}
-            placeholder="Yanıt (başvurana görünür)"
+            placeholder={t("Yanıt (başvurana görünür)")}
           />
-          <button className="outline">Yanıtla ve kapat</button>
+          <button className="outline">{t("Yanıtla ve kapat")}</button>
         </form>
       ))}
-      {data && !data.queue.length && <p>Bekleyen şikâyet yok.</p>}
+      {data && !data.queue.length && <p>{t("Bekleyen şikâyet yok.")}</p>}
       {data?.queue.map((q) => (
         <section className="panel stack" key={q.id}>
-          <small className="muted">{new Date(q.at).toLocaleString("tr")}</small>
+          <small className="muted">{dateTime(q.at)}</small>
           <p>{q.reason}</p>
           {q.kind === "photo" && <ModPhoto id={q.id} tell={tell} />}
           {q.kind === "thought" && <ModThoughts id={q.id} tell={tell} />}
@@ -730,7 +748,7 @@ export function Moderation({ tell, back, staff }) {
               className="danger"
               onClick={() => run({ id: q.id, state: "removed" })}
             >
-              Kartları kaldır
+              {t("Kartları kaldır")}
             </button>
           )}
           {q.kind === "photo" && q.state === "open" && (
@@ -738,7 +756,7 @@ export function Moderation({ tell, back, staff }) {
               className="danger"
               onClick={() => run({ id: q.id, state: "removed" })}
             >
-              Fotoğrafı kaldır
+              {t("Fotoğrafı kaldır")}
             </button>
           )}
           {q.state === "open" ? (
@@ -747,13 +765,13 @@ export function Moderation({ tell, back, staff }) {
                 className="outline"
                 onClick={() => run({ id: q.id, state: "closed" })}
               >
-                Kapat
+                {t("Kapat")}
               </button>
               <button
                 className="danger"
                 onClick={() => run({ id: q.id, state: "suspended" })}
               >
-                Askıya al
+                {t("Askıya al")}
               </button>
             </div>
           ) : (
@@ -761,7 +779,7 @@ export function Moderation({ tell, back, staff }) {
               className="outline"
               onClick={() => run({ id: q.id, state: "restored" })}
             >
-              Askıyı kaldır
+              {t("Askıyı kaldır")}
             </button>
           )}
         </section>

@@ -2,6 +2,9 @@
 
 # Devralma sırası
 
+**Çok dilli arayüz (PROGRESS 54)** · TR ve EN tam. Açık: sunucuda Caddyfile adımı (DEPLOYMENT.md "İngilizce sayfalar"), anadili İngilizce bir okurla metin ve hukuki çeviri gözden geçirmesi, TR/EN ölçüm değişmezliği (SCIENTIFIC_METHOD.md "Diller"), yurt dışı şehirler için mesafe, konuşulan diller alanı (yalnız tasarım, I18N.md), yeni dil (DE/ES/FR) için çeviri. Arama motorlarına açma kararı ayrı.
+
+
 **Öncelikli (kullanıcı eylemi)** · DEPLOYMENT.md "Tek seferlik kurulum": iki Cloudflare token'ı, iki GitHub environment, secret'lar, `D1_LAST_APPLIED_MIGRATION`, dal koruması. Sonra 0003/0004 migration'ı Migrate D1 ile uygula ve ilk otomatik yayını doğrula. İlk gerçek Actions çalıştırması sonucunu PROGRESS.md'ye yaz (izin eksikleri, 1010 uyarısı, `--keep-vars` ile REGISTRATION korunması).
 
 **Tamamlandı** · Kişisel test ve sonuçlar, kademeli kayıt, karşılıklı koşullar, deterministik endeks, sonlu keşif, beğeni, mesaj, rapor, engel, moderasyon arayüzü, karşılaştırma, dışa aktarma ve izinli sonuç kaydı. Test sınırları TESTS.md içinde.
@@ -12,11 +15,11 @@
 
 **Kamu açılışını bekletenler** · Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve gerekirse e-Devlet bağlantısı, aktarım mekanizması, sağlayıcı koşulları, saklama politikası, kullanıcı güvenliği ve itiraz operasyonu. Yaş beyanı bağımsız doğrulama sağlamıyor. Marka incelemesi. Gerçek veri toplama izni yok.
 
-**Teknik borç** · Ayarlar sekmesi kaydetmeden ayrılırsa değişiklikler kaybolur. Mevcut şehir düz metin, km yarıçapı yok. Hedeflerden yaş/şehir kademeli, cinsiyet seçimi kesin veya serbest. Bildirim uygulama içi, sohbet WebSocket ile ve yedek olarak 60 saniyede bir güncellenir. İlk 100 moderasyon kaydı, son 20 davet. Kota monitörü sağlayıcıya canlı bağlı değil. Testlerde sahte batch atomik değil. i18n madde kataloğu ayrıldı, arayüz sabitlerini de taşı. Erişilebilirlik, gerçek mobil cihaz ve tarayıcı çeşitliliği, mesaj saklama ve dışa aktarım sayfalaması, çevrimdışı PWA, eski sürüm yanıt geçişleri ve indekslenmiş demografik ön filtreler açık.
+**Teknik borç** · Ayarlar sekmesi kaydetmeden ayrılırsa değişiklikler kaybolur. Mevcut şehir düz metin, km yarıçapı yok. Hedeflerden yaş/şehir kademeli, cinsiyet seçimi kesin veya serbest. Bildirim uygulama içi, sohbet WebSocket ile ve yedek olarak 60 saniyede bir güncellenir. İlk 100 moderasyon kaydı, son 20 davet. Kota monitörü sağlayıcıya canlı bağlı değil. Testlerde sahte batch atomik değil. Erişilebilirlik, gerçek mobil cihaz ve tarayıcı çeşitliliği, mesaj saklama ve dışa aktarım sayfalaması, çevrimdışı PWA, eski sürüm yanıt geçişleri ve indekslenmiş demografik ön filtreler açık.
 
 **Araştırma** · IPIP Türkçe uyarlama ve süre pilotu, çeviri paneli, psikometrik güvenilirlik ve değişmezlik, gizlilik eşikleri, bağımsız replikasyon. core/evaluation.mjs karşılaştırmaları çevrimdışı. Canlı kontrollü deneme, kalibrasyon ve makine öğrenmesi başlatılmadı. Büyük kullanıcı ağı olmadan doğruluk iddiası yok. Dönem formları eşleşme tarihine göre açılır, bildirim gönderilmez.
 
-**Daha sonra** · Uygun izinlerle doğrulama, iki taraflı fotoğraf paylaşımı, arkadaşlık eşleştirmesi, yerelleştirme ve mobil istemci. Ödeme yok. İleride ayrı hak yönetimi yalnız isteğe bağlı ekler için. Temel eşleştirme ve mesajlaşma ücretsiz kalacak.
+**Daha sonra** · Uygun izinlerle doğrulama, iki taraflı fotoğraf paylaşımı, arkadaşlık eşleştirmesi ve mobil istemci. Ödeme yok. İleride ayrı hak yönetimi yalnız isteğe bağlı ekler için. Temel eşleştirme ve mesajlaşma ücretsiz kalacak.
 
 - [x] Mobil web yerleşimi ve ana ekrandan bağımsız pencereyle başlatma yapılandırması.
 - [ ] Android Chrome ve iOS Safari'de fiziksel cihazla ana ekrana eklemeyi, misafir oturumunu ve klavye açık sohbeti doğrula.

@@ -460,3 +460,68 @@ test("ilk sayfada yakın adaylar önde, sonraki sayfada tekrar yok", async () =>
   assert.equal(new Set(all.map((c) => c.id)).size, 45);
   assert.equal(next.after, null);
 });
+test("dil: aynı davet raporu iki dilde aynı puan, metin istenen dilde", async () => {
+  const f = fixture();
+  for (const x of ["AA", "BB"]) await f(x, "start", info);
+  for (const [x, seed] of [
+    ["AA", 1],
+    ["BB", 3],
+  ]) {
+    const { p, rev } = await f(x, "me");
+    const answers = {};
+    for (let i = 0; i < 16; i++)
+      answers["12-" + i] = { x: ((i + seed) % 5) + 1 };
+    for (let i = 0; i < 6; i++)
+      answers["10-" + i] = { x: ((i * 2 + seed) % 5) + 1 };
+    for (let i = 0; i < 9; i++)
+      answers["11-" + i] = { x: ((i + seed) % 5) + 1 };
+    for (let i = 0; i < 13; i++)
+      answers["5-" + i] = { x: ((i * 3 + seed) % 5) + 1 };
+    await f(x, "save", { p: { ...p, answers }, rev });
+  }
+  // Davet eden Türkçe, kabul eden İngilizce arayüz kullanıyor.
+  const { token } = await f("AA", "invite", { mode: "friend", lang: "tr" });
+  await f("BB", "accept", { token, consent: true, lang: "en" });
+  await f("AA", "confirm", { token, consent: true, lang: "tr" });
+  const tr = (await f("BB", "links", { lang: "tr" })).list[0].summary.result;
+  const en = (await f("BB", "links", { lang: "en" })).list[0].summary.result;
+  const other = (await f("BB", "links", { lang: "de" })).list[0].summary.result;
+  assert.ok(tr.score != null);
+  assert.equal(en.score, tr.score);
+  assert.equal(en.coverage, tr.coverage);
+  assert.deepEqual(
+    en.dims.map((d) => d.score),
+    tr.dims.map((d) => d.score),
+  );
+  assert.ok(tr.dims.some((d) => /ı|ş|ğ/.test(d.label)));
+  assert.ok(en.dims.every((d) => !/[çğışöüİ]/.test(d.label)));
+  // Desteklenmeyen dil kaynak dile düşer, hata vermez.
+  assert.deepEqual(other, tr);
+});
+test("ülke: isteğe bağlı ISO kodu, geçersizi reddedilir, eski profiller bozulmaz", async () => {
+  const f = fixture();
+  const p = await setup(f, "AA");
+  assert.equal(p.country, undefined);
+  let r = await f("AA", "save", {
+    p: { ...p, country: "DE", city: "Berlin" },
+    rev: 2,
+  });
+  assert.equal(r.p.country, "DE");
+  await assert.rejects(
+    f("AA", "save", { p: { ...r.p, country: "Almanya" }, rev: r.rev }),
+  );
+  await assert.rejects(
+    f("AA", "save", { p: { ...r.p, country: "XX" }, rev: r.rev }),
+  );
+  r = await f("AA", "save", { p: { ...r.p, country: "" }, rev: r.rev });
+  assert.equal(r.p.country, "");
+  // Kartta ülke görünür, dil veya vatandaşlık alanı yok.
+  await setup(f, "BB");
+  await f("AA", "save", {
+    p: { ...r.p, country: "DE", city: "Berlin" },
+    rev: r.rev,
+  });
+  const card = (await f("BB", "discover")).cards.find((c) => c.name === "AA");
+  assert.equal(card.country, "DE");
+  assert.ok(!("lang" in card) && !("nationality" in card));
+});

@@ -1,12 +1,13 @@
 import { modes, mechanisms } from "../core/modes.mjs";
 import { Result } from "./swipe";
 import { Modules, modules } from "./assessment";
+import { t, N_, href, rich } from "./i18n";
 
 const mechInfo = {
-  benzer: "Aynı yerde durmanız",
-  tamamlayici: "Birinizin güçlü olduğu yerde diğerinin eksik kalmaması",
-  karsilikli: "İkinizin de yeterli olması gereken koşul",
-  beklenti: "Birinin beklentisinin diğerince karşılanması, iki yönde",
+  benzer: N_("Aynı yerde durmanız"),
+  tamamlayici: N_("Birinizin güçlü olduğu yerde diğerinin eksik kalmaması"),
+  karsilikli: N_("İkinizin de yeterli olması gereken koşul"),
+  beklenti: N_("Birinin beklentisinin diğerince karşılanması, iki yönde"),
 };
 
 // Bağlantı türüne göre rapor. Tek sayı en sonda ve küçük: asıl içerik boyutlar ve açıklamalar.
@@ -30,18 +31,18 @@ export function Report({ result: r, p, start }) {
             <div className="track">
               <i style={{ width: (d.score || 0) + "%" }} />
             </div>
-            <span className={"mech m-" + d.mech} title={mechInfo[d.mech]}>
-              {mechanisms[d.mech]}
+            <span className={"mech m-" + d.mech} title={t(mechInfo[d.mech])}>
+              {t(mechanisms[d.mech])}
             </span>
           </div>
         ))}
       </div>
       {!!r.strengths.length && (
         <div className="stack tight">
-          <span className="kicker">Sizi buluşturan</span>
+          <span className="kicker">{t("Sizi buluşturan")}</span>
           <ul className="plain why">
-            {r.strengths.map((t) => (
-              <li key={t}>{t}</li>
+            {r.strengths.map((tv) => (
+              <li key={tv}>{tv}</li>
             ))}
           </ul>
         </div>
@@ -49,32 +50,34 @@ export function Report({ result: r, p, start }) {
       {!!r.complements.length && (
         <div className="stack tight">
           <span className="kicker">
-            Birbirinizi tamamlayabileceğiniz yerler
+            {t("Birbirinizi tamamlayabileceğiniz yerler")}
           </span>
           <ul className="plain plus">
-            {r.complements.map((t) => (
-              <li key={t}>{t}</li>
+            {r.complements.map((tv) => (
+              <li key={tv}>{tv}</li>
             ))}
           </ul>
         </div>
       )}
       {!!r.frictions.length && (
         <div className="stack tight">
-          <span className="kicker">Konuşmaya değer farklar</span>
+          <span className="kicker">{t("Konuşmaya değer farklar")}</span>
           <ul className="plain gap">
-            {r.frictions.map((t) => (
-              <li key={t}>{t}</li>
+            {r.frictions.map((tv) => (
+              <li key={tv}>{tv}</li>
             ))}
           </ul>
         </div>
       )}
       {!!r.unknown.length && (
-        <p className="muted small">Henüz bilinmiyor: {r.unknown.join(", ")}.</p>
+        <p className="muted small">
+          {t("Henüz bilinmiyor: {0}.", [r.unknown.join(", ")])}
+        </p>
       )}
       {!!missing.length && start && (
         <div className="stack tight">
           <span className="muted small">
-            Bu raporu senin tarafında derinleştiren modüller:
+            {t("Bu raporu senin tarafında derinleştiren modüller:")}
           </span>
           <Modules p={p} start={start} only={missing.map((x) => x.id)} />
         </div>
@@ -82,19 +85,25 @@ export function Report({ result: r, p, start }) {
       <div className="between small summaryline">
         <span className="muted">
           {r.score == null
-            ? "Genel özet için veri az"
-            : "Genel örtüşme " + r.score + "/100"}
+            ? t("Genel özet için veri az")
+            : t("Genel örtüşme {0}/100", [r.score])}
         </span>
-        <span className="muted">Veri kapsamı {r.coverage}/100</span>
+        <span className="muted">{t("Veri kapsamı {0}/100", [r.coverage])}</span>
       </div>
       <p className="muted small">
-        {m.label} modu ({r.version}) kendi değişkenleri ve ağırlıklarıyla
-        hesaplanır; ağırlıklar bizim hipotezimizdir, gerçek sonuçlarla
-        doğrulanmadı. Duygu, ihtiyaç, bağlanma ve kişilik puanların bu rapora
-        girmez.{" "}
-        <a className="link" href="/bilim" target="_blank">
-          Yöntem
-        </a>
+        {rich(
+          t(
+            "{0} modu ({1}) kendi değişkenleri ve ağırlıklarıyla hesaplanır; ağırlıklar bizim hipotezimizdir, gerçek sonuçlarla doğrulanmadı. Duygu, ihtiyaç, bağlanma ve kişilik puanların bu rapora girmez. <a>Yöntem</a>",
+            [t(m.label), r.version],
+          ),
+          {
+            a: (s) => (
+              <a className="link" href={href("science")} target="_blank">
+                {s}
+              </a>
+            ),
+          },
+        )}
       </p>
     </div>
   );
@@ -102,7 +111,11 @@ export function Report({ result: r, p, start }) {
 
 export function ModePicker({ value, set }) {
   return (
-    <div className="modepick" role="radiogroup" aria-label="Karşılaştırma türü">
+    <div
+      className="modepick"
+      role="radiogroup"
+      aria-label={t("Karşılaştırma türü")}
+    >
       {Object.entries(modes).map(([id, m]) => (
         <button
           key={id}
@@ -111,8 +124,8 @@ export function ModePicker({ value, set }) {
           className={"modecard" + (value === id ? " on" : "")}
           onClick={() => set(id)}
         >
-          <strong>{m.label}</strong>
-          <span className="small muted">{m.blurb}</span>
+          <strong>{t(m.label)}</strong>
+          <span className="small muted">{t(m.blurb)}</span>
         </button>
       ))}
     </div>

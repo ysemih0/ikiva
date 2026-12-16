@@ -1,6 +1,7 @@
 import { match, profile, config } from "./model.mjs";
-import { facets } from "./atlas.mjs";
-import { interests as interestList, roles, life, ideas } from "./tr.mjs";
+import { facets, humorWord } from "./atlas.mjs";
+import { roles, ideas } from "./tr.mjs";
+import { translator, N_ } from "./i18n/index.mjs";
 // Bağlantı modları. Romantik mod ikiva-2.0'dır ve değişmez. Diğer modlar romantik modelin
 // kopyası değildir: kendi değişkenleri, mekanizmaları ve ağırlıkları vardır.
 // Ağırlıklar tasarım hipotezidir; `modes` tek yapılandırma kaynağıdır ve izinli gerçek veriyle
@@ -12,60 +13,64 @@ import { interests as interestList, roles, life, ideas } from "./tr.mjs";
 //   karşılıklı: iki tarafın da yeterli düzeyde olması gereken koşul (zayıf halka belirler)
 //   beklenti: birinin beklentisinin diğerinin beyanıyla karşılanması, iki yönde
 export const mechanisms = {
-  benzer: "Benzerlik",
-  tamamlayici: "Tamamlayıcılık",
-  karsilikli: "Karşılıklı koşul",
-  beklenti: "Karşılıklı beklenti",
+  benzer: N_("Benzerlik"),
+  tamamlayici: N_("Tamamlayıcılık"),
+  karsilikli: N_("Karşılıklı koşul"),
+  beklenti: N_("Karşılıklı beklenti"),
 };
 export const modes = {
   romantic: {
-    label: "Romantik",
+    label: N_("Romantik"),
     version: config.version,
-    blurb:
+    blurb: N_(
       "Değerler, ilişki beklentileri, karşılıklı ihtiyaçlar, iletişim ve yaşam tarzı. Keşifteki uyum analiziyle aynı.",
+    ),
   },
   friend: {
-    label: "Arkadaşlık",
+    label: N_("Arkadaşlık"),
     version: "ikiva-arkadas-0.1",
     minimum: 40,
-    blurb:
+    blurb: N_(
       "Ortak ilgiler, mizah, sosyal ritim, değerler ve sohbet tarzı. Arkadaşlıkta benzerlik romantik ilişkiden daha belirleyici.",
+    ),
     dims: [
-      ["interests", "Ortak ilgi alanları", "benzer", 25],
-      ["humor", "Mizah", "benzer", 15],
-      ["rhythm", "Sosyal ritim", "benzer", 20],
-      ["values", "Değer öncelikleri", "benzer", 15],
-      ["aims", "Yaşam amaçları", "benzer", 10],
-      ["talk", "Sohbet tarzı", "benzer", 15],
+      ["interests", N_("Ortak ilgi alanları"), "benzer", 25],
+      ["humor", N_("Mizah"), "benzer", 15],
+      ["rhythm", N_("Sosyal ritim"), "benzer", 20],
+      ["values", N_("Değer öncelikleri"), "benzer", 15],
+      ["aims", N_("Yaşam amaçları"), "benzer", 10],
+      ["talk", N_("Sohbet tarzı"), "benzer", 15],
     ],
   },
   mind: {
-    label: "Entelektüel",
+    label: N_("Entelektüel"),
     version: "ikiva-zihin-0.1",
     minimum: 40,
-    blurb:
+    blurb: N_(
       "Düşünmekten keyif alma, merak, fikir ayrılığına açıklık ve ortak merak alanları. Kim daha zeki sorusu değil, iyi bir sohbetin koşulları.",
+    ),
     dims: [
-      ["open", "Fikir ayrılığına açıklık", "karsilikli", 25],
-      ["nfc", "Düşünme keyfi", "benzer", 15],
-      ["curious", "Merak", "benzer", 10],
-      ["fields", "Ortak merak alanları", "benzer", 25],
-      ["talk", "Sohbet beklentileri", "beklenti", 25],
+      ["open", N_("Fikir ayrılığına açıklık"), "karsilikli", 25],
+      ["nfc", N_("Düşünme keyfi"), "benzer", 15],
+      ["curious", N_("Merak"), "benzer", 10],
+      ["fields", N_("Ortak merak alanları"), "benzer", 25],
+      ["talk", N_("Sohbet beklentileri"), "beklenti", 25],
     ],
   },
   project: {
-    label: "Birlikte üretmek",
+    label: N_("Birlikte üretmek"),
     version: "ikiva-proje-0.1",
     minimum: 40,
-    blurb:
+    blurb: N_(
       "Roller birbirini tamamlıyor mu, ayrılabilecek zaman ve tempo uyuşuyor mu, ortak alan var mı.",
+    ),
     dims: [
-      ["roles", "Rol dağılımı", "tamamlayici", 30],
-      ["commit", "Zaman ve taahhüt", "benzer", 25],
-      ["pace", "Çalışma temposu", "benzer", 15],
-      ["risk", "Risk tutumu", "benzer", 10],
-      ["direct", "Geri bildirim tarzı", "benzer", 5],
-      ["field", "Ortak alan", "benzer", 15],
+      ["roles", N_("Rol dağılımı"), "tamamlayici", 30],
+      ["commit", N_("Zaman ve taahhüt"), "benzer", 25],
+      ["pace", N_("Çalışma temposu"), "benzer", 15],
+      ["risk", N_("Risk tutumu"), "benzer", 10],
+      ["direct", N_("Geri bildirim tarzı"), "benzer", 5],
+      ["field", N_("Ortak alan"), "benzer", 15],
     ],
   },
 };
@@ -119,10 +124,18 @@ const intellectual = [0, 1, 2, 3, 4, 5, 6, 9, 10];
 // A'nın gözünden rapor. B'nin ham cevapları, kişilik, bağlanma, duygu ve ihtiyaç puanları dönmez.
 // Ortak ilgiler, ortak amaçlar, roller gibi karşılaştırmalı özetler yalnız iki tarafın onayladığı
 // davet karşılaştırmasında kullanılır.
-export function compare(a, b, mode = "romantic") {
+// t: dile bağlı çevirici. Yalnız açıklama metinleri dile göre değişir; puanlar aynıdır.
+export function compare(a, b, mode = "romantic", t = translator()) {
   const m = modes[mode];
   if (!m) throw Error("bilinmeyen mod");
-  if (mode === "romantic") return { mode, ...match(a, b, true) };
+  if (mode === "romantic") {
+    const r = match(a, b, true);
+    return {
+      mode,
+      ...r,
+      parts: r.parts.map((x) => ({ ...x, label: t(x.label) })),
+    };
+  }
   const fa = facets(a),
     fb = facets(b);
   const strengths = [],
@@ -132,7 +145,7 @@ export function compare(a, b, mode = "romantic") {
     arrA
       .map((x, i) => (x >= min && arrB[i] >= min ? labels[i] : null))
       .filter(Boolean);
-  const intLabels = interestList.map((x) => x[0]);
+  const intLabels = Array.from({ length: 16 }, (_, i) => t.item(12, i));
   const calc = {
     interests: () => overlap(fa.interests, fb.interests, 8),
     fields: () => overlap(fa.interests, fb.interests, 5, intellectual),
@@ -179,7 +192,7 @@ export function compare(a, b, mode = "romantic") {
     }
     return {
       id,
-      label,
+      label: t(label),
       mech,
       weight,
       score: v == null ? null : Math.round(v * 100),
@@ -190,38 +203,37 @@ export function compare(a, b, mode = "romantic") {
 
   // Açıklamalar: kurallar sabit, metin tarafların kim olduğunu yalnız gerektiğinde söyler.
   const hi = dims.filter((d) => d.score >= 75).map((d) => d.label);
-  if (hi.length) strengths.push("Güçlü örtüşme: " + lists(hi));
+  if (hi.length) strengths.push(t("Güçlü örtüşme: {0}", [lists(hi)]));
   const both = shared(fa.interests, fb.interests, intLabels);
   if (mode !== "project" && both.length)
-    strengths.push("İkinizin de tutkuyla ilgilendiği: " + lists(both, 4));
+    strengths.push(
+      t("İkinizin de tutkuyla ilgilendiği: {0}", [lists(both, 4)]),
+    );
   if (mode === "friend") {
-    const aimsBoth = shared(fa.aims, fb.aims, [
-      "kendini geliştirmek",
-      "derin ilişkiler",
-      "topluma katkı",
-      "sağlık",
-      "maddi rahatlık",
-      "tanınmak",
-      "imaj",
-      "kendi eserini üretmek",
-      "özgür bir hayat",
-    ]);
+    const aimsBoth = shared(
+      fa.aims,
+      fb.aims,
+      [
+        N_("kendini geliştirmek"),
+        N_("derin ilişkiler"),
+        N_("topluma katkı"),
+        N_("sağlık"),
+        N_("maddi rahatlık"),
+        N_("tanınmak"),
+        N_("imaj"),
+        N_("kendi eserini üretmek"),
+        N_("özgür bir hayat"),
+      ].map((x) => t(x)),
+    );
     if (aimsBoth.length)
-      strengths.push("Ortak yaşam amaçlarınız: " + lists(aimsBoth));
+      strengths.push(t("Ortak yaşam amaçlarınız: {0}", [lists(aimsBoth)]));
     const hums = Object.keys(fa.humor);
     const humBoth = hums.filter((k) => fa.humor[k] >= 4 && fb.humor[k] >= 4);
-    const hl = {
-      wit: "zekice",
-      absurd: "absürt",
-      dark: "kara",
-      tease: "iğneleyici",
-      warm: "sıcak",
-      cope: "dirençli",
-    };
     if (humBoth.length)
       strengths.push(
-        "Aynı şeylere gülüyorsunuz: " +
-          humBoth.map((k) => hl[k] + " mizah").join(", "),
+        t("Aynı şeylere gülüyorsunuz: {0}", [
+          humBoth.map((k) => t("{0} mizah", [t(humorWord[k])])).join(", "),
+        ]),
       );
     if (
       ["dark", "tease"].some(
@@ -232,13 +244,17 @@ export function compare(a, b, mode = "romantic") {
       )
     )
       frictions.push(
-        "Kara ya da iğneleyici mizaha bakışınız farklı. Bir şakanın nerede kırıcı olduğunu konuşmak işe yarar.",
+        t(
+          "Kara ya da iğneleyici mizaha bakışınız farklı. Bir şakanın nerede kırıcı olduğunu konuşmak işe yarar.",
+        ),
       );
     [0, 1, 12].forEach((i) => {
       const x = a.answers["5-" + i]?.x,
         y = b.answers["5-" + i]?.x;
       if (x && y && Math.abs(x - y) >= 3)
-        frictions.push(life[i] + " konusunda temponuz farklı.");
+        frictions.push(
+          t("{0} konusunda temponuz farklı.", [t.item(5, i)]),
+        );
     });
   }
   if (mode === "friend" || mode === "mind") {
@@ -254,21 +270,27 @@ export function compare(a, b, mode = "romantic") {
       .filter(Boolean);
     if (one.length)
       complements.push(
-        "Birbirinize yeni kapı açabileceğiniz alanlar: " + lists(one, 4),
+        t("Birbirinize yeni kapı açabileceğiniz alanlar: {0}", [lists(one, 4)]),
       );
   }
   if (mode === "mind") {
     if (fa.open >= 3.7 && fb.open >= 3.7)
       strengths.push(
-        "İkiniz de fikrinizi sınamaya açıksınız: anlaşmazlık burada verimli olabilir.",
+        t(
+          "İkiniz de fikrinizi sınamaya açıksınız: anlaşmazlık burada verimli olabilir.",
+        ),
       );
     else if (fa.open && fb.open && Math.min(fa.open, fb.open) <= 2.7)
       frictions.push(
-        "Fikir ayrılıklarına yaklaşımınız farklı olabilir. Tartışmanın kazanmak için mi anlamak için mi olduğunu baştan konuşun.",
+        t(
+          "Fikir ayrılıklarına yaklaşımınız farklı olabilir. Tartışmanın kazanmak için mi anlamak için mi olduğunu baştan konuşun.",
+        ),
       );
     if (fa.nfc && fb.nfc && Math.abs(fa.nfc - fb.nfc) >= 1.5)
       frictions.push(
-        "Biriniz zor sorularla uğraşmaktan diğerinden çok daha fazla keyif alıyor. Sohbetin derinliğini ortak bir yerde buluşturmak gerekebilir.",
+        t(
+          "Biriniz zor sorularla uğraşmaktan diğerinden çok daha fazla keyif alıyor. Sohbetin derinliğini ortak bir yerde buluşturmak gerekebilir.",
+        ),
       );
   }
   if (mode === "project") {
@@ -276,26 +298,26 @@ export function compare(a, b, mode = "romantic") {
     if (ids.every((k) => fa.work[k] && fb.work[k])) {
       const mine = ids
         .filter((k) => fa.work[k] >= 4 && fb.work[k] <= 3)
-        .map((k) => roles[k]);
+        .map((k) => t.list("roles")[k]);
       const theirs = ids
         .filter((k) => fb.work[k] >= 4 && fa.work[k] <= 3)
-        .map((k) => roles[k]);
+        .map((k) => t.list("roles")[k]);
       if (mine.length && theirs.length)
         complements.push(
-          "Sen " +
-            lists(mine) +
-            " tarafında, o " +
-            lists(theirs) +
-            " tarafında daha güçlü: roller doğal olarak bölünebilir.",
+          t(
+            "Sen {0} tarafında, o {1} tarafında daha güçlü: roller doğal olarak bölünebilir.",
+            [lists(mine), lists(theirs)],
+          ),
         );
       const gap = ids
         .filter((k) => fa.work[k] <= 2 && fb.work[k] <= 2)
-        .map((k) => roles[k]);
+        .map((k) => t.list("roles")[k]);
       if (gap.length)
         frictions.push(
-          "İkinizin de az üstlendiği rol: " +
-            lists(gap) +
-            ". Bunu kimin yapacağını baştan kararlaştırın.",
+          t(
+            "İkinizin de az üstlendiği rol: {0}. Bunu kimin yapacağını baştan kararlaştırın.",
+            [lists(gap)],
+          ),
         );
       if (
         fa.work.ideas >= 4 &&
@@ -304,18 +326,19 @@ export function compare(a, b, mode = "romantic") {
         fb.work.build <= 3
       )
         frictions.push(
-          "İkiniz de fikir tarafındasınız; uygulamayı kim üstlenecek?",
+          t("İkiniz de fikir tarafındasınız; uygulamayı kim üstlenecek?"),
         );
     }
-    for (const [k, t] of [
-      ["time", "Haftalık ayırabileceğiniz zaman"],
-      ["horizon", "Projenin süresine dair beklentiniz"],
-      ["plan", "Plan yapma alışkanlığınız"],
+    for (const [k, label] of [
+      ["time", N_("Haftalık ayırabileceğiniz zaman")],
+      ["horizon", N_("Projenin süresine dair beklentiniz")],
+      ["plan", N_("Plan yapma alışkanlığınız")],
     ])
       if (fa.work[k] && fb.work[k] && Math.abs(fa.work[k] - fb.work[k]) >= 2)
-        frictions.push(t + " farklı. Başlamadan netleştirin.");
+        frictions.push(t("{0} farklı. Başlamadan netleştirin.", [t(label)]));
     const both = shared(fa.interests, fb.interests, intLabels);
-    if (both.length) strengths.push("Ortak alanlarınız: " + lists(both, 4));
+    if (both.length)
+      strengths.push(t("Ortak alanlarınız: {0}", [lists(both, 4)]));
   }
   const unknown = dims.filter((d) => d.score == null).map((d) => d.label);
   return {

@@ -18,3 +18,5 @@ CI/CD · GitHub Actions + Wrangler, Pages Direct Upload projesi korunur. ci.yml 
 
 
 Keşif sıralaması · core/cities.mjs il merkezlerinden yaklaşık mesafe tablosu üretir. D1 sırası (km, günlük başlangıcın gerisinde mi, UUID) ve aynı anahtarlı imleç, 40 kişilik pencereden önce uygulanır. Eşleşme hesabı 40 kişiyle sınırlıdır ancak sıralama etkin havuzu tarayabilir.
+
+Diller · core/i18n/ dil tablosu, çevirici ve dil paketleri (tr kaynak, en). Kaynak Türkçe metin anahtardır; istemci app/i18n.jsx ile çevirir, sunucu yalnız karşılaştırma açıklamalarını isteğin `lang` alanına göre üretir (core/i18n/server.mjs), hata metinlerini Türkçe döndürür. Madde katalogları dile göre ayrı, kimlik ve puanlama ortak. Herkese açık sayfalar /en önekiyle ayrı adreste; scripts/seo.mjs derlemede dil başına HTML yazar, Caddy {path}.html ile sunar. Profilde isteğe bağlı ISO ülke kodu (core/countries.mjs). Ayrıntı I18N.md.

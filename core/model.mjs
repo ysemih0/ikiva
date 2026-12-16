@@ -1,4 +1,5 @@
 import { big, mini, values, sections, group } from "./tr.mjs";
+import { N_ } from "./i18n/index.mjs";
 // Single source of the matching model. MATCHING_ALGORITHM.md explains every constant.
 // tr-2: katalog 7–13. gruplarla genişledi; 0–6. grupların madde kimlikleri ve metni aynı.
 export const config = {
@@ -12,22 +13,22 @@ const range = (g, list) =>
 // Each category is one mechanism. Weights are design hypotheses, not estimated effects.
 // Personality (group 0) and attachment (group 6) carry no weight: see BILIM.md.
 export const categories = [
-  { id: "values", label: "Temel değerler", weight: 15, keys: range(1) },
-  { id: "goals", label: "İlişki beklentileri", weight: 25, keys: range(2) },
+  { id: "values", label: N_("Temel değerler"), weight: 15, keys: range(1) },
+  { id: "goals", label: N_("İlişki beklentileri"), weight: 25, keys: range(2) },
   {
     id: "needs",
-    label: "Karşılıklı ihtiyaçlar",
+    label: N_("Karşılıklı ihtiyaçlar"),
     weight: 20,
     keys: range(4, [1, 2, 4, 5, 8, 9, 10, 11]),
   },
   {
     id: "talk",
-    label: "İletişim",
+    label: N_("İletişim"),
     weight: 10,
     keys: range(4, [0, 3, 6, 7]),
   },
-  { id: "mind", label: "Entelektüel paylaşım", weight: 15, keys: range(3) },
-  { id: "life", label: "Yaşam tarzı", weight: 15, keys: range(5) },
+  { id: "mind", label: N_("Entelektüel paylaşım"), weight: 15, keys: range(3) },
+  { id: "life", label: N_("Yaşam tarzı"), weight: 15, keys: range(5) },
 ];
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const harmonic = (x, y) => (x + y ? (2 * x * y) / (x + y) : 0);

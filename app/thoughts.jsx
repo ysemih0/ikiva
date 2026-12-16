@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { Quote, Pencil, Trash2, Flag } from "lucide-react";
 import { api } from "./api";
 import { prompts, promptText, limit, length } from "../core/thoughts.mjs";
+import { t } from "./i18n";
 
 // Düşünce kartları. Ölçüm değildir, eşleşme puanına girmez. Sorular core/thoughts.mjs.
 function Card({ prompt, body, children }) {
   return (
     <figure className="thought">
       <figcaption>
-        <Quote size={14} aria-hidden /> {promptText[prompt] || "Düşünce"}
+        <Quote size={14} aria-hidden /> {promptText[prompt] ? t(promptText[prompt]) : t("Düşünce")}
       </figcaption>
       <blockquote>{body}</blockquote>
       {children}
@@ -29,7 +30,7 @@ function Editor({ prompt, body, save, cancel, used }) {
       }}
     >
       <label>
-        Soru
+        {t("Soru")}
         <select
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -37,17 +38,17 @@ function Editor({ prompt, body, save, cancel, used }) {
           required
         >
           <option value="" disabled>
-            Bir soru seç
+            {t("Bir soru seç")}
           </option>
-          {free.map(([id, t]) => (
+          {free.map(([id, tv]) => (
             <option key={id} value={id}>
-              {t}
+              {t(tv)}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Yanıtın
+        {t("Yanıtın")}
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -55,21 +56,23 @@ function Editor({ prompt, body, save, cancel, used }) {
           minLength={2}
           maxLength={length}
           required
-          placeholder="Kısa, kendi cümlelerinle."
+          placeholder={t("Kısa, kendi cümlelerinle.")}
         />
       </label>
       <div className="between small muted">
-        <span>Sağlık, inanç, siyasi görüş veya iletişim bilgisi yazma.</span>
+        <span>
+          {t("Sağlık, inanç, siyasi görüş veya iletişim bilgisi yazma.")}
+        </span>
         <span>
           {text.length}/{length}
         </span>
       </div>
       <div className="row">
         <button className="primary" disabled={!q || text.trim().length < 2}>
-          Kaydet
+          {t("Kaydet")}
         </button>
         <button type="button" className="quiet" onClick={cancel}>
-          Vazgeç
+          {t("Vazgeç")}
         </button>
       </div>
     </form>
@@ -96,32 +99,35 @@ export function MyThoughts({ tell }) {
       fail(e);
     }
   }
-  if (!list) return <p className="muted small">Yükleniyor…</p>;
-  const used = list.map((t) => t.prompt);
+  if (!list) return <p className="muted small">{t("Yükleniyor…")}</p>;
+  const used = list.map((tv) => tv.prompt);
   return (
     <div className="stack">
-      {list.map((t) =>
-        edit === t.prompt ? (
+      {list.map((tv) =>
+        edit === tv.prompt ? (
           <Editor
-            key={t.prompt}
-            {...t}
+            key={tv.prompt}
+            {...tv}
             used={used}
             save={save}
             cancel={() => setEdit(null)}
           />
         ) : (
-          <Card key={t.prompt} {...t}>
+          <Card key={tv.prompt} {...tv}>
             <div className="row">
-              <button className="quiet small" onClick={() => setEdit(t.prompt)}>
-                <Pencil size={14} /> Düzenle
+              <button
+                className="quiet small"
+                onClick={() => setEdit(tv.prompt)}
+              >
+                <Pencil size={14} /> {t("Düzenle")}
               </button>
               <button
                 className="quiet small"
                 onClick={() =>
-                  confirm("Kart silinsin mi?") && save(t.prompt, "")
+                  confirm(t("Kart silinsin mi?")) && save(tv.prompt, "")
                 }
               >
-                <Trash2 size={14} /> Sil
+                <Trash2 size={14} /> {t("Sil")}
               </button>
             </div>
           </Card>
@@ -132,7 +138,7 @@ export function MyThoughts({ tell }) {
       ) : (
         list.length < limit && (
           <button className="outline" onClick={() => setEdit("new")}>
-            {list.length ? "Bir kart daha yaz" : "İlk kartını yaz"}
+            {list.length ? t("Bir kart daha yaz") : t("İlk kartını yaz")}
           </button>
         )
       )}
@@ -156,9 +162,9 @@ export function TheirThoughts({ id, name, tell }) {
   if (!list?.length) return null;
   return (
     <section className="stack thoughts">
-      <span className="kicker">{name} kendi cümleleriyle</span>
-      {list.map((t) => (
-        <Card key={t.prompt} {...t} />
+      <span className="kicker">{t("{0} kendi cümleleriyle", [name])}</span>
+      {list.map((tv) => (
+        <Card key={tv.prompt} {...tv} />
       ))}
       {report ? (
         <form
@@ -171,7 +177,7 @@ export function TheirThoughts({ id, name, tell }) {
               reason: e.target.reason.value,
             })
               .then(() => {
-                tell("Şikâyetin alındı. İnceleyeceğiz.");
+                tell(t("Şikâyetin alındı. İnceleyeceğiz."));
                 setReport(false);
               })
               .catch((x) => tell(x.message));
@@ -183,13 +189,13 @@ export function TheirThoughts({ id, name, tell }) {
             minLength={3}
             maxLength={350}
             rows={2}
-            placeholder="Kartlarda ne uygunsuz? Yalnız moderasyona gider."
+            placeholder={t("Kartlarda ne uygunsuz? Yalnız moderasyona gider.")}
           />
-          <button className="outline">Gönder</button>
+          <button className="outline">{t("Gönder")}</button>
         </form>
       ) : (
         <button className="quiet small" onClick={() => setReport(true)}>
-          <Flag size={14} /> Kartları şikâyet et
+          <Flag size={14} /> {t("Kartları şikâyet et")}
         </button>
       )}
     </section>
@@ -200,9 +206,9 @@ export function ModThoughts({ id, tell }) {
   const [list, setList] = useState(null);
   return list ? (
     list.length ? (
-      list.map((t) => <Card key={t.prompt} {...t} />)
+      list.map((tv) => <Card key={tv.prompt} {...tv} />)
     ) : (
-      <p className="muted">Kart artık yok.</p>
+      <p className="muted">{t("Kart artık yok.")}</p>
     )
   ) : (
     <button
@@ -213,7 +219,7 @@ export function ModThoughts({ id, tell }) {
           .catch((e) => tell(e.message))
       }
     >
-      Kartları gör
+      {t("Kartları gör")}
     </button>
   );
 }

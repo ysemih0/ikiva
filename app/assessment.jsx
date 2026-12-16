@@ -1,17 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  sections,
-  names,
-  intros,
-  hints,
-  priority,
-  mini,
-  values,
-  modular,
-  group,
-  scaleOf,
-  answerScales,
-} from "../core/tr.mjs";
+import { sections, mini, modular, group } from "../core/tr.mjs";
+import { t, N_, cat, LangSwitch } from "./i18n";
 import { SpecialConsent, specialKeys } from "./special";
 import { ArrowLeft, X } from "lucide-react";
 
@@ -24,7 +13,7 @@ const ids = (g, list) => list.map((i) => g + "-" + i);
 // Mini-IPIP is administered in its published interleaved order (E, A, C, N, I).
 export const core = [
   ...ids(2, [0, 1, 2, 3]),
-  ...[0, 1, 2, 3].flatMap((k) => mini.map((t) => "0-" + t[k])),
+  ...[0, 1, 2, 3].flatMap((k) => mini.map((tv) => "0-" + tv[k])),
   ...ids(1, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
   ...ids(4, [1, 2, 0, 7]),
   ...ids(5, [6, 5]),
@@ -38,99 +27,125 @@ export const modules = [
   {
     id: "thinking",
     kind: "self",
-    title: "Düşünme tarzı",
-    gain: "Düşünmekten keyif alma, merak ve fikir ayrılığına açıklık. Entelektüel uyum raporunu açar.",
+    title: N_("Düşünme tarzı"),
+    gain: N_(
+      "Düşünmekten keyif alma, merak ve fikir ayrılığına açıklık. Entelektüel uyum raporunu açar.",
+    ),
     keys: all(7),
     modes: ["mind"],
   },
   {
     id: "interests",
     kind: "self",
-    title: "İlgi alanları",
-    gain: "16 alanlık ilgi haritan. Arkadaşlık, entelektüel ve proje raporlarında ortak alanları gösterir.",
+    title: N_("İlgi alanları"),
+    gain: N_(
+      "16 alanlık ilgi haritan. Arkadaşlık, entelektüel ve proje raporlarında ortak alanları gösterir.",
+    ),
     keys: all(12),
     modes: ["friend", "mind", "project"],
   },
   {
     id: "humor",
     kind: "self",
-    title: "Mizah",
-    gain: "Seni neyin güldürdüğü. Arkadaşlık uyumunda en çok konuşulan boyutlardan biri.",
+    title: N_("Mizah"),
+    gain: N_(
+      "Seni neyin güldürdüğü. Arkadaşlık uyumunda en çok konuşulan boyutlardan biri.",
+    ),
     keys: all(10),
     modes: ["friend"],
   },
   {
     id: "aims",
     kind: "self",
-    title: "Yaşam amaçları",
-    gain: "İçsel ve dışsal amaçlarının dengesi. Arkadaşlık raporunda ortak amaçlarınızı gösterir.",
+    title: N_("Yaşam amaçları"),
+    gain: N_(
+      "İçsel ve dışsal amaçlarının dengesi. Arkadaşlık raporunda ortak amaçlarınızı gösterir.",
+    ),
     keys: all(11),
     modes: ["friend"],
   },
   {
     id: "work",
     kind: "self",
-    title: "Birlikte üretmek",
-    gain: "Projede hangi rolde güçlüsün, temponun ve taahhüdün nasıl. Proje partnerliği raporunu açar.",
+    title: N_("Birlikte üretmek"),
+    gain: N_(
+      "Projede hangi rolde güçlüsün, temponun ve taahhüdün nasıl. Proje partnerliği raporunu açar.",
+    ),
     keys: all(13),
     modes: ["project"],
   },
   {
     id: "inner",
     kind: "private",
-    title: "Duygular ve esneklik",
-    gain: "Zor duygularla nasıl çalıştığın. Yalnız sana görünür, hiçbir raporda kullanılmaz.",
+    title: N_("Duygular ve esneklik"),
+    gain: N_(
+      "Zor duygularla nasıl çalıştığın. Yalnız sana görünür, hiçbir raporda kullanılmaz.",
+    ),
     keys: all(8),
   },
   {
     id: "basics",
     kind: "private",
-    title: "Temel ihtiyaçlar",
-    gain: "Özerklik, yetkinlik ve bağlılık ihtiyaçların son haftalarda ne kadar karşılanıyor. Yalnız sana görünür.",
+    title: N_("Temel ihtiyaçlar"),
+    gain: N_(
+      "Özerklik, yetkinlik ve bağlılık ihtiyaçların son haftalarda ne kadar karşılanıyor. Yalnız sana görünür.",
+    ),
     keys: all(9),
   },
   {
     id: "big",
     kind: "self",
-    title: "Kişilik · tam profil",
-    gain: "Kısa formdan 50 maddelik IPIP ölçümüne geçersin. Puanların daha az ölçüm hatası taşır.",
+    title: N_("Kişilik · tam profil"),
+    gain: N_(
+      "Kısa formdan 50 maddelik IPIP ölçümüne geçersin. Puanların daha az ölçüm hatası taşır.",
+    ),
     keys: rest(0),
   },
   {
     id: "attach",
     kind: "private",
-    title: "Yakınlık eğilimin",
-    gain: "Yalnız sana görünür. Eşleşmeyi etkilemez, kendini gözlemlemen için.",
+    title: N_("Yakınlık eğilimin"),
+    gain: N_(
+      "Yalnız sana görünür. Eşleşmeyi etkilemez, kendini gözlemlemen için.",
+    ),
     keys: ids(6, [0, 1, 2, 3, 4, 5]),
   },
   {
     id: "needs",
     kind: "match",
-    title: "İhtiyaçlar ve iletişim",
-    gain: "Yakınlık, destek, özel alan ve iletişim beklentilerin romantik uyuma eklenir.",
+    title: N_("İhtiyaçlar ve iletişim"),
+    gain: N_(
+      "Yakınlık, destek, özel alan ve iletişim beklentilerin romantik uyuma eklenir.",
+    ),
     keys: rest(4),
   },
   {
     id: "mind",
     kind: "match",
-    title: "Zihin ve sohbet",
-    gain: "Merak ve fikir paylaşımı beklentin romantik ve entelektüel uyumu açar.",
+    title: N_("Zihin ve sohbet"),
+    gain: N_(
+      "Merak ve fikir paylaşımı beklentin romantik ve entelektüel uyumu açar.",
+    ),
     keys: rest(3),
     modes: ["mind", "friend"],
   },
   {
     id: "life",
     kind: "match",
-    title: "Yaşam tarzı",
-    gain: "Gündelik alışkanlıkların. Romantik uyuma ve arkadaşlıkta sosyal ritme eklenir.",
+    title: N_("Yaşam tarzı"),
+    gain: N_(
+      "Gündelik alışkanlıkların. Romantik uyuma ve arkadaşlıkta sosyal ritme eklenir.",
+    ),
     keys: rest(5),
     modes: ["friend"],
   },
   {
     id: "future",
     kind: "match",
-    title: "Gelecek planları",
-    gain: "Uzak mesafe ve yaşamak istediğin yer ilişki beklentilerine eklenir.",
+    title: N_("Gelecek planları"),
+    gain: N_(
+      "Uzak mesafe ve yaşamak istediğin yer ilişki beklentilerine eklenir.",
+    ),
     keys: rest(2),
   },
 ];
@@ -150,17 +165,16 @@ export const resume = (p, keys) =>
     keys.findIndex((k) => !p.answers[k]?.x),
   );
 
-const often = answerScales.often;
-
 export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
   const [i, setI] = useState(at);
   const timer = useRef();
   const key = keys[i];
   const [g, n] = key.split("-").map(Number);
-  const [label, ...opts] = sections[g][n].split("|");
+  // Madde metni seçili dilde, kimlik (g-n) ve cevap sırası her dilde aynı.
+  const [label, ...opts] = cat().item(g, n).split("|");
   const r = p.answers[key] || {};
   const pair = g >= 2 && g <= 5;
-  const scale = g === 2 ? opts : scaleOf(g);
+  const scale = g === 2 ? opts : cat().scale(g);
   const [weight, setWeight] = useState(r.w || 1);
   useEffect(() => {
     setWeight(p.answers[key]?.w || 1);
@@ -204,7 +218,11 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
   return (
     <div className="test">
       <div className="testbar">
-        <button className="icon" aria-label="Geri" onClick={() => move(-1)}>
+        <button
+          className="icon"
+          aria-label={t("Geri")}
+          onClick={() => move(-1)}
+        >
           <ArrowLeft />
         </button>
         <div className="track">
@@ -213,21 +231,24 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
         <span className="count">
           {i + 1}/{keys.length}
         </span>
-        <button className="icon" aria-label="Kapat" onClick={onExit}>
+        <LangSwitch className="compact" />
+        <button className="icon" aria-label={t("Kapat")} onClick={onExit}>
           <X />
         </button>
       </div>
       <div className="qa" key={key}>
-        <span className="kicker">{names[g]}</span>
+        <span className="kicker">{cat().list("names")[g]}</span>
         <h2>{label}</h2>
         <p className="muted">
-          {i === 0 || group(keys[i - 1]) !== g ? intros[g] : hints[g]}
+          {i === 0 || group(keys[i - 1]) !== g
+            ? cat().list("intros")[g]
+            : cat().list("hints")[g]}
         </p>
         {ask ? (
           <SpecialConsent grant={grant} busy={busy} />
         ) : !pair ? (
           <div className="scale">
-            {scale.map((t, j) => (
+            {scale.map((tv, j) => (
               <button
                 key={j}
                 className={"opt" + (r.x === j + 1 ? " on" : "")}
@@ -236,54 +257,54 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
                   later();
                 }}
               >
-                {t}
+                {tv}
               </button>
             ))}
           </div>
         ) : (
           <>
-            <div className="rowlabel">Sen</div>
+            <div className="rowlabel">{t("Sen")}</div>
             <div className={"chips" + (g === 2 ? " wide" : "")}>
-              {scale.map((t, j) => (
+              {scale.map((tv, j) => (
                 <button
                   key={j}
                   className={"chip" + (r.x === j + 1 ? " on" : "")}
                   onClick={() => put({ x: j + 1 })}
                 >
-                  {t}
+                  {tv}
                 </button>
               ))}
             </div>
             <div className="rowlabel between">
-              <span>Karşındaki</span>
+              <span>{t("Karşındaki")}</span>
               <button
                 className={"weight w" + weight}
                 onClick={cycle}
-                title="Önem derecesini değiştir"
+                title={t("Önem derecesini değiştir")}
               >
-                {priority[weight]}
+                {cat().list("priority")[weight]}
               </button>
             </div>
             <div className={"chips" + (g === 2 ? " wide" : "")}>
-              {scale.map((t, j) => (
+              {scale.map((tv, j) => (
                 <button
                   key={j}
                   className={"chip" + (r.want === j + 1 ? " on" : "")}
                   onClick={() => want(j + 1)}
                 >
-                  {t}
+                  {tv}
                 </button>
               ))}
               <button
                 className={"chip ghost" + (r.x && !r.want ? " on" : "")}
                 onClick={() => want(0)}
               >
-                Fark etmez
+                {t("Fark etmez")}
               </button>
             </div>
             {weight === 3 && (
               <p className="note">
-                Kesin şart: buna uymayan kişiler sana hiç gösterilmez.
+                {t("Kesin şart: buna uymayan kişiler sana hiç gösterilmez.")}
               </p>
             )}
           </>
@@ -296,12 +317,12 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
           onClick={() => move(1)}
         >
           {i === keys.length - 1
-            ? "Bitir"
+            ? t("Bitir")
             : r.x || r.want
-              ? "İleri"
+              ? t("İleri")
               : locked
-                ? "Bunu seçmen lazım"
-                : "Atla"}
+                ? t("Bunu seçmen lazım")
+                : t("Atla")}
         </button>
       </div>
     </div>
@@ -311,22 +332,26 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
 // Text of an answer on the scale used for that item.
 export function answerText(key, v) {
   const [g, i] = key.split("-").map(Number);
-  return g === 2 ? sections[g][i].split("|")[v] : scaleOf(g)[v - 1];
+  return g === 2 ? cat().item(g, i).split("|")[v] : cat().scale(g)[v - 1];
 }
 export const itemLabel = (key) => {
   const [g, i] = key.split("-").map(Number);
-  return sections[g][i].split("|")[0];
+  return cat().item(g, i).split("|")[0];
 };
-export const valueName = (i) => values[i].split(" · ")[0];
+export const valueName = (i) => cat().item(1, i).split(" · ")[0];
 
 const groups = [
-  ["self", "Kendini keşfet", "Atlasına yeni bölgeler ekler."],
+  ["self", N_("Kendini keşfet"), N_("Atlasına yeni bölgeler ekler.")],
   [
     "private",
-    "Yalnız senin için",
-    "Kimseye gösterilmez, hiçbir uyum hesabına girmez.",
+    N_("Yalnız senin için"),
+    N_("Kimseye gösterilmez, hiçbir uyum hesabına girmez."),
   ],
-  ["match", "Romantik uyum için", "Keşifteki uyum analizini derinleştirir."],
+  [
+    "match",
+    N_("Romantik uyum için"),
+    N_("Keşifteki uyum analizini derinleştirir."),
+  ],
 ];
 export function Modules({ p, start, only }) {
   const mine = coreOf(p);
@@ -336,15 +361,15 @@ export function Modules({ p, start, only }) {
     return (
       <button key={m.id} className="item module" onClick={() => start(m.keys)}>
         <span className="grow">
-          <strong>{m.title}</strong>
-          <span className="muted small">{m.gain}</span>
+          <strong>{t(m.title)}</strong>
+          <span className="muted small">{t(m.gain)}</span>
         </span>
         <span className={n === m.keys.length ? "hot" : "muted"}>
           {n === m.keys.length
-            ? "Tamam"
+            ? t("Tamam")
             : n
               ? n + "/" + m.keys.length
-              : "~" + minutes(m.keys) + " dk"}
+              : t("~{0} dk", [minutes(m.keys)])}
         </span>
       </button>
     );
@@ -359,20 +384,20 @@ export function Modules({ p, start, only }) {
     <div className="stack">
       <button className="item module" onClick={() => start(core)}>
         <span className="grow">
-          <strong>Temel değerlendirme</strong>
+          <strong>{t("Temel değerlendirme")}</strong>
           <span className="muted small">
-            Hedefler, kısa kişilik formu, değerler ve temel ihtiyaçlar.
+            {t("Hedefler, kısa kişilik formu, değerler ve temel ihtiyaçlar.")}
           </span>
         </span>
         <span className={coreLeft ? "muted" : "hot"}>
-          {coreLeft ? answered(p, mine) + "/" + mine.length : "Tamam"}
+          {coreLeft ? answered(p, mine) + "/" + mine.length : t("Tamam")}
         </span>
       </button>
       {groups.map(([kind, title, note]) => (
         <div key={kind} className="stack tight">
           <div className="modhead">
-            <span className="kicker">{title}</span>
-            <span className="muted small">{note}</span>
+            <span className="kicker">{t(title)}</span>
+            <span className="muted small">{t(note)}</span>
           </div>
           {modules.filter((m) => m.kind === kind).map(row)}
         </div>

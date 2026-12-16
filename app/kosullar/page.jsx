@@ -1,73 +1,113 @@
 import { Brand } from "../home";
 import { Kunye, usePolicy } from "../kunye";
 import { terms } from "../../core/access.mjs";
-export const metadata = { title: "Kullanım Koşulları | İkiva" };
+import { t, N_, href, home, LangSwitch } from "../i18n";
+import { Translated } from "../kunye";
+export const metadata = { title: N_("Kullanım Koşulları | İkiva") };
 const sections = [
   [
-    "Hizmet",
+    N_("Hizmet"),
     [
-      "İkiva ücretsiz, bireysel olarak geliştirilen bir kişilik ve ilişki uyumu platformudur. Değerlendirme, uyum analizi, keşif, eşleşme ve mesajlaşma sunar.",
-      "Uyum endeksi, iki kişinin beyanlarının karşılıklı örtüşmesinin özetidir. İlişkinin tutacağına dair bir tahmin, psikolojik tanı veya profesyonel danışmanlık değildir. Bir eşleşme veya ilişki sonucu garanti etmeyiz.",
-      "Hizmet geliştirme aşamasındadır. Özellikleri değiştirebilir, geçici olarak durdurabilir veya makul bir süre önceden duyurarak sonlandırabiliriz.",
+      N_(
+        "İkiva ücretsiz, bireysel olarak geliştirilen bir kişilik ve ilişki uyumu platformudur. Değerlendirme, uyum analizi, keşif, eşleşme ve mesajlaşma sunar.",
+      ),
+      N_(
+        "Uyum endeksi, iki kişinin beyanlarının karşılıklı örtüşmesinin özetidir. İlişkinin tutacağına dair bir tahmin, psikolojik tanı veya profesyonel danışmanlık değildir. Bir eşleşme veya ilişki sonucu garanti etmeyiz.",
+      ),
+      N_(
+        "Hizmet geliştirme aşamasındadır. Özellikleri değiştirebilir, geçici olarak durdurabilir veya makul bir süre önceden duyurarak sonlandırabiliriz.",
+      ),
     ],
   ],
   [
-    "Kimler kullanabilir",
+    N_("Kimler kullanabilir"),
     [
-      "İkiva yalnız 18 yaşını doldurmuş kişiler içindir. Yaşını doğru beyan etmen gerekir.",
-      "Her kişi yalnız bir profil kullanır. Başkası adına veya sahte kimlikle profil açılamaz.",
+      N_(
+        "İkiva yalnız 18 yaşını doldurmuş kişiler içindir. Yaşını doğru beyan etmen gerekir.",
+      ),
+      N_(
+        "Her kişi yalnız bir profil kullanır. Başkası adına veya sahte kimlikle profil açılamaz.",
+      ),
     ],
   ],
   [
-    "Kurallar",
+    N_("Kurallar"),
     [
-      "Taciz, tehdit, nefret söylemi, ayrımcılık, müstehcenlik ve cinsel içerik paylaşılamaz.",
-      "Reşit olmayanlara ilişkin her türlü cinsel içerik kesinlikle yasaktır ve yetkili makamlara bildirilir.",
-      "Başkalarının kişisel verilerini, fotoğrafını veya yazışmalarını izinsiz paylaşamazsın. Reveal fotoğrafı sana ait olmalı ve seni göstermeli.",
-      "Reklam, dolandırıcılık, para isteme, toplu mesaj ve otomatik araçlarla kullanım yasaktır.",
-      "Hukuka aykırı içerik ve davranışlar yasaktır.",
+      N_(
+        "Taciz, tehdit, nefret söylemi, ayrımcılık, müstehcenlik ve cinsel içerik paylaşılamaz.",
+      ),
+      N_(
+        "Reşit olmayanlara ilişkin her türlü cinsel içerik kesinlikle yasaktır ve yetkili makamlara bildirilir.",
+      ),
+      N_(
+        "Başkalarının kişisel verilerini, fotoğrafını veya yazışmalarını izinsiz paylaşamazsın. Reveal fotoğrafı sana ait olmalı ve seni göstermeli.",
+      ),
+      N_(
+        "Reklam, dolandırıcılık, para isteme, toplu mesaj ve otomatik araçlarla kullanım yasaktır.",
+      ),
+      N_("Hukuka aykırı içerik ve davranışlar yasaktır."),
     ],
   ],
   [
-    "Şikâyet ve moderasyon",
+    N_("Şikâyet ve moderasyon"),
     [
-      "Kurallara aykırı bir profil, mesaj veya fotoğrafı uygulama içinden şikâyet edebilir ya da aşağıdaki iletişim adresine bildirebilirsin.",
-      "Şikâyetleri inceleriz. Gerekirse içeriği kaldırır, profili geçici olarak askıya alır veya kapatırız. Hukuka aykırı içerik bize bildirildiğinde 5651 sayılı Kanun uyarınca yayından kaldırılır.",
+      N_(
+        "Kurallara aykırı bir profil, mesaj veya fotoğrafı uygulama içinden şikâyet edebilir ya da aşağıdaki iletişim adresine bildirebilirsin.",
+      ),
+      N_(
+        "Şikâyetleri inceleriz. Gerekirse içeriği kaldırır, profili geçici olarak askıya alır veya kapatırız. Hukuka aykırı içerik bize bildirildiğinde 5651 sayılı Kanun uyarınca yayından kaldırılır.",
+      ),
     ],
   ],
   [
-    "Güvenliğin",
+    N_("Güvenliğin"),
     [
-      "Tanımadığın biriyle buluşurken kalabalık bir yer seç, bir yakınına haber ver ve kişisel bilgilerini aceleyle paylaşma.",
-      "Karşı tarafın ekran görüntüsü almasını teknik olarak engelleyemeyiz.",
+      N_(
+        "Tanımadığın biriyle buluşurken kalabalık bir yer seç, bir yakınına haber ver ve kişisel bilgilerini aceleyle paylaşma.",
+      ),
+      N_(
+        "Karşı tarafın ekran görüntüsü almasını teknik olarak engelleyemeyiz.",
+      ),
     ],
   ],
   [
-    "Hesabın sona ermesi",
+    N_("Hesabın sona ermesi"),
     [
-      "Profilini istediğin an profil sayfasından silebilirsin.",
-      "Bu koşulları ağır veya tekrar eden biçimde ihlal eden profilleri kapatabiliriz.",
-      "Kayıtsız profiller 30 gün kullanılmayınca silinir.",
+      N_("Profilini istediğin an profil sayfasından silebilirsin."),
+      N_(
+        "Bu koşulları ağır veya tekrar eden biçimde ihlal eden profilleri kapatabiliriz.",
+      ),
+      N_("Kayıtsız profiller 30 gün kullanılmayınca silinir."),
     ],
   ],
   [
-    "Sorumluluk",
+    N_("Sorumluluk"),
     [
-      "Hizmeti özenle sunarız, ancak kesintisiz veya hatasız çalışacağını taahhüt edemeyiz.",
-      "Üyelerin birbirleriyle paylaştıkları içerikten ve kendi aralarındaki ilişkilerden, kanunun izin verdiği ölçüde sorumlu değiliz. Kast ve ağır ihmalden doğan sorumluluk saklıdır.",
+      N_(
+        "Hizmeti özenle sunarız, ancak kesintisiz veya hatasız çalışacağını taahhüt edemeyiz.",
+      ),
+      N_(
+        "Üyelerin birbirleriyle paylaştıkları içerikten ve kendi aralarındaki ilişkilerden, kanunun izin verdiği ölçüde sorumlu değiliz. Kast ve ağır ihmalden doğan sorumluluk saklıdır.",
+      ),
     ],
   ],
   [
-    "Kişisel veriler",
+    N_("Kişisel veriler"),
     [
-      "Verilerini nasıl işlediğimizi aydınlatma metninde anlatıyoruz. Görmek istediğin cinsiyet ve ilişki modeli gibi hassas tercihler yalnız ayrıca verdiğin açık rızayla işlenir.",
+      N_(
+        "Verilerini nasıl işlediğimizi aydınlatma metninde anlatıyoruz. Görmek istediğin cinsiyet ve ilişki modeli gibi hassas tercihler yalnız ayrıca verdiğin açık rızayla işlenir.",
+      ),
     ],
   ],
   [
-    "Değişiklikler ve uygulanacak hukuk",
+    N_("Değişiklikler ve uygulanacak hukuk"),
     [
-      "Bu koşulları değiştirirsek önemli değişiklikleri bir sonraki girişinde gösterir ve onayını isteriz.",
-      "Bu koşullara Türkiye Cumhuriyeti hukuku uygulanır. Tüketici olarak kanunun sana tanıdığı başvuru yolları saklıdır.",
+      N_(
+        "Bu koşulları değiştirirsek önemli değişiklikleri bir sonraki girişinde gösterir ve onayını isteriz.",
+      ),
+      N_(
+        "Bu koşullara Türkiye Cumhuriyeti hukuku uygulanır. Tüketici olarak kanunun sana tanıdığı başvuru yolları saklıdır.",
+      ),
     ],
   ],
 ];
@@ -75,25 +115,29 @@ export default function Terms() {
   const info = usePolicy();
   return (
     <article className="doc stack">
-      <Brand />
-      <h2>Kullanım Koşulları</h2>
-      <p className="muted">İkiva · 18+ · Sürüm {terms}</p>
+      <div className="between">
+        <Brand />
+        <LangSwitch />
+      </div>
+      <h2>{t("Kullanım Koşulları")}</h2>
+      <p className="muted">{t("İkiva · 18+ · Sürüm {0}", [terms])}</p>
+      <Translated />
       <Kunye info={info} />
       {sections.map(([title, items]) => (
         <section key={title} className="stack">
-          <h3>{title}</h3>
-          {items.map((t) => (
-            <p key={t}>{t}</p>
+          <h3>{t(title)}</h3>
+          {items.map((tv) => (
+            <p key={tv}>{t(tv)}</p>
           ))}
         </section>
       ))}
       <p>
-        <a className="link" href="/gizlilik">
-          Aydınlatma metni
+        <a className="link" href={href("privacy")}>
+          {t("Aydınlatma metni")}
         </a>
       </p>
-      <a className="link" href="/">
-        Ana sayfa
+      <a className="link" href={home()}>
+        {t("Ana sayfa")}
       </a>
     </article>
   );
