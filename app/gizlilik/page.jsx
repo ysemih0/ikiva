@@ -17,7 +17,7 @@ export default function Privacy() {
     <article className="doc stack">
       <Brand />
       <h2>Kişisel verilerin işlenmesi</h2>
-      <p>İkiva · 18+ · {info?.notice || "13 Aralık 2026"}</p>
+      <p>İkiva · 18+ · {info?.notice || "16 Aralık 2026"}</p>
       {info?.controller && info?.contact ? (
         <p>
           Veri sorumlusu {info.controller}. Başvuru ve itiraz için{" "}
@@ -31,10 +31,9 @@ export default function Privacy() {
       )}
       <p>
         Formlardan elektronik olarak verdiğin bilgiler ve bağlantı sırasında
-        oluşan teknik kayıtlar işlenir. Sayfa istekleri IP adresi ve tarayıcı
-        bilgisiyle Cloudflare altyapısından geçer. Kullanıcı adı ve şifreyle
-        giriş bu işlemi ortadan kaldırmaz. Yaş beyanı kimlik doğrulaması
-        sağlamaz.
+        oluşan teknik kayıtlar işlenir. Sunucu, güvenlik amacıyla IP adresini,
+        istenen adresi ve tarayıcı bilgisini erişim kaydında yedi gün tutar. Yaş
+        beyanı kimlik doğrulaması sağlamaz.
       </p>
       <h3>Amaç ve hukuki dayanak</h3>
       <p>
@@ -71,16 +70,23 @@ export default function Privacy() {
         bazı tercihlerin çıkarılabilir. Keşfi kapatmak mevcut bağlantılarını
         sonlandırmaz. Davetler yedi gün geçerli ve ayrıca iptal edilebilir.
       </p>
-      <h3>Barındırma ve yurt dışına aktarım</h3>
+      <h3>Barındırma</h3>
       <p>
-        İkiva Cloudflare, Inc. altyapısında çalışır. Kayıtlı ya da kayıtsız
-        kullanımda; sayfa istekleri, oturum ve uygulama Cloudflare Pages ve
-        Workers, profil, cevap, fotoğraf ve mesajlar Cloudflare D1 veritabanı
-        üzerinden işlenir ve saklanır. Veritabanı Doğu Avrupa bölgesindedir.
-        Cloudflare'in küresel ağı nedeniyle istekler ve bu veriler Türkiye
-        dışındaki sunucularda işlenebilir. Cloudflare bu hizmeti veri işleyen
-        sıfatıyla, kendi veri işleme sözleşmesi kapsamında sunar. Yurt dışı
-        aktarımına ilişkin hukuki inceleme henüz tamamlanmadı.
+        İkiva, Sunucun Bilgi İletişim Teknolojileri (ViHyper) tarafından
+        İstanbul'daki veri merkezinde sağlanan sanal sunucuda çalışır. Profil,
+        cevap, fotoğraf, mesaj ve oturum kayıtları bu sunucuda saklanır ve
+        işlenir; sağlayıcı yalnızca altyapıyı sunar. Kişisel veriler yurt dışına
+        aktarılmaz. Alan adının DNS kaydı Cloudflare'de tutulur; bu kayıt
+        yalnızca adresin sunucuyu göstermesini sağlar, sayfa istekleri ve
+        veriler Cloudflare'den geçmez. Bağlantı Let's Encrypt sertifikasıyla
+        şifrelenir. Kaynak kodu GitHub'da tutulur ve kişisel veri içermez.
+        Hizmet 16 Aralık 2026'ya kadar Cloudflare, Inc. altyapısında çalıştı ve
+        o tarihe kadarki veriler Türkiye dışındaki sunucularda işlenmiş
+        olabilir. Bu veriler Türkiye'deki sunucuya taşındı. Taşıma sırasında
+        veritabanı kopyası şifreli bağlantıyla, yalnızca aktarım süresince
+        GitHub'ın yurt dışındaki geçici bir sunucusundan geçti ve orada
+        saklanmadı. Eski altyapıdaki kopyalar geçiş doğrulandıktan sonra
+        silinir.
       </p>
       <h3>Reveal fotoğrafı</h3>
       <p>
@@ -106,7 +112,8 @@ export default function Privacy() {
       <p>
         Hesap açık kaldıkça profil ve konuşmalar saklanır. Kendi verilerini
         indirip hesabı sildiğinde aktif veritabanındaki bağlantılı kayıtlar da
-        kaldırılır. Sağlayıcının yedekleri ayrı sürelere tabi olabilir.
+        kaldırılır. Veritabanının şifreli günlük yedekleri aynı sunucuda en çok
+        30 gün tutulur, sonra silinir.
       </p>
       <p>
         Keşif ve araştırma izinlerini profil sayfasından kapatabilirsin. Hesap
