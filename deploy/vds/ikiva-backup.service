@@ -1,0 +1,6 @@
+[Unit]
+Description=ikiva encrypted database backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ikiva-backup

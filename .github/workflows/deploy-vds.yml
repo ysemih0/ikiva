@@ -1,0 +1,57 @@
+name: Deploy VDS
+# Türkiye'deki sunucuya (ViHyper VDS) yayın: test, derleme, SSH ile sürüm yükleme,
+# sunucuda migration + yeniden başlatma + sağlık kontrolü; başarısızsa önceki sürüme döner.
+# Loglar herkese açık: kişisel veri veya sır yazdırmayın.
+on:
+  push:
+    branches: [cloudflare]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vds-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/cloudflare' && vars.VDS_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: vds
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx vite build
+      - name: Sürüm paketi
+        run: |
+          mkdir -p rel
+          cp -r dist worker core server drizzle wrangler.json package.json package-lock.json rel/
+          mkdir -p rel/deploy/vds && cp deploy/vds/settings.env rel/deploy/vds/
+          (cd rel && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+          tar -czf release.tgz -C rel .
+      - name: SSH
+        env:
+          KEY: ${{ secrets.VDS_SSH_KEY }}
+          HOST_KEY: ${{ secrets.VDS_HOST_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+      - name: Yükle ve etkinleştir
+        env:
+          HOST: ${{ vars.VDS_HOST }}
+        run: |
+          rel=${GITHUB_SHA}
+          ssh -o BatchMode=yes deploy@"$HOST" "mkdir -p /srv/ikiva/releases/$rel && tar -xzf - -C /srv/ikiva/releases/$rel" < release.tgz
+          ssh -o BatchMode=yes deploy@"$HOST" "sudo /usr/local/bin/ikiva-deploy $rel"
+      - name: Duman testi
+        if: vars.VDS_SITE_URL != ''
+        env:
+          SITE_URL: ${{ vars.VDS_SITE_URL }}
+        run: node scripts/smoke.mjs

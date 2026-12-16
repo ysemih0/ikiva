@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Turns off SSH password login, but only after a successful root login with a key was logged.
+set -euo pipefail
+if ! journalctl -u ssh --since "-7 days" --no-pager 2>/dev/null | grep -q "Accepted publickey for root"; then
+  echo "Kayıtlarda anahtarla başarılı root girişi yok. Önce yeni bir terminalde:"
+  echo "  ssh -i <özel-anahtar> root@<sunucu>"
+  echo "ile girin, sonra bu komutu o oturumda tekrar çalıştırın. Hiçbir şey değişmedi."
+  exit 1
+fi
+cat > /etc/ssh/sshd_config.d/10-ikiva.conf <<'SSHD'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+MaxAuthTries 4
+X11Forwarding no
+SSHD
+sshd -t
+systemctl reload ssh
+echo "Şifreyle SSH girişi kapatıldı. Mevcut oturumu kapatmadan önce yeni bir terminalde anahtarla girişi bir kez daha deneyin."

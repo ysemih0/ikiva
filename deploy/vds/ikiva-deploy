@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Called by the deploy user through sudo: activate an uploaded release, apply pending
+# migrations as the app user, restart, check health. Keeps the five newest releases.
+set -euo pipefail
+release=${1:?release id}
+[[ $release =~ ^[a-f0-9]{7,40}$ ]] || { echo "bad release id"; exit 1; }
+dir=/srv/ikiva/releases/$release
+test -f "$dir/server/node.mjs"
+previous=$(readlink -f /srv/ikiva/current || true)
+# Non-secret settings ship with the release; secrets in /etc/ikiva/env are never overwritten.
+if [ -f "$dir/deploy/vds/settings.env" ]; then
+  while IFS='=' read -r key value; do
+    [[ $key =~ ^(REGISTRATION)$ ]] || continue
+    grep -v "^$key=" /etc/ikiva/env > /etc/ikiva/env.new || true
+    printf '%s=%s\n' "$key" "$value" >> /etc/ikiva/env.new
+    install -m 640 -o root -g ikiva /etc/ikiva/env.new /etc/ikiva/env && rm -f /etc/ikiva/env.new
+  done < "$dir/deploy/vds/settings.env"
+fi
+if [ -f /var/lib/ikiva/ikiva.db ]; then
+  /usr/local/bin/ikiva-backup >/dev/null
+  runuser -u ikiva -- /usr/bin/node --disable-warning=ExperimentalWarning "$dir/server/migrate.mjs" /var/lib/ikiva/ikiva.db
+fi
+ln -sfn "$dir" /srv/ikiva/current.new && mv -T /srv/ikiva/current.new /srv/ikiva/current
+systemctl restart ikiva
+for i in $(seq 1 30); do
+  if curl -fsS http://127.0.0.1:8787/healthz >/dev/null; then
+    echo "release $release healthy"
+    ls -1dt /srv/ikiva/releases/* | tail -n +6 | grep -v "$dir" | xargs -r rm -rf
+    exit 0
+  fi
+  sleep 1
+done
+echo "health check failed, rolling back"
+if [ -n "$previous" ] && [ "$previous" != "$dir" ]; then
+  ln -sfn "$previous" /srv/ikiva/current.new && mv -T /srv/ikiva/current.new /srv/ikiva/current
+  systemctl restart ikiva
+fi
+exit 1
