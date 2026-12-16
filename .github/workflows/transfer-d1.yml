@@ -52,6 +52,6 @@ jobs:
           npx wrangler d1 export DB --remote --config wrangler.live.json --output "$f" > /dev/null
           echo "export bytes: $(stat -c %s "$f")"
           name=d1-$(date -u +%Y%m%dT%H%M%SZ).sql
-          scp -o BatchMode=yes -q "$f" deploy@"$HOST":/home/deploy/incoming/$name
+          ssh -o BatchMode=yes deploy@"$HOST" "cat > /home/deploy/incoming/$name" < "$f"
           shred -u "$f"
           ssh -o BatchMode=yes deploy@"$HOST" "sudo /usr/local/bin/ikiva-import /home/deploy/incoming/$name"
