@@ -7,7 +7,6 @@ import {
 } from "../core/access.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { check, initialProfile, service, sweep } from "../core/service.mjs";
-import { handover } from "./handover.mjs";
 const encoder = new TextEncoder();
 const bytes = (s) => encoder.encode(s);
 const toHex = (buf) =>
@@ -108,11 +107,6 @@ async function handle(req, env, ctx) {
   if (b.op === "logout") {
     if (hash) await sql("DELETE FROM sessions WHERE digest=?", hash).run();
     return respond({}, 200, "");
-  }
-  if (b.op === "handover") {
-    const sealed = await handover(env, b);
-    check(sealed, "Bulunamadı.", 404);
-    return respond(sealed);
   }
   if (typeof env.MODERATOR_HASH === "string")
     env = { ...env, MODERATOR_HASH: env.MODERATOR_HASH.trim().toLowerCase() };
