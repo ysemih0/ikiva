@@ -1,0 +1,31 @@
+[Unit]
+Description=ikiva application (Node.js)
+After=network.target
+
+[Service]
+Type=simple
+User=ikiva
+Group=ikiva
+WorkingDirectory=/srv/ikiva/current
+EnvironmentFile=/etc/ikiva/env
+Environment=NODE_ENV=production DB_FILE=/var/lib/ikiva/ikiva.db PORT=8787
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/node.mjs
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/ikiva
+UMask=0077
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Called by the deploy user through sudo with a Cloudflare D1 SQL export. Builds a new database,
+# verifies it, keeps the old file, swaps it in. Prints only table counts, never row content.
+set -euo pipefail
+umask 077
+src=${1:?export file}
+[[ $src == /home/deploy/incoming/* ]] || { echo "export must be in /home/deploy/incoming"; exit 1; }
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+new=/var/lib/ikiva/import-$stamp.db
+trap 'rm -f "$new" "$new-wal" "$new-shm"; shred -u "$src" 2>/dev/null || rm -f "$src"' EXIT
+sqlite3 "$new" < "$src"
+test "$(sqlite3 "$new" 'PRAGMA integrity_check')" = ok
+test -z "$(sqlite3 "$new" 'PRAGMA foreign_key_check')"
+for t in people credentials sessions actions chat photos reports links exposures outcomes limits d1_migrations; do
+  printf '%s=%s ' "$t" "$(sqlite3 "$new" "SELECT count(*) FROM $t" 2>/dev/null || echo -)"
+done
+echo
+# Migration history must come along, otherwise the next deploy would re-run old migrations.
+test "$(sqlite3 "$new" "SELECT count(*) FROM d1_migrations")" -ge 1
+sqlite3 "$new" 'PRAGMA journal_mode=WAL' >/dev/null
+chown ikiva:ikiva "$new"
+# The moderator account is identified by its public fingerprint, stored in the owner column.
+mod=$(sqlite3 "$new" "SELECT substr(owner,5) FROM people WHERE owner LIKE 'mod:%' LIMIT 1")
+if [ -n "$mod" ] && ! grep -q '^MODERATOR_HASH=' /etc/ikiva/env; then
+  printf 'MODERATOR_HASH=%s\n' "$mod" >> /etc/ikiva/env
+fi
+systemctl stop ikiva
+if [ -f /var/lib/ikiva/ikiva.db ]; then
+  sqlite3 /var/lib/ikiva/ikiva.db 'PRAGMA wal_checkpoint(TRUNCATE)' >/dev/null || true
+  mv /var/lib/ikiva/ikiva.db /var/lib/ikiva/before-import-$stamp.db
+  rm -f /var/lib/ikiva/ikiva.db-wal /var/lib/ikiva/ikiva.db-shm
+fi
+mv "$new" /var/lib/ikiva/ikiva.db
+trap 'shred -u "$src" 2>/dev/null || rm -f "$src"' EXIT
+systemctl start ikiva
+sleep 2
+curl -fsS http://127.0.0.1:8787/healthz >/dev/null && echo "import $stamp active"
