@@ -1,0 +1,476 @@
+.ik-page {
+  width: min(1120px, 90%);
+  margin: auto;
+  --sub: #c0bbb6;
+  --rule: #30302f;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.ik-page em {
+  font-style: normal;
+  color: var(--hot);
+}
+.ik-page :is(button, a, summary):focus-visible {
+  outline: 2px solid #ffc598;
+  outline-offset: 3px;
+}
+.ik-page a:not(.brand, .primary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  font-weight: 650;
+  font-size: 0.94rem;
+  min-height: 44px;
+}
+.ik-page a:not(.brand, .primary):hover,
+.ik-foot button:hover {
+  color: var(--hot2);
+}
+.ik-head,
+.ik-head nav,
+.ik-actions,
+.ik-foot {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.ik-head {
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.ik-head .outline {
+  padding: 9px 22px;
+  min-height: 44px;
+  border-radius: 28px;
+}
+.ik-intro,
+.ik-invite,
+.ik-faq,
+.ik-demo {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.16fr 1fr;
+  gap: 5%;
+}
+.ik-intro {
+  padding: clamp(46px, 6.6vw, 88px) 0;
+}
+.ik-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--hot2);
+  font-size: 0.73rem;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 800;
+}
+.ik-tag:before {
+  content: "";
+  height: 6px;
+  width: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.ik-page h1 {
+  font-size: clamp(2rem, 4.85vw, 3.8rem);
+  letter-spacing: -0.061em;
+  line-height: 1.09;
+  margin: 20px 0;
+}
+.ik-page h2 {
+  font-size: clamp(1.85rem, 3.2vw, 2.7rem);
+  letter-spacing: -0.05em;
+  margin: 12px 0 18px;
+  line-height: 1.1;
+}
+.ik-page h3 {
+  line-height: 1.2;
+  font-size: 1.4rem;
+}
+.ik-page p,
+.ik-page li {
+  color: var(--sub);
+  line-height: 1.6;
+}
+.ik-lead {
+  font-size: clamp(1rem, 1.42vw, 1.17rem);
+  max-width: 49ch;
+}
+.ik-actions {
+  margin: 28px 0 14px;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+.ik-page .primary {
+  padding: 15px 23px;
+  min-height: 52px;
+}
+.ik-page .ik-fine {
+  color: #aaa49e;
+  font-size: 0.87rem;
+}
+.ik-sample {
+  background:
+    radial-gradient(ellipse at 68% 32%, #321a11, transparent 58%), #151413;
+  border: 1px solid #3c332e;
+  border-radius: 26px;
+  padding: 20px;
+  min-width: 0;
+}
+.ik-switch {
+  display: flex;
+  margin: auto;
+  width: fit-content;
+  background: #0d0c0b;
+  border-radius: 30px;
+  padding: 4px;
+  border: 1px solid #38312e;
+}
+.ik-switch button {
+  font-size: 0.87rem;
+  padding: 8px 18px;
+  color: var(--sub);
+  border-radius: 24px;
+  min-height: 40px;
+}
+.ik-switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #171310;
+}
+.ik-art {
+  display: block;
+  width: 100%;
+  margin: 1% auto;
+  overflow: visible;
+}
+.ik-art g {
+  transition: transform 0.55s ease;
+  transform-box: view-box;
+}
+.ik-caption {
+  padding: 16px 6px 2px;
+  border-top: 1px solid #403732;
+}
+.ik-caption h3 {
+  margin: 7px 0;
+}
+.ik-caption p {
+  font-size: 0.94rem;
+  min-height: 4.8em;
+}
+.ik-section {
+  padding: clamp(40px, 6vw, 76px) 0;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 12px;
+}
+.ik-text {
+  max-width: 65ch;
+  font-size: 1.05rem;
+}
+.ik-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 18px;
+}
+.ik-options button {
+  border-radius: 26px;
+  border: 1px solid #413c38;
+  padding: 11px 18px;
+  min-height: 46px;
+  color: var(--sub);
+  font-size: 0.94rem;
+}
+.ik-options button:hover {
+  border-color: #9c735c;
+}
+.ik-options button[aria-pressed="true"] {
+  background: #2c190f;
+  border-color: var(--hot);
+  color: #ff9058;
+}
+.ik-demo {
+  border-radius: 22px;
+  border: 1px solid var(--rule);
+  background: #151514;
+  padding: clamp(22px, 3vw, 40px);
+}
+.ik-demo p,
+.ik-faq p,
+.ik-invite li p {
+  margin: 9px 0;
+}
+.ik-demo > div + div {
+  border-left: 1px solid #413a36;
+  padding-left: 9%;
+}
+.ik-demo > div + div p {
+  color: var(--ink);
+  font-size: 1.12rem;
+}
+.ik-demo a,
+.ik-faq a,
+.ik-method a:not(.brand, .primary) {
+  color: var(--hot2);
+}
+.ik-invite,
+.ik-faq {
+  grid-template-columns: 1fr 1.24fr;
+  gap: 9%;
+  align-items: start;
+}
+.ik-invite .primary {
+  margin-top: 24px;
+}
+.ik-invite ol {
+  counter-reset: steps;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ik-invite li {
+  position: relative;
+  padding-left: 54px;
+  counter-increment: steps;
+}
+.ik-invite li + li {
+  margin-top: 22px;
+}
+.ik-invite li:before {
+  content: "0" counter(steps);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--hot2);
+  font-weight: 750;
+  border: 1px solid #523728;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+}
+.ik-invite strong {
+  color: var(--ink);
+  font-size: 1.14rem;
+}
+.ik-faq details,
+.ik-method details {
+  border-bottom: 1px solid var(--rule);
+}
+.ik-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 18px 0;
+  list-style: none;
+}
+.ik-faq summary::-webkit-details-marker {
+  display: none;
+}
+.ik-faq svg {
+  flex: none;
+}
+.ik-faq [open] svg {
+  transform: rotate(45deg);
+  color: var(--hot);
+}
+.ik-foot {
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
+  flex-wrap: wrap;
+  color: var(--sub);
+}
+.ik-foot .brand {
+  margin-right: auto;
+  color: var(--ink);
+}
+.ik-foot button {
+  padding: 8px 0;
+  font-size: 0.94rem;
+}
+@media (max-width: 850px) {
+  .ik-intro,
+  .ik-demo,
+  .ik-invite,
+  .ik-faq {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .ik-page {
+    max-width: 610px;
+  }
+  .ik-intro {
+    padding: 40px 0;
+  }
+  .ik-page h1 {
+    font-size: clamp(1.86rem, 9.3vw, 3.6rem);
+  }
+  .ik-sample {
+    padding: 16px;
+  }
+  .ik-art {
+    max-width: 380px;
+  }
+  .ik-demo > div + div {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    padding: 20px 0 0;
+  }
+  .ik-demo {
+    gap: 15px;
+  }
+  .ik-foot {
+    gap: 4px 16px;
+  }
+}
+@media (max-width: 540px) {
+  .ik-head {
+    padding: 10px 0;
+    gap: 6px;
+  }
+  .ik-head nav {
+    gap: 12px;
+  }
+  .ik-head .outline {
+    padding: 8px 14px;
+    font-size: 0.9rem;
+  }
+  .ik-page .ik-head nav a {
+    font-size: 0.82rem;
+  }
+  .ik-actions {
+    margin: 22px 0 6px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ik-actions button,
+  .ik-invite button {
+    width: 100%;
+  }
+  .ik-fine {
+    text-align: center;
+  }
+  .ik-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ik-options button {
+    padding: 9px 4px;
+    gap: 5px;
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+  .ik-switch button {
+    font-size: 0.8rem;
+    padding: 8px 12px;
+  }
+  .ik-page .ik-tag {
+    font-size: 0.66rem;
+  }
+  .ik-caption {
+    padding-inline: 0;
+  }
+  .ik-page h3 {
+    font-size: 1.22rem;
+  }
+  .ik-foot .brand {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ik-art g {
+    transition: none;
+  }
+}
+.ik-method {
+  max-width: 820px;
+}
+.ik-method .ik-section {
+  padding: 42px 0;
+}
+.ik-method .ik-head + .ik-section,
+.ik-method main > .ik-section:first-child {
+  border: 0;
+}
+.ik-method p {
+  margin: 12px 0 18px;
+  line-height: 1.75;
+}
+.ik-method h3 {
+  margin: 30px 0 14px;
+  font-size: 1.24rem;
+}
+.ik-calc {
+  background: #161514;
+  border: 1px solid #393430;
+  padding: clamp(16px, 4vw, 36px);
+  border-radius: 24px;
+  margin: 20px 0;
+}
+.ik-calc h2 {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+.ik-calc aside {
+  padding: 16px 20px;
+  border-left: 3px solid var(--hot);
+  background: #241c17;
+}
+.ik-calc aside p,
+.ik-calc p:last-child {
+  margin-bottom: 0;
+}
+.ik-calc strong {
+  color: var(--ink);
+}
+.ik-weight {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 0.94rem;
+}
+.ik-weight > div {
+  background: #38332f;
+  height: 7px;
+  border-radius: 4px;
+}
+.ik-weight > div > div {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--hot);
+}
+.ik-weight b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ik-refs {
+  display: grid;
+  margin-bottom: 32px;
+}
+.ik-refs a {
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 0;
+  justify-content: space-between;
+}
+.ik-refs a:after {
+  content: "↗";
+}
+@media (max-width: 520px) {
+  .ik-weight {
+    grid-template-columns: minmax(0, 1.6fr) 0.7fr 36px;
+    gap: 6px;
+    font-size: 0.85rem;
+  }
+  .ik-method .ik-tag {
+    letter-spacing: 0.07em;
+  }
+}
