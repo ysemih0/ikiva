@@ -25,7 +25,7 @@ systemctl restart ikiva
 for i in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:8787/healthz >/dev/null; then
     echo "release $release healthy"
-    ls -1dt /srv/ikiva/releases/* | tail -n +6 | grep -v "$dir" | xargs -r rm -rf
+    ls -1dt /srv/ikiva/releases/* | tail -n +6 | { grep -v "$dir" || true; } | xargs -r rm -rf
     exit 0
   fi
   sleep 1
