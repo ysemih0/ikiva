@@ -27,6 +27,9 @@ export default {
   "Deneme üyeliği.": "Trial membership.",
   "Hesap aç.": "Create an account.",
   "Bekle…": "One moment…",
+  "Ana gezinme": "Main navigation",
+  "Bağlantı sorunu.": "Connection problem.",
+  "Kaydedildi.": "Saved.",
   "Sunucuya ulaşılamadı. Biraz sonra tekrar dene.":
     "Couldn't reach the server. Try again in a bit.",
   "Yeni kayıtlar şu an kapalı. Davet bağlantın varsa aşağıya yapıştır.":

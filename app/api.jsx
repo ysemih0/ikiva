@@ -13,6 +13,8 @@ export async function api(op, data = {}) {
       headers: { "content-type": "application/json", "x-ikiva": "1" },
       // lang: yalnız rapor açıklamalarının dili. Sunucu hata metinlerini Türkçe döndürür, burada çevrilir.
       body: JSON.stringify({ op, lang: lang(), ...data }),
+    }).catch(() => {
+      throw Error(t("Bağlantı sorunu."));
     });
     const v = await r.json().catch(() => ({ error: "Bağlantı sorunu." }));
     if (!r.ok)
@@ -25,7 +27,8 @@ export async function api(op, data = {}) {
     if (timer) clearTimeout(timer);
   }
 }
-export const initial = (name = "?") => name.slice(0, 1).toLocaleUpperCase(locales[lang()].tag);
+export const initial = (name = "?") =>
+  name.slice(0, 1).toLocaleUpperCase(locales[lang()].tag);
 export function Avatar({ q, big }) {
   return (
     <span className={"avatar tone" + (q.tone || 0) + (big ? " big" : "")}>

@@ -367,7 +367,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
           setBusy(true);
           try {
             await api("send", { id: chat.id, body });
-            setBody("");
+            setBody((current) => (current === body ? "" : current));
             merge(
               (await api("messages", { id: chat.id, since: last.current }))
                 .messages,
@@ -416,12 +416,13 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
 
 export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
   const [list, setList] = useState(null);
+  const [error, setError] = useState("");
   async function load() {
     try {
       setList((await api("matches")).list);
+      setError("");
     } catch (e) {
-      tell(e.message);
-      setList((x) => x || []);
+      setError(e.message);
     }
   }
   useEffect(() => {
@@ -453,9 +454,13 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
   return (
     <div className="page stack">
       <h1 className="title">{t("Mesajlar")}</h1>
-      {list === null ? (
-        <p className="muted">{t("Yükleniyor…")}</p>
-      ) : !list.length ? (
+      {error && <Retry error={error} load={load} />}
+      {list === null && !error && (
+        <p className="muted" role="status">
+          {t("Yükleniyor…")}
+        </p>
+      )}
+      {list?.length === 0 && !error && (
         <div className="empty">
           <p className="muted">
             {t("İkiniz de beğendiğinizde sohbet burada açılır.")}
@@ -464,7 +469,8 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
             {t("Kaydırmaya git")}
           </button>
         </div>
-      ) : (
+      )}
+      {!!list?.length && (
         <div className="list">
           {list.map((q) => (
             <button key={q.id} className="item" onClick={() => setOpen(q)}>
@@ -497,15 +503,28 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
   );
 }
 
+function Retry({ error, load }) {
+  return (
+    <div className="panel stack">
+      <p role="status">{error}</p>
+      <button className="outline" onClick={load}>
+        {t("Tekrar dene")}
+      </button>
+    </div>
+  );
+}
+
 export function Invites({ tell, token, back, p, start, hint }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState("friend");
+  const [error, setError] = useState("");
   async function load() {
     try {
       setData(await api("links"));
+      setError("");
     } catch (e) {
-      tell(e.message);
+      setError(e.message);
     }
   }
   useEffect(() => {
@@ -579,6 +598,12 @@ export function Invites({ tell, token, back, p, start, hint }) {
           </button>
         </section>
       )}
+      {error && <Retry error={error} load={load} />}
+      {!data && !error && (
+        <p className="muted" role="status">
+          {t("Yükleniyor…")}
+        </p>
+      )}
       {data?.list.map((l) => (
         <section className="panel stack" key={l.token}>
           <div className="between">
@@ -588,16 +613,31 @@ export function Invites({ tell, token, back, p, start, hint }) {
             </small>
           </div>
           {!l.summary ? (
-            <button
-              className="outline"
-              onClick={() =>
-                navigator.clipboard
-                  .writeText(url(l.token, l.mode))
-                  .then(() => tell(t("Bağlantı kopyalandı.")))
-              }
-            >
-              <Copy size={18} /> {t("Bağlantıyı kopyala")}
-            </button>
+            <>
+              <input
+                readOnly
+                aria-label={t("Davet bağlantısı")}
+                value={url(l.token, l.mode)}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <button
+                className="outline"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(url(l.token, l.mode));
+                    tell(t("Bağlantı kopyalandı."));
+                  } catch {
+                    tell(
+                      t(
+                        "Bağlantı otomatik kopyalanamadı. Adresi seçip kopyalayabilirsin.",
+                      ),
+                    );
+                  }
+                }}
+              >
+                <Copy size={18} /> {t("Bağlantıyı kopyala")}
+              </button>
+            </>
           ) : (
             <>
               <h3>{l.summary.name}</h3>

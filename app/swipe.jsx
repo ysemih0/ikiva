@@ -19,8 +19,8 @@ export function explain(r) {
   const known = r.parts.filter((x) => x.score != null);
   const strong = known.filter((x) => x.score >= 75).map((x) => t(x.label));
   const reasons = [
-    ...(r.shared || []).map(
-      (i) => t("İkinizin de öncelikli değeri: {0}", [valueName(i)]),
+    ...(r.shared || []).map((i) =>
+      t("İkinizin de öncelikli değeri: {0}", [valueName(i)]),
     ),
     ...r.notes
       .filter((n) => n.fit >= 0.75)
@@ -309,7 +309,6 @@ export function Deck({
   go,
   photo,
   mode = "romantic",
-  head,
   tune,
 }) {
   const romantic = mode === "romantic";
@@ -370,7 +369,19 @@ export function Deck({
   }
   useEffect(() => {
     const key = (e) => {
-      if (info || matched || e.target.closest("input,textarea")) return;
+      if (
+        info ||
+        matched ||
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.target.closest(
+          "button, a, input, select, textarea, [contenteditable], nav",
+        )
+      )
+        return;
       if (e.key === "ArrowRight") fling("like");
       if (e.key === "ArrowLeft") fling("pass");
     };
@@ -380,23 +391,24 @@ export function Deck({
   if (cards === null)
     return (
       <div className="deck">
-        {head}
-        <div className="center muted">{t("Yükleniyor…")}</div>
+        <div className="center muted" role="status">
+          {t("Yükleniyor…")}
+        </div>
       </div>
     );
   if (error && !cards.length)
     return (
-      <div className="empty">
-        {head}
-        <p>{error}</p>
-        <button className="outline" onClick={() => load(null)}>
-          {t("Tekrar dene")}
-        </button>
+      <div className="deck">
+        <div className="empty">
+          <p role="status">{error}</p>
+          <button className="outline" onClick={() => load(null)}>
+            {t("Tekrar dene")}
+          </button>
+        </div>
       </div>
     );
   return (
     <div className="deck">
-      {head}
       {tune && (
         <button className="link small tune" onClick={tune}>
           <Settings2 size={14} /> {t("{0} ayarları", [t(modes[mode].label)])}

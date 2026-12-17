@@ -358,6 +358,9 @@ details summary {
   display: flex;
   flex-direction: column;
 }
+.app-nav {
+  display: contents;
+}
 .app > main {
   flex: 1;
   display: flex;
@@ -575,11 +578,12 @@ details summary {
   flex-direction: column;
   min-height: 0;
   padding: 4px 14px 10px;
+  overflow-y: auto;
 }
 .stackarea {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-height: 160px;
 }
 .swipecard {
   position: absolute;
@@ -914,7 +918,9 @@ details summary {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 10px 10px;
+  padding-inline: max(10px, env(safe-area-inset-left))
+    max(10px, env(safe-area-inset-right));
   border-bottom: 1px solid var(--line);
 }
 .threadhead strong {
@@ -953,7 +959,9 @@ details summary {
 .composer {
   display: flex;
   gap: 8px;
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  padding: 10px max(12px, env(safe-area-inset-right))
+    calc(10px + env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
   border-top: 1px solid var(--line);
 }
 .composer input {
@@ -1298,34 +1306,40 @@ input[hidden] {
     max-width: 1080px;
     display: grid;
     grid-template-columns: 240px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: minmax(0, 1fr);
     border: 0;
   }
   .app.withnav.fixed {
     height: 100vh;
     height: 100dvh;
   }
-  .app.withnav > .top {
-    grid-column: 1;
-    grid-row: 1;
+  .app.withnav > .app-nav {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+  }
+  .app.withnav .top {
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
     padding: 26px 20px 18px;
-    border-right: 1px solid var(--line);
   }
   .app.withnav > main {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
     width: 100%;
     max-width: 620px;
     justify-self: center;
     padding-bottom: 0;
     min-height: 0;
   }
-  .app.withnav > .tabbar {
-    grid-column: 1;
-    grid-row: 2;
+  .app.withnav .tabbar {
     position: static;
     transform: none;
     width: auto;
@@ -1338,7 +1352,6 @@ input[hidden] {
     background: none;
     backdrop-filter: none;
     border-top: 0;
-    border-right: 1px solid var(--line);
   }
   .tabbar button {
     flex-direction: row;
@@ -2038,8 +2051,17 @@ input[hidden] {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 0 8px;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 500px;
+  padding: 6px 18px 8px;
   flex: none;
+}
+@media (max-width: 460px) {
+  .modetabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 }
 .modetabs::-webkit-scrollbar {
   display: none;

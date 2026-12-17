@@ -47,3 +47,9 @@ npm test 15/15: biçim reddi (PNG, bozuk base64), eşleşmeden önce reveal redd
 Yerel .dev.vars ve npm run db:local sonrasında npm run build:pages ve ardından Bash ile
 `npm run dev:pages -- --persist-to "$PWD/.wrangler/state"` çalıştır. Aynı yerel D1 dizinini kullan.
 127.0.0.1:8791 üzerinde 320×568 ve 390×844 dokunmatik görünümde ana eylemin kaydırmadan görünmesini, misafir formunu, 40 soru boyunca yatay taşma olmamasını ve sonuçların görünmesini denetle. Yatay 844×390 görünümde de düğmelere erişilebilmeli. Üretimde sentetik hesap açma.
+
+### Ekran ve etkileşim regresyonu · 17 Aralık 2026
+
+`npm run build:pages` ardından `python3 scripts/qa-responsive.py`. İsteğe bağlı Playwright kurulumu: `python3 -m pip install playwright` ve `python3 -m playwright install chromium webkit`. WebKit/iPhone görünümü için `python3 scripts/qa-responsive.py --engine webkit`. Betik yalnız 127.0.0.1:8791 adresinde, kendisinin açtığı geçici SQLite ve sentetik profillerle çalışır; bu port boş olmalıdır. WebKit ayrıca yerel 8792 portunu ve OpenSSL ile oluşturulan geçici HTTPS sertifikasını kullanır. Üretim hesabı ve tarayıcı profili kullanmaz.
+
+Masaüstü ve tablet dahil altı boyut; dil seçimi, giriş ve değerlendirme kaydırması, tüm keşif ayarlarına ve onay düğmelerine erişim, ayrı görünürlük onayı, profil taslağı, yeniden boyutlandırma, gerçek yerel sohbet ve iki taraflı davet kontrol edilir. Küçültülmüş sohbet görünümü klavye etkisini yaklaşık olarak sınar; iOS/Android sistem klavyesi, çentik ve işletim sistemi ana ekran kurulumu için fiziksel cihaz gerekir.
