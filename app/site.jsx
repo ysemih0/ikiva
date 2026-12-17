@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Layers,
   MessageCircle,
@@ -27,6 +27,8 @@ import { Place, placeText } from "./place";
 const me_ = [N_("Kadın"), N_("Erkek"), N_("İkili dışı"), N_("Söylemeyeyim")];
 const them = [N_("Kadınlar"), N_("Erkekler"), N_("İkili dışı")];
 const social = ["report", "swipe", "chats", "me"];
+const inviteFromHash = () =>
+  location.hash.match(/^#davet=([a-f0-9-]{36})(?:&tur=([a-z]{2,12}))?$/);
 
 export default function Site() {
   useLang();
@@ -44,6 +46,7 @@ export default function Site() {
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(0);
   const [chat, setChat] = useState(null);
+  const [profileEdits, setProfileEdits] = useState({});
   const wide = useWide();
   const [at, setAt] = useState(0);
   const [run, setRun] = useState(core);
@@ -52,6 +55,10 @@ export default function Site() {
     () => localStorage.getItem("ikiva-mode") || "romantic",
   );
   const [tuning, setTuning] = useState(false);
+  const [urlInvite, setUrlInvite] = useState(inviteFromHash);
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen, mode, lens, tuning, key]);
   const setLens = (m) => {
     localStorage.setItem("ikiva-mode", m);
     setLensState(m);
@@ -62,10 +69,7 @@ export default function Site() {
     timer = useRef(),
     chain = useRef(Promise.resolve()),
     toastTimer = useRef(),
-    hash = useRef(
-      location.hash.match(/^#davet=([a-f0-9-]{36})(?:&tur=([a-z]{2,12}))?$/),
-    ),
-    invite = useRef(hash.current?.[1] || "");
+    invite = useRef(urlInvite?.[1] || "");
   const p = user?.p;
   const signedIn = !!p;
   useEffect(() => {
@@ -73,6 +77,18 @@ export default function Site() {
       api("myphoto")
         .then((r) => setPhoto(r.photo))
         .catch(() => {});
+  }, [signedIn]);
+
+  // Pasting an invite into the currently open tab can change only the fragment.
+  useEffect(() => {
+    const update = () => {
+      const parsed = inviteFromHash();
+      setUrlInvite(parsed);
+      invite.current = parsed?.[1] || "";
+      if (parsed && signedIn) go("invite");
+    };
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
   }, [signedIn]);
 
   function tell(tv) {
@@ -83,7 +99,6 @@ export default function Site() {
   function go(s) {
     if (draft.current) flush().catch(() => {});
     setScreen(s);
-    window.scrollTo(0, 0);
   }
   function next(q) {
     if (invite.current) return "invite";
@@ -190,6 +205,9 @@ export default function Site() {
       const r = await api("special", { on, consent: on, rev: rev.current });
       rev.current = r.rev;
       setUser((u) => ({ ...u, p: r.p }));
+      if (!on) {
+        setProfileEdits(({ seek, ...rest }) => rest);
+      }
       tell(
         on
           ? t("Rızan kaydedildi.")
@@ -430,6 +448,7 @@ export default function Site() {
             : next(p),
     );
   let view;
+  let fixed = screen === "chats" && !!chat;
   if (screen === "about")
     view = (
       <About
@@ -487,12 +506,15 @@ export default function Site() {
       </div>
     );
   else if (screen === "swipe") {
-    const tabs = <ModeTabs value={lens} set={setLens} p={p} />;
+    const showDeck =
+      lens === "romantic"
+        ? p.visible
+        : p.circle?.modes?.includes(lens) && !tuning;
+    fixed = !!showDeck;
     const deck = (
       <Deck
         key={lens}
         mode={lens}
-        head={tabs}
         tune={lens === "romantic" ? null : () => setTuning(true)}
         photo={photo}
         p={p}
@@ -512,13 +534,13 @@ export default function Site() {
       setAt(0);
       go("test");
     };
-    view =
-      lens === "romantic" ? (
-        p.visible ? (
+    view = (
+      <>
+        <ModeTabs value={lens} set={setLens} p={p} />
+        {showDeck ? (
           deck
-        ) : (
+        ) : lens === "romantic" ? (
           <div className="page stack">
-            {tabs}
             <div className="empty">
               <h2>{t("Romantik keşif kapalı.")}</h2>
               <p className="muted">{t("Profilin şu an kimseye görünmüyor.")}</p>
@@ -530,22 +552,21 @@ export default function Site() {
               </button>
             </div>
           </div>
-        )
-      ) : p.circle?.modes?.includes(lens) && !tuning ? (
-        deck
-      ) : (
-        <div className="page stack">
-          {tabs}
-          <CircleSetup
-            p={p}
-            mode={lens}
-            busy={busy}
-            apply={circle}
-            start={startModule}
-            done={() => setTuning(false)}
-          />
-        </div>
-      );
+        ) : (
+          <div className="page stack">
+            <CircleSetup
+              key={lens}
+              p={p}
+              mode={lens}
+              busy={busy}
+              apply={circle}
+              start={startModule}
+              done={() => setTuning(false)}
+            />
+          </div>
+        )}
+      </>
+    );
   } else if (screen === "chats")
     view = (
       <Chats {...{ tell, go, photo, setPhoto }} open={chat} setOpen={setChat} />
@@ -574,7 +595,7 @@ export default function Site() {
       <Invites
         tell={tell}
         token={invite}
-        hint={hash.current?.[2]}
+        hint={urlInvite?.[2]}
         p={p}
         start={(k) => {
           setRun(k);
@@ -591,6 +612,8 @@ export default function Site() {
       <Me
         {...{ user, setUser, save, busy, tell, flush, photo, setPhoto, setKey }}
         special={special}
+        edits={profileEdits}
+        setEdits={setProfileEdits}
         go={(s, i = 0) => {
           setAt(i);
           go(s);
@@ -606,47 +629,42 @@ export default function Site() {
   // On wide screens the side rail stays visible while a thread is open.
   const nav = social.includes(screen) && !(screen === "chats" && chat && !wide);
   return (
-    <div
-      className={
-        "app" +
-        (nav ? " withnav" : "") +
-        (screen === "swipe" || (screen === "chats" && chat) ? " fixed" : "")
-      }
-    >
+    <div className={"app" + (nav ? " withnav" : "") + (fixed ? " fixed" : "")}>
       {nav && (
-        <header className="top">
-          <Brand />
-          {!user.username && (
-            <button className="pill" onClick={() => go("me")}>
-              {t("Misafir")}
-            </button>
-          )}
-        </header>
+        <div className="app-nav">
+          <header className="top">
+            <Brand />
+            {!user.username && (
+              <button className="pill" onClick={() => go("me")}>
+                {t("Misafir")}
+              </button>
+            )}
+          </header>
+          <nav className="tabbar" aria-label={t("Ana gezinme")}>
+            {[
+              ["report", Compass, t("Atlas")],
+              ["swipe", Layers, t("Keşfet")],
+              ["chats", MessageCircle, t("Mesajlar")],
+              ["me", User, t("Profil")],
+            ].map(([s, Icon, label]) => (
+              <button
+                key={s}
+                className={screen === s ? "on" : ""}
+                aria-current={screen === s ? "page" : undefined}
+                onClick={() => {
+                  if (s === "chats") setChat(null);
+                  go(s);
+                }}
+              >
+                <Icon size={22} aria-hidden="true" />
+                <span>{label}</span>
+                {s === "chats" && unread > 0 && <i className="dot">{unread}</i>}
+              </button>
+            ))}
+          </nav>
+        </div>
       )}
       <main>{view}</main>
-      {nav && (
-        <nav className="tabbar">
-          {[
-            ["report", Compass, t("Atlas")],
-            ["swipe", Layers, t("Keşfet")],
-            ["chats", MessageCircle, t("Mesajlar")],
-            ["me", User, t("Profil")],
-          ].map(([s, Icon, label]) => (
-            <button
-              key={s}
-              className={screen === s ? "on" : ""}
-              onClick={() => {
-                if (s === "chats") setChat(null);
-                go(s);
-              }}
-            >
-              <Icon size={22} />
-              <span>{label}</span>
-              {s === "chats" && unread > 0 && <i className="dot">{unread}</i>}
-            </button>
-          ))}
-        </nav>
-      )}
       {Toast}
     </div>
   );
@@ -718,14 +736,18 @@ function Join({
               <p className="muted">{t("Bekle…")}</p>
             ) : !allowed ? (
               <div className="stack">
-                <p className="muted">
+                <p className="muted" role="status">
                   {policy.unavailable
                     ? t("Sunucuya ulaşılamadı. Biraz sonra tekrar dene.")
                     : t(
                         "Yeni kayıtlar şu an kapalı. Davet bağlantın varsa aşağıya yapıştır.",
                       )}
                 </p>
-                {!policy.unavailable && (
+                {policy.unavailable ? (
+                  <button className="outline" onClick={loadPolicy}>
+                    {t("Tekrar dene")}
+                  </button>
+                ) : (
                   <form
                     className="row"
                     onSubmit={(e) => {
@@ -875,7 +897,7 @@ function Join({
                   )}
                   <button className="primary wide" disabled={busy}>
                     {busy
-                      ? "Bekle…"
+                      ? t("Bekle…")
                       : guest
                         ? t("Başla")
                         : login
@@ -1102,12 +1124,13 @@ function Me({
   setKey,
   start,
   special,
+  edits,
+  setEdits,
 }) {
   const p = user.p;
-  const [v, setV] = useState(p);
+  const v = { ...p, ...edits };
   const [claim, setClaim] = useState(false);
-  useEffect(() => setV(p), [p]);
-  const put = (k, x) => setV((o) => ({ ...o, [k]: x }));
+  const put = (k, x) => setEdits((o) => ({ ...o, [k]: x }));
   return (
     <div className="page stack">
       <section className="hero-me">
@@ -1198,6 +1221,7 @@ function Me({
           <button
             role="switch"
             aria-checked={p.visible}
+            aria-label={t("Keşifte görün")}
             className={"toggle" + (p.visible ? " on" : "")}
             disabled={busy}
             onClick={() =>
@@ -1225,7 +1249,14 @@ function Me({
         className="panel stack"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (await save(v, true)) tell("Kaydedildi.");
+          if (await save(v, true)) {
+            setEdits((current) =>
+              Object.fromEntries(
+                Object.entries(current).filter(([k, x]) => edits[k] !== x),
+              ),
+            );
+            tell(t("Kaydedildi."));
+          }
         }}
       >
         <strong>{t("Profil")}</strong>

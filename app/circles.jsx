@@ -43,11 +43,19 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
   const feeds = modules.filter((x) => x.modes?.includes(mode));
   const missing = feeds.filter((x) => x.keys.some((k) => !p.answers[k]?.x));
   const canSame = p.gender <= 2;
+  const validRange =
+    [+min, +max].every((n) => Number.isInteger(n) && n >= 18 && n <= 110) &&
+    +min <= +max;
   async function submit(on) {
     const list = new Set(base.modes || []);
     on ? list.add(mode) : list.delete(mode);
     const ok = await apply(
-      { modes: [...list], min: +min, max: +max, same: same && canSame },
+      {
+        modes: [...list],
+        min: on ? +min : base.min,
+        max: on ? +max : base.max,
+        same: (on ? same : base.same) && canSame,
+      },
       on && !active ? share : false,
     );
     if (ok) done?.();
@@ -78,8 +86,10 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
           {t("En küçük yaş")}
           <input
             type="number"
+            inputMode="numeric"
             min="18"
             max="110"
+            aria-invalid={!validRange}
             value={min}
             onChange={(e) => setMin(e.target.value)}
           />
@@ -88,13 +98,22 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
           {t("En büyük yaş")}
           <input
             type="number"
+            inputMode="numeric"
             min="18"
             max="110"
+            aria-invalid={!validRange}
             value={max}
             onChange={(e) => setMax(e.target.value)}
           />
         </label>
       </div>
+      {!validRange && (
+        <p className="small danger" role="status">
+          {t(
+            "18 ile 110 arasında bir yaş aralığı seç. İlk yaş, son yaştan büyük olamaz.",
+          )}
+        </p>
+      )}
       <label className="check">
         <input
           type="checkbox"
@@ -128,7 +147,7 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
       )}
       <button
         className="primary"
-        disabled={busy || (!active && !share) || +min > +max}
+        disabled={busy || (!active && !share) || !validRange}
         onClick={() => submit(true)}
       >
         {active ? t("Ayarları kaydet") : t("Bu modda görün")}

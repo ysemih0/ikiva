@@ -345,6 +345,14 @@
   .ik-page .ik-head nav a {
     font-size: 0.82rem;
   }
+  .ik-head .brand,
+  .ik-head nav .outline {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .ik-head .brand {
+    font-size: clamp(1.2rem, 5.2vw, 1.6rem);
+  }
   .ik-actions {
     margin: 22px 0 6px;
     flex-direction: column;

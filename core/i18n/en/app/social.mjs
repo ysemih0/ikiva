@@ -39,6 +39,10 @@ export default {
   örtüşme: "overlap",
   "Raporun tamamı": "Full report",
   "Tekrar dene": "Try again",
+  "18 ile 110 arasında bir yaş aralığı seç. İlk yaş, son yaştan büyük olamaz.":
+    "Choose an age range from 18 to 110. The first age cannot be higher than the last.",
+  "Bağlantı otomatik kopyalanamadı. Adresi seçip kopyalayabilirsin.":
+    "Could not copy the link automatically. You can select and copy the address.",
   "{0} ayarları": "{0} settings",
   "Reveal fotoğrafın yok. Eşleşmelerinde fotoğraf açılmaz.":
     "You don't have a reveal photo, so no photos will be revealed in your matches.",

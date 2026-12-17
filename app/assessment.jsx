@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sections, mini, modular, group } from "../core/tr.mjs";
 import { t, N_, cat, LangSwitch } from "./i18n";
 import { SpecialConsent, specialKeys } from "./special";
@@ -168,7 +168,12 @@ export const resume = (p, keys) =>
 export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
   const [i, setI] = useState(at);
   const timer = useRef();
+  const heading = useRef(null);
   const key = keys[i];
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [key]);
   const [g, n] = key.split("-").map(Number);
   // Madde metni seçili dilde, kimlik (g-n) ve cevap sırası her dilde aynı.
   const [label, ...opts] = cat().item(g, n).split("|");
@@ -238,7 +243,9 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
       </div>
       <div className="qa" key={key}>
         <span className="kicker">{cat().list("names")[g]}</span>
-        <h2>{label}</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          {label}
+        </h2>
         <p className="muted">
           {i === 0 || group(keys[i - 1]) !== g
             ? cat().list("intros")[g]
