@@ -48,3 +48,6 @@ yarn-error.log*
 /*.bundle
 /pages/dist/
 /pages/.wrangler/
+
+# Local-only Python browser QA cache
+__pycache__/

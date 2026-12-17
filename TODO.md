@@ -78,3 +78,5 @@
 
 - [x] Ana sayfada atlas ve ortak rapor örneği, davet adımları ve dört moda özel yöntem bağlantıları.
 - [ ] Gerçek telefonda davet ve yöntem sayfasını ilk kullanıcılarla dene.
+
+- [ ] E-posta doğrulamasını kamuya açmadan önce: belgelenmiş Türkiye SMTP altyapısı ve KVKK aktarım değerlendirmesi, DNS hizalaması, yetkili Gmail/Outlook kutularında başlık + gelen kutusu deneyi. `docs/EMAIL-OPERATIONS.md`. SMTP kabulü teslim kanıtı değildir.

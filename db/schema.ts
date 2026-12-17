@@ -200,3 +200,24 @@ export const erasures = table(
   },
   (t) => [index("erasure_at").on(t.at)],
 );
+// Authentication-only tables. No reversible mailbox or raw OTP enters the profile database.
+export const accountMail = table("account_mail", {
+  owner: text()
+    .primaryKey()
+    .references(() => credentials.owner, { onDelete: "cascade" }),
+  address_key: text().notNull().unique(),
+  verified_at: num().notNull(),
+});
+export const mailCodes = table(
+  "mail_codes",
+  {
+    ticket: text().primaryKey(),
+    purpose: text().notNull(),
+    address_key: text().notNull(),
+    binding: text().notNull(),
+    verifier: text().notNull(),
+    expires: num().notNull(),
+    attempts: num().notNull(),
+  },
+  (t) => [index("mail_code_expiry").on(t.expires)],
+);

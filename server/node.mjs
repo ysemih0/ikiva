@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { WebSocketServer } from "ws";
 import { open } from "./d1.mjs";
+import { createEmailAuth } from "./email-auth.mjs";
+import { createMailTransport } from "./mail-transport.mjs";
 import { limiter } from "./limits.mjs";
 import { timingSafeEqual } from "node:crypto";
 register("./loader.mjs", import.meta.url);
@@ -57,6 +59,7 @@ export const env = {
       "CONTROLLER_ADDRESS",
       "CONTACT",
       "QA_ONLY",
+      "EMAIL_AUTH",
     ]
       .filter((k) => process.env[k] !== undefined)
       .map((k) => [k, process.env[k]]),
@@ -65,6 +68,12 @@ export const env = {
   ROOM,
   ...limits,
 };
+if (env.AUTH_PEPPER?.length >= 32)
+  env.MAIL_ACCOUNT = createEmailAuth(
+    env.DB.sqlite,
+    env.AUTH_PEPPER,
+    createMailTransport(process.env),
+  );
 const ctx = { waitUntil: (p) => p?.catch?.(() => {}) };
 
 // Only Caddy talks to this port, so its X-Real-IP is trusted and any client copy is overwritten.
@@ -206,6 +215,7 @@ function daily() {
   if (next <= now) next.setUTCDate(next.getUTCDate() + 1);
   setTimeout(async () => {
     try {
+      env.MAIL_ACCOUNT?.prune(Date.now());
       console.log("sweep removed", await sweep(env.DB));
     } catch (e) {
       console.error("sweep failed", e?.name);
