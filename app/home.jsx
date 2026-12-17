@@ -185,7 +185,7 @@ const faq = [
   [
     N_("Kayıt olmadan kullanabilir miyim?"),
     N_(
-      "Evet. Profilin bu tarayıcının çerezine bağlı kalır. Çerezleri silersen profilin ve sohbetlerin de gider. İstediğin an kullanıcı adı ve şifre ekleyip kalıcı yapabilirsin.",
+      "Evet. Atlasını oluşturabilir, kartını indirebilir ve biriyle karşılaştırabilirsin. Misafir profiline erişim bu tarayıcıya bağlıdır. Çerezini silmeden önce kalıcı hesaba geçersen aynı verilerle başka cihazdan da giriş yapabilirsin.",
     ),
   ],
   [
@@ -277,8 +277,8 @@ export function Landing({ start }) {
                 "Partnerinle, arkadaşınla ya da bir projeye birlikte başlamak istediğin kişiyle deneyebilirsin. Keşfi açman gerekmiyor.",
               )}
             </p>
-            <button className="primary" onClick={() => start("guest")}>
-              {t("Atlasımla başla")} <ArrowRight size={18} />
+            <button className="primary" onClick={() => start("card")}>
+              {t("Uyum kartı oluştur")} <ArrowRight size={18} />
             </button>
           </div>
           <ol>

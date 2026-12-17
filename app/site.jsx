@@ -6,6 +6,9 @@ import {
   ArrowLeft,
   Download,
   Compass,
+  ArrowRight,
+  Link2,
+  ShieldCheck,
 } from "lucide-react";
 import { derive } from "../core/password.mjs";
 import { age } from "../core/model.mjs";
@@ -19,6 +22,7 @@ import { api, Avatar, live } from "./api";
 import { PhotoPicker } from "./photo";
 import { route, trialLink } from "../core/routes.mjs";
 import { KeyCard, Setup, Reset } from "./access";
+import { MailAuth, UsernameField, PasswordField } from "./email-auth";
 import { SpecialConsent } from "./special";
 import { terms as currentTerms } from "../core/access.mjs";
 
@@ -112,7 +116,7 @@ export default function Site() {
       .then(setPolicy)
       .catch(() => setPolicy({ open: false, unavailable: true }));
   }
-  function enter(r) {
+  function enter(r, intent) {
     rev.current = r.rev;
     // The moderator account has no profile; it only moderates.
     const staff = !!r.admin && !r.p.birth;
@@ -122,17 +126,30 @@ export default function Site() {
       admin: !!r.admin,
       staff,
       hidden: !!r.hidden,
+      emailVerified: r.emailVerified === true,
     });
     if (r.recovery) setKey(r.recovery);
     if (entry.register || entry.admin) history.replaceState(null, "", home());
     // Temel değerlendirmeyi bitirip keşfe çıkmamış kişi her açılışta yayın ekranına değil atlasına döner.
     const n = next(r.p);
+    const guestScreen =
+      !r.username && !staff && !r.p.visible && !invite.current
+        ? intent === "card"
+          ? "invite"
+          : intent === "guest"
+            ? "test"
+            : !r.p.city
+              ? "report"
+              : null
+        : null;
     setScreen(
       staff
         ? "moderation"
-        : n === "golive" && answered(r.p, coreOf(r.p)) === coreOf(r.p).length
-          ? "report"
-          : n,
+        : guestScreen
+          ? guestScreen
+          : n === "golive" && answered(r.p, coreOf(r.p)) === coreOf(r.p).length
+            ? "report"
+            : n,
     );
   }
   useEffect(() => {
@@ -299,28 +316,39 @@ export default function Site() {
     };
   }, [online]);
 
+  function baseFields(f) {
+    return {
+      notice: policy?.notice,
+      challenge: policy?.challenge,
+      website: f.get("website") || "",
+      adult: f.has("terms"),
+      informed: f.has("informed"),
+      terms: f.has("terms"),
+      trial: f.has("trial"),
+      invitation: policy?.invited ? entry.invitation : undefined,
+      setup: setup || undefined,
+      age: setup ? undefined : +f.get("age"),
+    };
+  }
   async function join(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
     try {
-      const base = {
-        notice: policy?.notice,
-        challenge: policy?.challenge,
-        website: f.get("website"),
-        adult: f.has("terms"),
-        informed: f.has("informed"),
-        terms: f.has("terms"),
-        trial: f.has("trial"),
-        invitation: policy?.invited ? entry.invitation : undefined,
-        setup: setup || undefined,
-        age: setup ? undefined : +f.get("age"),
-      };
-      if (mode === "guest")
+      const base = baseFields(f);
+      if (mode === "guest" || mode === "card")
         return enter(
           await api("guest", { ...base, name: f.get("name").trim() }),
+          mode,
         );
       const username = f.get("username").trim().toLowerCase();
+      if (mode === "login" && policy?.emailLogin && username.includes("@"))
+        return enter(
+          await api("loginEmail", {
+            email: username,
+            password: f.get("password"),
+          }),
+        );
       const { salt } = await api("salt", { username });
       const proof = await derive(f.get("password"), salt);
       enter(
@@ -381,7 +409,18 @@ export default function Site() {
           </div>
         ) : screen === "join" ? (
           <Join
-            {...{ mode, setMode, join, busy, policy, setup, loadPolicy, tell }}
+            {...{
+              mode,
+              setMode,
+              join,
+              busy,
+              policy,
+              setup,
+              loadPolicy,
+              tell,
+              enter,
+              baseFields,
+            }}
             back={() => {
               setSetup("");
               setScreen(entry.admin ? "admin" : "landing");
@@ -439,7 +478,7 @@ export default function Site() {
   // Atlastan açılan modül atlasa döner; temel değerlendirme eski akışı korur.
   const exitTest = () =>
     go(
-      run !== core
+      run !== core || (!user.username && !p.visible)
         ? "report"
         : p.visible
           ? "me"
@@ -610,7 +649,27 @@ export default function Site() {
   else
     view = (
       <Me
-        {...{ user, setUser, save, busy, tell, flush, photo, setPhoto, setKey }}
+        applyClaim={(r) => {
+          rev.current = r.rev;
+          setUser((u) => ({
+            ...u,
+            p: r.p,
+            username: r.username,
+            emailVerified: r.emailVerified === true,
+          }));
+        }}
+        {...{
+          user,
+          setUser,
+          save,
+          busy,
+          tell,
+          flush,
+          photo,
+          setPhoto,
+          setKey,
+          policy,
+        }}
         special={special}
         edits={profileEdits}
         setEdits={setProfileEdits}
@@ -682,6 +741,62 @@ function useWide() {
   return wide;
 }
 
+function SignupChoices({ policy, setup, guest }) {
+  return (
+    <>
+      {!setup && (
+        <label>
+          {t("Yaş")}
+          <input
+            name="age"
+            type="number"
+            inputMode="numeric"
+            required
+            min={18}
+            max={99}
+          />
+        </label>
+      )}
+      <label className="check">
+        <input name="terms" type="checkbox" required />
+        <span>
+          {rich(
+            t(
+              "18 yaşımı doldurdum, <a>Kullanım Koşullarını</a> kabul ediyorum.",
+            ),
+            {
+              a: (s) => (
+                <a href={href("terms")} target="_blank" className="link">
+                  {s}
+                </a>
+              ),
+            },
+          )}
+        </span>
+      </label>
+      <label className="check">
+        <input name="informed" type="checkbox" required />
+        <span>
+          {rich(t("<a>Aydınlatma metnini</a> okudum ve anladım."), {
+            a: (s) => (
+              <a href={href("privacy")} target="_blank" className="link">
+                {s}
+              </a>
+            ),
+          })}
+        </span>
+      </label>
+      {policy.invited && !guest && (
+        <label className="check">
+          <input name="trial" type="checkbox" required />
+          <span className="small">
+            {t("Kapalı teste kurgusal bilgilerle katılıyorum.")}
+          </span>
+        </label>
+      )}
+    </>
+  );
+}
 function Join({
   mode,
   setMode,
@@ -692,96 +807,248 @@ function Join({
   loadPolicy,
   tell,
   back,
+  enter,
+  baseFields,
 }) {
-  const [reset, setReset] = useState(false);
-  const [paste, setPaste] = useState("");
-  const guest = mode === "guest",
-    login = mode === "login";
+  const [reset, setReset] = useState(""),
+    [working, setWorking] = useState(false),
+    [paste, setPaste] = useState("");
+  const guest = mode === "guest" || mode === "card",
+    card = mode === "card",
+    login = mode === "login",
+    mail = policy?.emailAuth === true && !setup;
   useEffect(() => {
     loadPolicy();
   }, [mode]);
   const allowed =
     login || setup || policy?.open || (mode === "signup" && policy?.invited);
+  const locked = working || busy;
+  const change = (m) => {
+    setReset("");
+    setMode(m);
+  };
+  const sharedProps = { onBusy: setWorking };
   return (
-    <div className="app">
+    <div className="app auth-wrap">
       <div className="page join stack">
         <div className="pagehead">
-          <button className="icon" aria-label={t("Geri")} onClick={back}>
+          <button
+            className="icon"
+            aria-label={t("Geri")}
+            disabled={locked}
+            onClick={back}
+          >
             <ArrowLeft />
           </button>
           <Brand />
           <LangSwitch className="end" />
         </div>
-        {reset ? (
-          <Reset
-            api={api}
-            busy={busy}
-            act={(fn) => fn().catch((e) => tell(e.message))}
-            cancel={() => setReset(false)}
-          />
-        ) : (
-          <>
-            <h1 className="title">
-              {setup
-                ? t("Yönetici hesabı.")
-                : guest
-                  ? t("Hemen başla.")
-                  : login
-                    ? t("Tekrar hoş geldin.")
-                    : policy?.invited
-                      ? t("Deneme üyeliği.")
-                      : t("Hesap aç.")}
-            </h1>
-            {!policy ? (
-              <p className="muted">{t("Bekle…")}</p>
-            ) : !allowed ? (
-              <div className="stack">
-                <p className="muted" role="status">
-                  {policy.unavailable
-                    ? t("Sunucuya ulaşılamadı. Biraz sonra tekrar dene.")
-                    : t(
-                        "Yeni kayıtlar şu an kapalı. Davet bağlantın varsa aşağıya yapıştır.",
-                      )}
-                </p>
-                {policy.unavailable ? (
-                  <button className="outline" onClick={loadPolicy}>
-                    {t("Tekrar dene")}
+        <section className="auth-body stack">
+          <div className="kicker">
+            {guest ? t("Misafir · hesap gerekmez") : t("İkiva hesabı")}
+          </div>
+          <h1 className="title">
+            {setup
+              ? t("Yönetici hesabı.")
+              : reset
+                ? t("Şifremi unuttum")
+                : card
+                  ? t("Uyum kartı oluştur")
+                  : guest
+                    ? t("Hemen başla.")
+                    : login
+                      ? t("Tekrar hoş geldin.")
+                      : policy?.invited
+                        ? t("Deneme üyeliği.")
+                        : t("Hesap aç.")}
+          </h1>
+          {!guest && !setup && !reset && (
+            <div
+              className="auth-tabs"
+              role="group"
+              aria-label={t("Hesap işlemleri")}
+            >
+              <button
+                type="button"
+                disabled={locked}
+                aria-pressed={login}
+                onClick={() => change("login")}
+              >
+                {t("Giriş yap")}
+              </button>
+              <button
+                type="button"
+                disabled={locked}
+                aria-pressed={!login}
+                onClick={() => change("signup")}
+              >
+                {t("Kayıt ol")}
+              </button>
+            </div>
+          )}
+          {reset ? (
+            <>
+              {reset === "sent" ? (
+                <div className="stack" role="status">
+                  <p>
+                    {t("Şifren güncellendi. Yeni şifrenle giriş yapabilirsin.")}
+                  </p>
+                  <button className="primary" onClick={() => change("login")}>
+                    {t("Giriş yap")}
                   </button>
-                ) : (
-                  <form
-                    className="row"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const path = trialLink(paste, location.origin);
-                      if (path) location.assign(path);
-                      else tell(t("Bu bağlantı geçerli bir davet değil."));
-                    }}
+                </div>
+              ) : reset === "email" ? (
+                <>
+                  <p className="muted small">
+                    {t(
+                      "Kayıtlı adresine bir kod iste. Yeni şifreni belirlediğinde tüm açık oturumlar kapanır.",
+                    )}
+                  </p>
+                  <MailAuth
+                    purpose="reset"
+                    fields={(f) => ({
+                      challenge: policy?.challenge,
+                      website: f.get("website") || "",
+                    })}
+                    complete={() => setReset("sent")}
+                    {...sharedProps}
+                  />
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={locked}
+                    onClick={() => setReset("legacy")}
                   >
-                    <input
-                      value={paste}
-                      onChange={(e) => setPaste(e.target.value)}
-                      placeholder={t("Davet bağlantısı")}
-                      aria-label={t("Davet bağlantısı")}
-                    />
-                    <button className="outline">{t("Aç")}</button>
-                  </form>
-                )}
-              </div>
-            ) : (
-              <>
-                <p className="muted">
-                  {setup
-                    ? t("Bu hesap yalnız moderasyon ve üye daveti için.")
+                    {t("Eski hesabımın kurtarma anahtarını kullan")}
+                  </button>
+                  <button
+                    type="button"
+                    className="quiet"
+                    disabled={locked}
+                    onClick={() => change("login")}
+                  >
+                    {t("Girişe dön")}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {policy?.emailPaused && (
+                    <p className="mail-error" role="status">
+                      {t("E-posta ile kurtarma geçici olarak kullanılamıyor.")}
+                    </p>
+                  )}
+                  <p className="muted small">
+                    {t(
+                      "Bu yöntem, henüz e-posta bağlamamış eski hesaplar içindir.",
+                    )}
+                  </p>
+                  <Reset
+                    api={api}
+                    busy={locked}
+                    act={async (fn) => {
+                      setWorking(true);
+                      try {
+                        await fn();
+                      } catch (e) {
+                        tell(e.message);
+                      } finally {
+                        setWorking(false);
+                      }
+                    }}
+                    cancel={() => change("login")}
+                  />
+                  {mail && (
+                    <button
+                      className="link"
+                      disabled={locked}
+                      onClick={() => setReset("email")}
+                    >
+                      {t("E-posta kodu kullan")}
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          ) : !policy ? (
+            <p className="muted" role="status">
+              {t("Bekle…")}
+            </p>
+          ) : !setup && mode === "signup" && policy.emailPaused ? (
+            <p className="mail-error" role="status">
+              {t(
+                "E-posta doğrulaması geçici olarak kullanılamıyor. Kayıt için daha sonra tekrar dene; misafir olarak devam edebilirsin.",
+              )}
+            </p>
+          ) : !allowed ? (
+            <div className="stack">
+              <p className="muted" role="status">
+                {policy.unavailable
+                  ? t("Sunucuya ulaşılamadı. Biraz sonra tekrar dene.")
+                  : t(
+                      "Yeni kayıtlar şu an kapalı. Davet bağlantın varsa aşağıya yapıştır.",
+                    )}
+              </p>
+              {policy.unavailable ? (
+                <button className="outline" onClick={loadPolicy}>
+                  {t("Tekrar dene")}
+                </button>
+              ) : (
+                <form
+                  className="row"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const path = trialLink(paste, location.origin);
+                    if (path) location.assign(path);
+                    else tell(t("Bu bağlantı geçerli bir davet değil."));
+                  }}
+                >
+                  <input
+                    value={paste}
+                    onChange={(e) => setPaste(e.target.value)}
+                    placeholder={t("Davet bağlantısı")}
+                    aria-label={t("Davet bağlantısı")}
+                  />
+                  <button className="outline">{t("Aç")}</button>
+                </form>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="muted">
+                {setup
+                  ? t("Bu hesap yalnız moderasyon ve üye daveti için.")
+                  : card
+                    ? t(
+                        "E-posta gerekmez. Birini davet et; ikiniz de onayladığınızda ortak raporunuzu görün.",
+                      )
                     : guest
                       ? t(
-                          "Kayıt yok. Profilin bu tarayıcının çerezinde durur. Çerezleri silersen profilin ve sohbetlerin de silinir.",
+                          "E-posta gerekmez. Değerlendirmene başla; profilin keşifte görünmez.",
                         )
                       : login
-                        ? t("Kullanıcı adın ve şifrenle gir.")
-                        : t(
-                            "Kullanıcı adı, şifre, yaş. Hesap açınca bir kurtarma anahtarı alırsın.",
-                          )}
-                </p>
+                        ? policy.emailLogin
+                          ? t(
+                              "Kullanıcı adın veya doğrulanmış e-postan ve şifrenle gir.",
+                            )
+                          : t("Kullanıcı adın ve şifrenle gir.")
+                        : mail
+                          ? t(
+                              "Atlasın, kartların ve sohbetlerin aynı hesapta kalsın. E-postan diğer kişilere gösterilmez.",
+                            )
+                          : t(
+                              "Kullanıcı adı, şifre, yaş. Hesap açınca bir kurtarma anahtarı alırsın.",
+                            )}
+              </p>
+              {mode === "signup" && mail ? (
+                <MailAuth
+                  purpose="signup"
+                  fields={baseFields}
+                  complete={enter}
+                  {...sharedProps}
+                >
+                  <SignupChoices {...{ policy, setup, guest }} />
+                </MailAuth>
+              ) : (
                 <form key={mode} className="stack" onSubmit={join}>
                   <input
                     name="website"
@@ -802,101 +1069,48 @@ function Join({
                     </label>
                   ) : (
                     <>
-                      <label>
-                        {t("Kullanıcı adı")}
-                        <input
-                          name="username"
-                          required
-                          autoComplete="username"
-                          autoCapitalize="none"
-                          minLength={4}
-                          maxLength={26}
-                          pattern="[A-Za-z0-9_]{4,26}"
-                          title={t("4–26 karakter: harf, rakam, alt çizgi")}
-                        />
-                      </label>
-                      <label>
-                        {t("Şifre")}
-                        <input
-                          name="password"
-                          type="password"
-                          required
-                          minLength={8}
-                          maxLength={128}
-                          autoComplete={
-                            login ? "current-password" : "new-password"
-                          }
-                        />
-                      </label>
-                    </>
-                  )}
-                  {!login && (
-                    <>
-                      {!setup && (
+                      {login ? (
                         <label>
-                          {t("Yaş")}
+                          {policy.emailLogin
+                            ? t("E-posta veya kullanıcı adı")
+                            : t("Kullanıcı adı")}
                           <input
-                            name="age"
-                            type="number"
-                            inputMode="numeric"
+                            name="username"
                             required
-                            min={18}
-                            max={99}
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            maxLength={254}
                           />
                         </label>
+                      ) : (
+                        <UsernameField />
                       )}
-                      <label className="check">
-                        <input name="terms" type="checkbox" required />
-                        <span>
-                          {rich(
-                            t(
-                              "18 yaşımı doldurdum, <a>Kullanım Koşullarını</a> kabul ediyorum.",
-                            ),
-                            {
-                              a: (s) => (
-                                <a
-                                  href={href("terms")}
-                                  target="_blank"
-                                  className="link"
-                                >
-                                  {s}
-                                </a>
-                              ),
-                            },
-                          )}
-                        </span>
-                      </label>
-                      <label className="check">
-                        <input name="informed" type="checkbox" required />
-                        <span>
-                          {rich(
-                            t("<a>Aydınlatma metnini</a> okudum ve anladım."),
-                            {
-                              a: (s) => (
-                                <a
-                                  href={href("privacy")}
-                                  target="_blank"
-                                  className="link"
-                                >
-                                  {s}
-                                </a>
-                              ),
-                            },
-                          )}
-                        </span>
-                      </label>
-                      {policy.invited && !guest && (
-                        <label className="check">
-                          <input name="trial" type="checkbox" required />
-                          <span className="small">
-                            {t("Kapalı teste kurgusal bilgilerle katılıyorum.")}
-                          </span>
+                      {login ? (
+                        <label>
+                          {t("Şifre")}
+                          <input
+                            name="password"
+                            type="password"
+                            autoComplete="current-password"
+                            minLength={8}
+                            maxLength={128}
+                            required
+                          />
                         </label>
+                      ) : (
+                        <PasswordField />
                       )}
                     </>
                   )}
-                  <button className="primary wide" disabled={busy}>
-                    {busy
+                  {!login && <SignupChoices {...{ policy, setup, guest }} />}
+                  <button
+                    type="submit"
+                    className="primary wide"
+                    disabled={locked}
+                  >
+                    {locked
                       ? t("Bekle…")
                       : guest
                         ? t("Başla")
@@ -905,34 +1119,81 @@ function Join({
                           : t("Hesabı aç")}
                   </button>
                 </form>
-              </>
-            )}
-            {!setup && (
-              <div className="switch">
-                {!guest && policy?.open && (
-                  <button className="link" onClick={() => setMode("guest")}>
-                    {t("Kayıtsız devam et")}
-                  </button>
+              )}
+              {login && (
+                <button
+                  type="button"
+                  className="link"
+                  disabled={locked}
+                  onClick={() => setReset(mail ? "email" : "legacy")}
+                >
+                  {t("Şifremi unuttum")}
+                </button>
+              )}
+              {guest && (
+                <p className="auth-meta">
+                  <ShieldCheck size={18} />
+                  {t(
+                    "Bu profili aynı tarayıcıdan kullanırsın. Çerezlerini silmeden önce Profil’den kalıcı hesaba dönüştürebilirsin.",
+                  )}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+        {!setup &&
+          !reset &&
+          (guest ? (
+            <section className="auth-split stack">
+              <h3>{t("Bir hesabın olsun mu?")}</h3>
+              <p className="muted small">
+                {t(
+                  "Farklı cihazlardan giriş yapmak ve erişimini geri alabilmek için hesap kullan.",
                 )}
-                {mode !== "signup" && (
-                  <button className="link" onClick={() => setMode("signup")}>
-                    {t("Hesap aç")}
+              </p>
+              <button
+                className="outline"
+                disabled={locked}
+                onClick={() => change("login")}
+              >
+                {t("Giriş yap veya kayıt ol")}
+              </button>
+            </section>
+          ) : (
+            policy?.open && (
+              <section className="auth-split stack">
+                <h3>{t("Kayıt olmadan kullan")}</h3>
+                <div className="auth-choices">
+                  <button
+                    className="auth-choice"
+                    disabled={locked}
+                    onClick={() => change("guest")}
+                  >
+                    <Compass />
+                    <span>
+                      <strong>{t("Kişisel atlas")}</strong>
+                      <small>{t("Kendini tanı, atlas kartını indir.")}</small>
+                    </span>
+                    <ArrowRight size={16} />
                   </button>
-                )}
-                {!login && (
-                  <button className="link" onClick={() => setMode("login")}>
-                    {t("Giriş yap")}
+                  <button
+                    className="auth-choice"
+                    disabled={locked}
+                    onClick={() => change("card")}
+                  >
+                    <Link2 />
+                    <span>
+                      <strong>{t("Uyum kartı")}</strong>
+                      <small>
+                        {t("Birini davet et, ortak raporunuzu görün.")}
+                      </small>
+                    </span>
+                    <ArrowRight size={16} />
                   </button>
-                )}
-                {login && (
-                  <button className="link" onClick={() => setReset(true)}>
-                    {t("Şifremi unuttum")}
-                  </button>
-                )}
-              </div>
-            )}
-          </>
-        )}
+                </div>
+              </section>
+            )
+          ))}
       </div>
     </div>
   );
@@ -1112,6 +1373,8 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
 }
 
 function Me({
+  applyClaim,
+  policy,
   user,
   setUser,
   save,
@@ -1149,13 +1412,32 @@ function Me({
           <strong>{t("Misafir profilisin.")}</strong>
           <p className="small">
             {t(
-              "Her şey bu tarayıcının çerezinde. Çerezleri silersen ya da 30 gün girmezsen profilin, testin ve sohbetlerin silinir. Kullanıcı adı ve şifre eklersen kalıcı olur.",
+              "Misafir profiline bu tarayıcının çereziyle erişirsin. Çerezi silersen erişimini kaybedersin; 30 gün kullanılmayan misafir profili silinir. Kalıcı hesaba geçince atlasın, kartların ve sohbetlerin korunur.",
             )}
           </p>
-          {!claim ? (
+          {policy?.emailPaused ? (
+            <p className="mail-error" role="status">
+              {t(
+                "Kalıcı hesaba geçiş geçici olarak kullanılamıyor. Misafir profilinle devam edebilirsin.",
+              )}
+            </p>
+          ) : !claim ? (
             <button className="primary" onClick={() => setClaim(true)}>
               {t("Kalıcı yap")}
             </button>
+          ) : policy?.emailAuth ? (
+            <MailAuth
+              purpose="claim"
+              beforeFinish={flush}
+              fields={(f) => ({
+                challenge: policy.challenge,
+                website: f.get("website") || "",
+              })}
+              complete={(r) => {
+                applyClaim(r);
+                tell(t("Hesabın hazır. Artık her cihazdan girebilirsin."));
+              }}
+            />
           ) : (
             <form
               className="stack"
@@ -1420,7 +1702,38 @@ function Me({
         </a>
       </section>
 
-      {user.username && (
+      {user.username &&
+        policy?.emailAuth &&
+        (user.emailVerified ? (
+          <section className="panel auth-meta">
+            <ShieldCheck size={20} />
+            {t("E-postan doğrulandı. Adresin profilinde görünmez.")}
+          </section>
+        ) : (
+          <details className="panel">
+            <summary>{t("Kurtarma e-postası ekle")}</summary>
+            <div className="stack">
+              <p className="muted small">
+                {t(
+                  "Mevcut şifrenle bir adres bağla. Kodu doğrulayana kadar eski kurtarma anahtarın geçerli; ardından şifreni e-postayla yenilersin.",
+                )}
+              </p>
+              <MailAuth
+                purpose="link"
+                username={user.username}
+                fields={(f) => ({
+                  challenge: policy.challenge,
+                  website: f.get("website") || "",
+                })}
+                complete={() => {
+                  setUser((u) => ({ ...u, emailVerified: true }));
+                  tell(t("E-postan doğrulandı."));
+                }}
+              />
+            </div>
+          </details>
+        ))}
+      {user.username && !user.emailVerified && (
         <details className="panel">
           <summary>{t("Kurtarma anahtarını yenile")}</summary>
           <Reset

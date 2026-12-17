@@ -64,6 +64,13 @@
       "when": 1797404689570,
       "tag": "0008_sudden_marten_broadcloak",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797550914033,
+      "tag": "0009_verified_email",
+      "breakpoints": true
     }
   ]
 }

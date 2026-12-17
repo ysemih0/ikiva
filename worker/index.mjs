@@ -165,6 +165,10 @@ async function handle(req, env, ctx) {
     if (b.invitation) settings.invited = !!(await enrollment(b.invitation));
     return respond({
       ...settings,
+      emailAuth: !!env.MAIL_ACCOUNT?.enabled,
+      emailPaused: env.EMAIL_AUTH === "on" && !env.MAIL_ACCOUNT?.enabled,
+      emailLogin: !!env.MAIL_ACCOUNT,
+      mailProvider: env.MAIL_ACCOUNT?.providerNotice,
       challenge: env.AUTH_PEPPER ? [now, await stamp(now)] : null,
     });
   }
@@ -181,6 +185,36 @@ async function handle(req, env, ctx) {
       400,
     );
   };
+  const mail = env.MAIL_ACCOUNT;
+  if (["emailStart", "emailFinish", "loginEmail"].includes(b.op)) {
+    check(
+      mail && env.AUTH_PEPPER?.length >= 32,
+      "E-posta gönderimi şu an kullanılamıyor.",
+      503,
+    );
+    const context = {
+      ip,
+      hash,
+      fresh,
+      enrollment,
+      settings,
+      wait: (p) => ctx.waitUntil(p),
+    };
+    if (b.op === "loginEmail") {
+      Object.assign(b, await mail.login(b, context), { op: "login" });
+    } else {
+      const { data, token: sessionToken } = await mail[
+        b.op === "emailStart" ? "start" : "finish"
+      ](b, context);
+      return respond(data, 200, sessionToken);
+    }
+  }
+  if (
+    ((b.op === "signup" && !b.setup) || b.op === "claim") &&
+    (mail?.enabled || env.EMAIL_AUTH === "on")
+  ) {
+    check(false, "Devam etmek için e-posta adresini doğrula.", 409);
+  }
   // A guest is a profile reachable only through its session cookie. It has no credentials row.
   if (b.op === "guest") {
     check(
@@ -272,6 +306,11 @@ async function handle(req, env, ctx) {
         user,
       ).first();
       const old = parseVerifier(row?.verifier);
+      check(
+        !mail?.verified(row?.owner),
+        "Kullanıcı adı veya doğrulama bilgisi yanlış.",
+        401,
+      );
       const reset = b.op === "recover";
       const ok = reset
         ? hex64(b.recovery) &&
@@ -424,7 +463,15 @@ async function handle(req, env, ctx) {
       throw e;
     }
     return respond(
-      { p, rev, hidden, username: user, admin: moderator(owner), recovery },
+      {
+        p,
+        rev,
+        hidden,
+        username: user,
+        emailVerified: mail?.verified(owner) || false,
+        admin: moderator(owner),
+        recovery,
+      },
       200,
       session,
     );
@@ -524,7 +571,10 @@ async function handle(req, env, ctx) {
     now,
     events,
   );
-  if (b.op === "me") result.username = session.username || null;
+  if (b.op === "me") {
+    result.username = session.username || null;
+    result.emailVerified = mail?.verified(session.owner) || false;
+  }
   return respond(result, 200, b.op === "delete" ? "" : renew);
 }
 export default {

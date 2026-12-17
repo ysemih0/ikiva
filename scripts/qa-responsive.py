@@ -59,11 +59,7 @@ def prepare(page, name):
     # The server rejects registration challenges younger than 1.5 seconds.
     page.wait_for_timeout(1550)
     page.get_by_role("button", name="Başla", exact=True).click()
-    expect(page.get_by_text("Seni tanıyalım.")).to_be_visible()
-    city = page.locator("input[list=cities]")
-    city.fill("Kocaeli")
-    city.press("Tab")
-    page.get_by_role("button", name="Devam", exact=True).press("Enter")
+    # Guest self-assessment does not require social/discovery settings such as city.
     expect(page.locator(".test")).to_be_visible()
 
 
@@ -95,7 +91,7 @@ def seed(page):
         f"{g}-{i}": {"x": 1 if g == 2 else 4}
         for g, count in enumerate(json.loads(keys)) for i in range(count) if (g, i) != (2, 3)
     }
-    call(page, "save", p={**profile["p"], "answers": answers}, rev=profile["rev"])
+    call(page, "save", p={**profile["p"], "city": "Kocaeli", "answers": answers}, rev=profile["rev"])
     page.reload()
     expect(page.locator(".atlas")).to_be_visible()
 
@@ -221,7 +217,7 @@ def registration(browser):
         page.locator(".ik-head .outline").click()
         page.locator("[name=username]").fill("yerel_test")
         page.locator("[name=password]").fill(password)
-        page.get_by_role("button", name="Giriş yap", exact=True).click()
+        page.locator("form").get_by_role("button", name="Giriş yap", exact=True).click()
         expect(page.get_by_text("Seni tanıyalım.")).to_be_visible()
         print("PASS registered signup, recovery key, login at 320px", flush=True)
 

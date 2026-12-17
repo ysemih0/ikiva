@@ -21,7 +21,12 @@ const walk = (dir) =>
   });
 
 // Kullanıcıya görünen sunucu metinleri: bu çağrıların ikinci (check/valid) argümanı.
-const serverFiles = ["core/service.mjs", "worker/index.mjs", "server/node.mjs"];
+const serverFiles = [
+  "core/service.mjs",
+  "worker/index.mjs",
+  "server/node.mjs",
+  "server/email-auth.mjs",
+];
 
 export function extract() {
   const keys = new Map();

@@ -1,6 +1,24 @@
 // Sunucunun döndürdüğü Türkçe hata ve durum metinleri. Sunucu Türkçe yanıt verir,
 // istemci bu sözlükle geçerli dile çevirir (app/api.jsx).
 export default {
+  "Kod geçersiz veya süresi dolmuş.": "The code is incorrect or has expired.",
+  "Çok fazla istek. Bir süre sonra tekrar dene.":
+    "Too many requests. Try again in a little while.",
+  "Geçerli bir e-posta adresi yaz.": "Enter a valid email address.",
+  "Şifre 8–128 karakter olmalı.": "Use a password of 8 to 128 characters.",
+  "Misafir profiline yeniden giriş yap.":
+    "Open the browser session that owns your guest profile.",
+  "Önce mevcut profilden çık veya profilini hesaba dönüştür.":
+    "First sign out or convert your current guest profile into an account.",
+  "E-posta gönderimi şu an kullanılamıyor.":
+    "Email delivery is currently unavailable.",
+  "Kalıcı olarak erişebildiğin bir e-posta adresi kullan.":
+    "Use an email address you can access long term.",
+  "Hesap oluşturulamadı. Kullanıcı adını veya doğrulama bilgilerini kontrol et.":
+    "Could not create the account. Check the username and verification details.",
+  "Devam etmek için e-posta adresini doğrula.":
+    "Verify your email address to continue.",
+
   "Yaş aralığını kontrol et.": "Check the age range.",
   "Önce bir partner tercihi seç.": "Choose who you'd like to meet first.",
   "Keşif için şehir ve ilişki amacı gerekli.":

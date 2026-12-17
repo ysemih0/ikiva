@@ -1,6 +1,6 @@
 import { Brand } from "../home";
 import { Kunye, Translated, usePolicy } from "../kunye";
-import { t, N_, rich, href, home, LangSwitch } from "../i18n";
+import { t, N_, rich, href, home, lang, LangSwitch } from "../i18n";
 export const metadata = { title: N_("Gizlilik | İkiva") };
 const retention = [
   [
@@ -97,7 +97,7 @@ export default function Privacy() {
         </li>
         <li>
           {t(
-            "Hesap: kullanıcı adı, şifreden cihazında türetilen doğrulama kaydı, kurtarma anahtarının özeti, oturum çerezi. Şifrenin kendisi sunucuya gelmez.",
+            "Hesap: kullanıcı adı, şifre doğrulayıcısı ve oturum çerezi. Eski hesaplarda kurtarma anahtarının özeti bulunabilir. E-posta ile girişte ve e-posta koduyla şifre yenilerken şifre, şifreli bağlantıdan İkiva sunucusuna iletilir. Şifrenin kendisi kaydedilmez.",
           )}
         </li>
         <li>
@@ -166,9 +166,24 @@ export default function Privacy() {
       </ul>
       <p>
         {t(
-          "Kişisel veriler yurt dışına aktarılmaz. Alan adının DNS kaydı Cloudflare'de tutulur, sayfa istekleri ve veriler Cloudflare'den geçmez. Kaynak kodu GitHub'da tutulur ve kişisel veri içermez. Hizmet 16 Aralık 2026'ya kadar Cloudflare, Inc. altyapısında çalıştı ve o tarihe kadarki veriler Türkiye dışındaki sunucularda işlenmiş olabilir. Bu veriler Türkiye'deki sunucuya taşındı. Taşıma sırasında veritabanı kopyası şifreli bağlantıyla, yalnız aktarım süresince GitHub'ın yurt dışındaki geçici bir sunucusundan geçti ve orada saklanmadı. Eski altyapıdaki kopyalar silinecek.",
+          "Uygulama veritabanı Türkiye’dedir. Alan adının DNS kaydı Cloudflare'de tutulur, sayfa istekleri ve veriler Cloudflare'den geçmez. Kaynak kodu GitHub'da tutulur ve kişisel veri içermez. Hizmet 16 Aralık 2026'ya kadar Cloudflare, Inc. altyapısında çalıştı ve o tarihe kadarki veriler Türkiye dışındaki sunucularda işlenmiş olabilir. Bu veriler Türkiye'deki sunucuya taşındı. Taşıma sırasında veritabanı kopyası şifreli bağlantıyla, yalnız aktarım süresince GitHub'ın yurt dışındaki geçici bir sunucusundan geçti ve orada saklanmadı. Eski altyapıdaki kopyalar silinecek.",
         )}
       </p>
+
+      <h3>{t("E-posta doğrulaması ve kurtarma")}</h3>
+      <p>
+        {t(
+          "E-posta doğrulaması etkin olduğunda girdiğin adres, hesap kurmak, doğrulamak ve erişimini geri kazandırmak için kullanılır (KVKK m.5/2-c). İkiva uygulama veritabanında adres yerine gizli anahtarla üretilen bir özet tutulur. Bu da kişisel veridir; diğer üyelere gösterilmez, profil silindiğinde silinir. Kodun kendisi kaydedilmez. 10 dakika sonra geçersiz olur; süre dolan kod kayıtları ve kişisel veri içerebilen geçici güvenlik sayaçları en geç bir sonraki günlük temizlikte silinir.",
+        )}
+      </p>
+      <p>
+        {t(
+          "Kod gönderiminde adres, tek kullanımlık kod, iletinin amacı ve teslimat bilgileri gönderim hizmeti ve seçtiğin posta kutusu sağlayıcısı tarafından işlenir. Bu bilgiler, sağlayıcıların ülkelerine ve alt işleyenlerine göre Türkiye dışında işlenebilir veya posta kutusunda ya da iletim günlüklerinde kalabilir. Psikolojik profil, test sonuçları, mesajlar ve partner tercihleri bu iletilere eklenmez. Misafir olarak e-posta vermeden devam edebilirsin.",
+        )}
+      </p>
+      {info?.emailAuth && info.mailProvider && (
+        <p>{info.mailProvider[lang()] || info.mailProvider.tr}</p>
+      )}
 
       <h3>{t("Saklama süreleri")}</h3>
       <ul className="plain">
