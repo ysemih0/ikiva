@@ -13,6 +13,7 @@ import {
 import { core, minutes } from "./assessment";
 import { modes, modeIds } from "../core/modes.mjs";
 import "./showcase.css";
+import InstallApp from "./InstallApp";
 import { t, N_, href, home, LangSwitch } from "./i18n";
 
 export function Brand() {
@@ -240,6 +241,7 @@ export function Landing({ start }) {
                 minutes(core),
               ])}
             </p>
+            <InstallApp />
           </div>
           <Preview />
         </section>

@@ -1,0 +1,79 @@
+.ik-install > button,
+.ik-install dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  border-radius: 99px;
+  background: #191817;
+  border: 1px solid #46403d;
+  color: #fff3e7;
+  font-size: 0.94rem;
+  font-weight: 650;
+  padding: 0 20px;
+  cursor: pointer;
+}
+.ik-install > button {
+  margin-top: 12px;
+}
+.ik-install svg {
+  color: #ff7739;
+}
+.ik-install > button:hover {
+  border-color: #ff7739;
+}
+.ik-install dialog {
+  margin: auto;
+  border: 1px solid #413933;
+  border-radius: 26px;
+  padding: 0;
+  background: #161514;
+  color: #fff3e7;
+  width: min(420px, 92vw);
+  max-height: 86dvh;
+  text-align: left;
+  overscroll-behavior: contain;
+}
+.ik-install dialog::backdrop {
+  background: #000b;
+}
+.ik-install dialog > div {
+  padding: 24px;
+}
+.ik-install dialog button {
+  float: right;
+  width: 46px;
+  padding: 0;
+}
+.ik-install img {
+  border-radius: 15px;
+}
+.ik-install h3 {
+  margin: 17px 0;
+}
+.ik-install ol {
+  padding-left: 21px;
+  margin: 0 0 19px;
+}
+.ik-install li {
+  padding-left: 6px;
+  margin-bottom: 12px;
+}
+.ik-install li::marker {
+  font-weight: bold;
+  color: #ff7739;
+}
+.ik-install small {
+  color: #bdb6b0;
+}
+@media (max-width: 540px) {
+  .ik-install > button {
+    width: 100%;
+  }
+}
+@media (display-mode: standalone) {
+  .ik-install {
+    display: none;
+  }
+}

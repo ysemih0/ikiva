@@ -1,5 +1,28 @@
 // app/home.jsx (ana sayfa, SSS), app/access.jsx (yönetim, hesap güvenliği), app/place.jsx, app/i18n.jsx.
 export default {
+  // app/InstallApp.jsx
+  "İkiva’yı yükle": "Install Ikiva",
+  "İkiva ana ekranında": "Ikiva on your home screen",
+  "Ücretsiz · İnternet bağlantısı gerekir.":
+    "Free · Internet connection required.",
+  "İkiva’yı Safari’de aç ve Paylaş’a dokun.":
+    "Open Ikiva in Safari and tap Share.",
+  "Ana Ekrana Ekle’yi seç. Varsa Web Uygulaması Olarak Aç’ı etkinleştir.":
+    "Choose Add to Home Screen. If available, turn on Open as Web App.",
+  "Ekle’ye dokun.": "Tap Add.",
+  "Chrome’da sağ üstteki ⋮ menüsünü aç.": "In Chrome, tap ⋮ in the top right.",
+  "Ana ekrana ekle veya Uygulamayı yükle’yi seç.":
+    "Choose Add to Home screen or Install app.",
+  "Yükle’ye ya da Ekle’ye dokun. Yalnızca kısayol seçeneği varsa site tarayıcıda açılır.":
+    "Tap Install or Add. If only a shortcut is available, it opens in your browser.",
+  "Uygulama içi tarayıcının menüsünden Safari’de veya Chrome’da açmayı seç.":
+    "Use the in-app browser menu to open this page in Safari or Chrome.",
+  "Sayfada İkiva’yı yükle’ye tekrar dokun.": "Tap Install Ikiva again.",
+  "Telefonunda ikiva.com.tr adresini Chrome veya Safari ile aç.":
+    "Open ikiva.com.tr in Chrome or Safari on your phone.",
+  "Ana sayfadaki İkiva’yı yükle’ye dokun.":
+    "Tap Install Ikiva on the home page.",
+
   "ikiva ana sayfa": "ikiva home",
   "Birlikte ne kadar zaman geçirmek istersiniz?":
     "How much time do you want to spend together?",

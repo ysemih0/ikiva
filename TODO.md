@@ -22,6 +22,7 @@
 **Daha sonra** · Uygun izinlerle doğrulama, iki taraflı fotoğraf paylaşımı, arkadaşlık eşleştirmesi ve mobil istemci. Ödeme yok. İleride ayrı hak yönetimi yalnız isteğe bağlı ekler için. Temel eşleştirme ve mesajlaşma ücretsiz kalacak.
 
 - [x] Mobil web yerleşimi ve ana ekrandan bağımsız pencereyle başlatma yapılandırması.
+- [x] Türkçe ve İngilizce ana sayfada tarayıcı kurulum istemi ve cihaza özel yardım.
 - [ ] Android Chrome ve iOS Safari'de fiziksel cihazla ana ekrana eklemeyi, misafir oturumunu ve klavye açık sohbeti doğrula.
 
 - [x] ikiva.com.tr ve eski adres için güvenli geçit ve kayıt politikası.
