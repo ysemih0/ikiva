@@ -18,7 +18,12 @@ import { t, N_, href, home, LangSwitch } from "./i18n";
 
 export function Brand({ onHome }) {
   return (
-    <a href={home()} onClick={onHome} className="brand" aria-label={t("ikiva ana sayfa")}>
+    <a
+      href={home()}
+      onClick={onHome}
+      className="brand"
+      aria-label={t("ikiva ana sayfa")}
+    >
       ikiva<i>.</i>
     </a>
   );
@@ -207,13 +212,20 @@ export function Landing({ start, active, guest }) {
         <Brand />
         <nav>
           <LangSwitch />
-          {active ? <button className="primary" onClick={() => start("resume")}>{t("Devam et")} <ArrowRight size={16} aria-hidden="true" /></button> : <>
-          <button className="primary" onClick={() => start("signup")}>
-            {t("Kayıt ol")}
-          </button>
-          <button className="outline" onClick={() => start("login")}>
-            {t("Giriş yap")}
-          </button></>}
+          {active ? (
+            <button className="primary" onClick={() => start("resume")}>
+              {t("Devam et")} <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          ) : (
+            <>
+              <button className="primary" onClick={() => start("signup")}>
+                {t("Kayıt ol")}
+              </button>
+              <button className="outline" onClick={() => start("login")}>
+                {t("Giriş yap")}
+              </button>
+            </>
+          )}
         </nav>
       </header>
       <main>
@@ -231,8 +243,12 @@ export function Landing({ start, active, guest }) {
               )}
             </p>
             <div className="ik-actions">
-              <button className="primary" onClick={() => start(active ? "atlas" : "guest")}>
-                {active ? t("Atlasım") : t("Atlasımı oluştur")} <ArrowRight size={19} />
+              <button
+                className="primary"
+                onClick={() => start(active ? "atlas" : "guest")}
+              >
+                {active ? t("Atlasım") : t("Atlasımı oluştur")}{" "}
+                <ArrowRight size={19} />
               </button>
               <a href="#davet">
                 <Link2 size={18} />
@@ -285,7 +301,8 @@ export function Landing({ start, active, guest }) {
               )}
             </p>
             <button className="primary" onClick={() => start("card")}>
-              {active ? t("Uyum kartıma git") : t("Uyum kartı oluştur")} <ArrowRight size={18} />
+              {active ? t("Uyum kartıma git") : t("Uyum kartı oluştur")}{" "}
+              <ArrowRight size={18} />
             </button>
           </div>
           <ol>
@@ -338,7 +355,13 @@ export function Landing({ start, active, guest }) {
       </main>
       <footer className="ik-foot">
         <Brand />
-        {!active || guest ? <button onClick={() => start("signup")}>{guest ? t("Kalıcı hesaba geç") : t("Hesap aç")}</button> : <button onClick={() => start("resume")}>{t("Devam et")}</button>}
+        {!active || guest ? (
+          <button onClick={() => start("signup")}>
+            {guest ? t("Kalıcı hesaba geç") : t("Hesap aç")}
+          </button>
+        ) : (
+          <button onClick={() => start("resume")}>{t("Devam et")}</button>
+        )}
         <a href={href("privacy")}>{t("Gizlilik")}</a>
         <a href={href("terms")}>{t("Kullanım Koşulları")}</a>
         <a href="/yonetim">{t("Yönetim")}</a>

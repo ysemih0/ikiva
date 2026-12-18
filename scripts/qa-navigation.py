@@ -188,8 +188,45 @@ def registered_navigation(browser, db):
         header.get_by_role("button", name="Türkçe", exact=True).click()
         action(page, "Devam et", header).click()
         expect(page.get_by_text("Seni tanıyalım.")).to_be_visible()
+        low = page.get_by_role("spinbutton", name="En düşük yaş")
+        high = page.get_by_role("spinbutton", name="En yüksek yaş")
+        low.fill("41")
+        high.fill("30")
+        expect(page.get_by_role("status")).to_contain_text("yaş aralığı seç")
+        expect(action(page, "Devam")).to_be_disabled()
+        high.fill("45")
+        expect(action(page, "Devam")).to_be_enabled()
+        page.locator("input[list=cities]").fill("İzmir")
+        action(page, "Ana sayfa").click()
+        action(page, "Devam et", header).click()
+        expect(low).to_have_value("41")
+        expect(page.locator("input[list=cities]")).to_have_value("İzmir")
+        action(page, "Şimdilik yalnızca atlasım").click()
+        expect(page.locator(".atlas")).to_be_visible()
+        assert not qa.call(page, "me")["p"]["visible"]
         assert profile_ids(db) == users
         print("PASS 390px: existing account, public home, EN locale + reload and TR resume preserve setup and session.", flush=True)
+
+
+def conversion(browser, db):
+    with browser.new_context(viewport={"width": 375, "height": 667}, locale="tr-TR") as context:
+        page = context.new_page()
+        qa.prepare(page, "Yerel Kalıcı")
+        page.locator(".qa .chips button").first.click()
+        action(page, "Ana sayfa").click()
+        landing(page, 375)
+        users = profile_ids(db)
+        action(page, "Kalıcı hesaba geç", page.locator(".ik-foot")).click()
+        form = page.locator("form").filter(has=page.locator("[name=username]"))
+        form.get_by_label("Kullanıcı adı", exact=True).fill("yerel_kalici")
+        form.get_by_label("Şifre", exact=True).fill(secrets.token_urlsafe(15))
+        action(page, "Hesap oluştur", form).click()
+        expect(page.get_by_role("heading", name="Kurtarma anahtarını sakla")).to_be_visible()
+        action(page, "Kaydettim, devam et").click()
+        me = qa.call(page, "me")
+        assert me["username"] == "yerel_kalici" and me["p"]["answers"]["2-0"]["x"] == 1
+        assert profile_ids(db) == users
+        print("PASS 375px: guest conversion from Home retains the profile, answer and username/password recovery.", flush=True)
 
 
 def incoming_invitation(browser, db):
@@ -251,6 +288,7 @@ def main():
             for width, height in ((320, 568), (1280, 800)):
                 guest_navigation(browser, db, width, height)
             registered_navigation(browser, db)
+            conversion(browser, db)
             incoming_invitation(browser, db)
             browser.close()
 

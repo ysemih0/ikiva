@@ -165,7 +165,17 @@ export const resume = (p, keys) =>
     keys.findIndex((k) => !p.answers[k]?.x),
   );
 
-export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy, position }) {
+export function Test({
+  keys,
+  at = 0,
+  p,
+  stage,
+  onDone,
+  onExit,
+  grant,
+  busy,
+  position,
+}) {
   const [i, setI] = useState(at);
   const timer = useRef();
   const heading = useRef(null);
@@ -278,7 +288,7 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy, posi
                 <button
                   key={j}
                   aria-pressed={Boolean(r.x === j + 1)}
-                className={"chip" + (r.x === j + 1 ? " on" : "")}
+                  className={"chip" + (r.x === j + 1 ? " on" : "")}
                   onClick={() => put({ x: j + 1 })}
                 >
                   {tv}
@@ -300,7 +310,7 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy, posi
                 <button
                   key={j}
                   aria-pressed={Boolean(r.want === j + 1)}
-                className={"chip" + (r.want === j + 1 ? " on" : "")}
+                  className={"chip" + (r.want === j + 1 ? " on" : "")}
                   onClick={() => want(j + 1)}
                 >
                   {tv}

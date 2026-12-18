@@ -84,3 +84,5 @@
 ### E-posta doğrulaması (ertelendi)
 
 - [ ] Kullanıcı sayısı arttığında gönderim, aydınlatma ve gerçek Gmail/Outlook teslimatı doğrulanarak yeniden değerlendir; şimdilik kullanıcı adı ve kurtarma kodu.
+
+**Gezinme denetimi (PROGRESS 60)** · Misafir ana sayfası/geri dönüş, yarım değerlendirme, davet, şifre kurtarma ve sohbet hata/tekrar akışları sentetik Chromium testlerinde var. Kalan: fiziksel iOS Safari ve Android, özellikle sistem Geri hareketi, sanal klavye ve ekran okuyucu üzerinden kısa tur.
