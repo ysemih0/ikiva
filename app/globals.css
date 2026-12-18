@@ -2201,3 +2201,47 @@ input[hidden] {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+
+.practice,
+.themes {
+  overflow-wrap: anywhere;
+}
+.practice .choice {
+  text-align: left;
+  justify-content: flex-start;
+  line-height: 1.4;
+}
+.practice .choice[aria-pressed="true"] {
+  border-color: var(--hot);
+  color: var(--hot2);
+  background: var(--card2);
+}
+.practice label {
+  color: var(--ink);
+  font-size: 1rem;
+}
+.practice textarea {
+  width: 100%;
+  resize: vertical;
+}
+.practice .note {
+  white-space: pre-wrap;
+}
+.themes > details {
+  padding-left: 12px;
+  border-left: 2px solid var(--hot);
+}
+
+.themes {
+  gap: 6px;
+}
+.themes summary {
+  min-height: 44px;
+  align-content: center;
+}
+.themes summary::marker {
+  color: var(--hot2);
+}
+.themes details[open] p {
+  padding: 4px 0 10px;
+}
