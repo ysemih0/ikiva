@@ -203,13 +203,15 @@ export function Landing({ start }) {
   );
   return (
     <div className="ik-page">
-      <header className="ik-head">
+      <header className="ik-head ik-head-home">
         <Brand />
         <nav>
           <LangSwitch />
-          <a href={href("science")}>{t("Bilimsel yöntem")}</a>
+          <button className="primary" onClick={() => start("signup")}>
+            {t("Kayıt ol")}
+          </button>
           <button className="outline" onClick={() => start("login")}>
-            {t("Giriş")}
+            {t("Giriş yap")}
           </button>
         </nav>
       </header>
@@ -241,6 +243,10 @@ export function Landing({ start }) {
                 minutes(core),
               ])}
             </p>
+            <a className="ik-science-link" href={href("science")}>
+              {t("Bilimsel yöntem")}{" "}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
             <InstallApp />
           </div>
           <Preview />

@@ -39,10 +39,22 @@
   padding: 18px 0;
   border-bottom: 1px solid var(--rule);
 }
-.ik-head .outline {
+.ik-head .outline,
+.ik-head-home .primary {
   padding: 9px 22px;
   min-height: 44px;
   border-radius: 28px;
+}
+.ik-head-home nav button {
+  white-space: nowrap;
+}
+.ik-head-home .primary {
+  align-items: center;
+}
+.ik-page .ik-science-link {
+  color: var(--hot2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .ik-intro,
 .ik-invite,
@@ -341,6 +353,17 @@
   .ik-head .outline {
     padding: 8px 14px;
     font-size: 0.9rem;
+  }
+  .ik-head-home nav {
+    gap: 6px;
+  }
+  .ik-head-home .outline,
+  .ik-head-home .primary {
+    padding-inline: 9px;
+    font-size: 0.9rem;
+  }
+  .ik-head-home .langs button {
+    padding-inline: 7px;
   }
   .ik-page .ik-head nav a {
     font-size: 0.82rem;

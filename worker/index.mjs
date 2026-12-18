@@ -161,13 +161,15 @@ async function handle(req, env, ctx) {
       return null;
     return { key, end: +end };
   };
+  const mail = env.MAIL_ACCOUNT;
+  const emailLogin = !!mail && (mail.enabled || env.EMAIL_AUTH === "on");
   if (b.op === "policy") {
     if (b.invitation) settings.invited = !!(await enrollment(b.invitation));
     return respond({
       ...settings,
       emailAuth: !!env.MAIL_ACCOUNT?.enabled,
       emailPaused: env.EMAIL_AUTH === "on" && !env.MAIL_ACCOUNT?.enabled,
-      emailLogin: !!env.MAIL_ACCOUNT,
+      emailLogin,
       mailProvider: env.MAIL_ACCOUNT?.providerNotice,
       challenge: env.AUTH_PEPPER ? [now, await stamp(now)] : null,
     });
@@ -185,10 +187,11 @@ async function handle(req, env, ctx) {
       400,
     );
   };
-  const mail = env.MAIL_ACCOUNT;
   if (["emailStart", "emailFinish", "loginEmail"].includes(b.op)) {
     check(
-      mail && env.AUTH_PEPPER?.length >= 32,
+      mail &&
+        env.AUTH_PEPPER?.length >= 32 &&
+        (b.op !== "loginEmail" || emailLogin),
       "E-posta gönderimi şu an kullanılamıyor.",
       503,
     );
