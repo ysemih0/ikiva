@@ -175,6 +175,8 @@ export function Test({
   grant,
   busy,
   position,
+  inviteAssessment = false,
+  showPreferences = false,
 }) {
   const [i, setI] = useState(at);
   const heading = useRef(null);
@@ -194,7 +196,7 @@ export function Test({
   const [weight, setWeight] = useState(r.w || 1);
   useEffect(() => {
     setWeight(p.answers[key]?.w || 1);
-    setPreferences(!!p.answers[key]?.want);
+    setPreferences(showPreferences || !!p.answers[key]?.want);
   }, [key]);
   const locked = key === "2-0" && !r.x;
   const ask = specialKeys.includes(key) && !p.special;
@@ -360,7 +362,7 @@ export function Test({
           {busy
             ? t("Bekle…")
             : i === keys.length - 1
-              ? t("Sonuçlara git")
+              ? inviteAssessment ? t("Davete dön") : t("Sonuçlara git")
               : r.x || r.want
                 ? t("İleri")
                 : locked
