@@ -72,14 +72,17 @@ export function CircleSetup({ p, mode, busy, apply, start, done }) {
         </p>
       </div>
       {!!missing.length && (
-        <div className="stack tight">
-          <span className="small">
-            {t(
-              "Bu modda önerilebilmen için şu modüller gerekli. Ne kadar çoğu doluysa analiz o kadar net olur:",
-            )}
-          </span>
-          <Modules p={p} start={start} only={missing.map((x) => x.id)} />
-        </div>
+        <details>
+          <summary>{t("Analizi güçlendiren modüller")}</summary>
+          <div className="stack tight">
+            <p className="small muted">
+              {t(
+                "Keşfi şimdi açabilirsin. Öneriler için yeterli ortak yanıt gerekiyor.",
+              )}
+            </p>
+            <Modules p={p} start={start} only={missing.map((x) => x.id)} />
+          </div>
+        </details>
       )}
       <div className="row">
         <label className="grow">

@@ -49,6 +49,7 @@ export default function InstallApp() {
     <div className="ik-install">
       <button
         type="button"
+        aria-haspopup="dialog"
         disabled={status === "busy"}
         onClick={async () => {
           if ((await ctl.launch()) === "manual") ref.current?.showModal();
@@ -64,16 +65,18 @@ export default function InstallApp() {
           if (e.target === ref.current) ref.current.close();
         }}
       >
-        <div>
+        <header className="ik-install-head">
+          <img src="/icon-192.png" alt="" width="44" height="44" />
+          <h3 id="ik-install-title">{labels.title}</h3>
           <button
             type="button"
             aria-label={labels.close}
             onClick={() => ref.current.close()}
           >
-            <X size={21} />
+            <X size={21} aria-hidden="true" />
           </button>
-          <img src="/icon-192.png" alt="" width="58" height="58" />
-          <h3 id="ik-install-title">{labels.title}</h3>
+        </header>
+        <div className="ik-install-guide">
           <ol>
             {labels[target].map((step) => (
               <li key={step}>{step}</li>

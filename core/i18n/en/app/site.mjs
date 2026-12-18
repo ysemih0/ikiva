@@ -1,5 +1,45 @@
 // app/site.jsx · giriş, kayıt, profil ve ayarlar.
 export default {
+  "Önceki soru": "Previous question",
+  "Soru ilerlemesi": "Question progress",
+  "Kaydet ve çık": "Save and exit",
+  "Senin yanıtın": "Your answer",
+  "Karşımdakinden beklentim · isteğe bağlı":
+    "What I want in the other person · optional",
+  Beklentin: "Your preference",
+  "Önem: {0}. Değiştir": "Importance: {0}. Change it",
+  "Sonuçlara git": "See my results",
+  "Bir yanıt seç · zorunlu": "Choose an answer · required",
+  "Soruyu atla": "Skip question",
+  "Yükleniyor…": "Loading…",
+  "Oturumun kontrol edilemedi.": "Couldn't check your session.",
+  Atlasım: "My atlas",
+  "Ana sayfa": "Home",
+  "Uyum kartıma git": "Open my compatibility card",
+  "Kalıcı hesaba geç": "Keep my guest profile",
+  "Karşılaştırma davetin var": "You're invited to compare",
+  "Devam ettiğinde daveti görebilirsin. Kabul etmek sana kalmış.":
+    "Continue to see the invitation. You can decide whether to accept.",
+  "Romantik keşifte görünmüyorsun.": "You're not visible in romantic Discover.",
+  "Romantik keşifte görün": "Appear in romantic Discover",
+  "Romantik keşif · 1 / 2": "Romantic Discover · 1 / 2",
+  "Romantik keşif · 2 / 2": "Romantic Discover · 2 / 2",
+  "Şimdilik yalnızca atlasım": "Just my atlas for now",
+  "Otomatik kopyalanamadı. Seçili anahtarı kopyala.":
+    "Couldn't copy automatically. Copy the selected key.",
+  "Sonuçları nasıl okumalı?": "How do I read my results?",
+  "Fotoğraflar açılıyor": "Photos will unlock soon",
+  "Fotoğraflar {0} dk sonra açılır": "Photos unlock in {0} min",
+  "18–99 arasında, küçükten büyüğe bir yaş aralığı seç.":
+    "Choose an age range from 18 to 99, lowest first.",
+  "Hesap oluştur": "Create account",
+  "Misafir profili": "Guest profile",
+  "Atlasın bu tarayıcıya bağlı. Çerezi silersen erişimini kaybedersin. 30 gün kullanılmayan misafir profili silinir; hesaba geçersen atlasın ve sohbetlerin kalır.":
+    "Your atlas is tied to this browser. Clearing its cookie removes access. Inactive guest profiles are deleted after 30 days; create an account to keep your atlas and chats.",
+  "Eşleşme fotoğrafın": "Your match photo",
+  "Eşleşme fotoğrafım": "My match photo",
+  "Bu ayar yalnızca romantik keşfi etkiler. Sohbetlerin kalır.":
+    "This only changes romantic Discover. Your chats stay as they are.",
   Kadın: "Woman",
   Erkek: "Man",
   "İkili dışı": "Non-binary",

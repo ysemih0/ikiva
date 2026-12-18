@@ -318,7 +318,10 @@ export function Deck({
   const [error, setError] = useState("");
   const [info, setInfo] = useState(null);
   const [matched, setMatched] = useState(null);
+  const [shareUrl, setShareUrl] = useState("");
   const [leaving, setLeaving] = useState("");
+  const acting = useRef(false);
+  const mounted = useRef(false);
   const loading = useRef(false);
   const seen = useRef(new Set());
   // Pages scanned in a row without a new card. Strict filters must not walk the whole pool.
@@ -341,31 +344,38 @@ export function Deck({
     }
   }
   useEffect(() => {
+    mounted.current = true;
     load(null);
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   useEffect(() => {
     if (cards && cards.length <= 2 && after && empty.current < 4) load(after);
   }, [cards?.length, after]);
-  async function decide(q, kind) {
-    seen.current.add(q.id);
-    setCards((old) => old.filter((c) => c.id !== q.id));
-    setInfo(null);
+  // Keep the candidate in place until the server confirms the choice.
+  async function fling(kind) {
+    const q = cards?.[0];
+    if (!q || acting.current) return;
+    acting.current = true;
+    setLeaving(kind);
     try {
       const r = await api(kind, { id: q.id, mode });
+      if (!mounted.current) return;
+      seen.current.add(q.id);
+      setCards((old) => old.filter((c) => c.id !== q.id));
+      setInfo(null);
       if (r.paired) setMatched(q);
     } catch (e) {
-      tell(e.message);
+      if (mounted.current) {
+        tell(e.message);
+        // A server-side availability change cannot leave an unactionable card.
+        if ([403, 404].includes(e.status)) load(null);
+      }
+    } finally {
+      acting.current = false;
+      if (mounted.current) setLeaving("");
     }
-  }
-  // No drag gesture: a decision is a deliberate button press after reading the analysis.
-  function fling(kind) {
-    const q = cards?.[0];
-    if (!q || leaving) return;
-    setLeaving(kind);
-    setTimeout(() => {
-      setLeaving("");
-      decide(q, kind);
-    }, 180);
   }
   useEffect(() => {
     const key = (e) => {
@@ -388,25 +398,6 @@ export function Deck({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  if (cards === null)
-    return (
-      <div className="deck">
-        <div className="center muted" role="status">
-          {t("Yükleniyor…")}
-        </div>
-      </div>
-    );
-  if (error && !cards.length)
-    return (
-      <div className="deck">
-        <div className="empty">
-          <p role="status">{error}</p>
-          <button className="outline" onClick={() => load(null)}>
-            {t("Tekrar dene")}
-          </button>
-        </div>
-      </div>
-    );
   return (
     <div className="deck">
       {tune && (
@@ -414,15 +405,26 @@ export function Deck({
           <Settings2 size={14} /> {t("{0} ayarları", [t(modes[mode].label)])}
         </button>
       )}
-      {!photo && (
+      {cards?.length > 0 && !photo && (
         <button className="nophoto" onClick={() => go("me")}>
           {t("Reveal fotoğrafın yok. Eşleşmelerinde fotoğraf açılmaz.")}{" "}
           <span className="hot">{t("Ekle")}</span>
         </button>
       )}
-      {cards.length ? (
+      {cards === null ? (
+        <div className="center muted" role="status">
+          {t("Yükleniyor…")}
+        </div>
+      ) : error && !cards.length ? (
+        <div className="empty">
+          <p role="status">{error}</p>
+          <button className="outline" onClick={() => load(after || null)}>
+            {t("Tekrar dene")}
+          </button>
+        </div>
+      ) : cards.length ? (
         <div className="stackarea">
-          <div className={"cardwrap " + leaving} key={cards[0].id}>
+          <div className="cardwrap" aria-busy={!!leaving} key={cards[0].id}>
             <Face q={cards[0]} onInfo={() => setInfo(cards[0])} />
           </div>
         </div>
@@ -432,12 +434,12 @@ export function Deck({
           <h2>{t("Şimdilik bu kadar.")}</h2>
           <p className="muted">
             {t(
-              "Sana uyan herkesi gördün. Yeni insanlar katıldıkça burada belirecekler.",
+              "Bu modda şimdilik yeni öneri yok. Diğer modlara bakabilir veya daha sonra yeniden deneyebilirsin.",
             )}
           </p>
           <button
             className="primary"
-            onClick={() => {
+            onClick={async () => {
               const data = {
                 title: "ikiva",
                 text: t(
@@ -445,15 +447,29 @@ export function Deck({
                 ),
                 url: location.origin + home(),
               };
-              if (navigator.share) navigator.share(data).catch(() => {});
-              else
-                navigator.clipboard
-                  .writeText(location.origin + home())
-                  .then(() => tell(t("Bağlantı kopyalandı.")));
+              try {
+                if (navigator.share) await navigator.share(data);
+                else {
+                  await navigator.clipboard.writeText(data.url);
+                  tell(t("Bağlantı kopyalandı."));
+                }
+              } catch (e) {
+                if (e.name !== "AbortError") setShareUrl(data.url);
+              }
             }}
           >
             <Share2 size={18} /> {t("Arkadaşlarına gönder")}
           </button>
+          {shareUrl && (
+            <label>
+              {t("Bağlantıyı elle kopyala")}
+              <input
+                value={shareUrl}
+                readOnly
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </label>
+          )}
           {after ? (
             <button
               className="outline"
@@ -474,11 +490,12 @@ export function Deck({
           </button>
         </div>
       )}
-      {!!cards.length && (
+      {!!cards?.length && (
         <div className="actions">
           <button
             className="round no"
             aria-label={t("Geç")}
+            disabled={!!leaving}
             onClick={() => fling("pass")}
           >
             <X size={30} />
@@ -486,6 +503,7 @@ export function Deck({
           <button
             className="round yes"
             aria-label={t("İlgileniyorum")}
+            disabled={!!leaving}
             onClick={() => fling("like")}
           >
             <Heart size={30} />

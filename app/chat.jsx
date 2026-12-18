@@ -73,7 +73,7 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
         <Camera size={20} className="hot" />
         <span className="grow">
           {state.wait > 0 ? (
-            <span className="small">{t("Reveal fotoğrafları açılıyor")}</span>
+            <span className="small">{t("Fotoğraflar açılıyor")}</span>
           ) : needMine ? (
             <span className="small">
               {t("Fotoğrafın yok, bu yüzden açılmadı.")}
@@ -117,8 +117,19 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
 
 export function Safety({ id, tell, done }) {
   const [form, setForm] = useState(false);
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const field = useRef(null);
+  const report = useRef(null);
+  useEffect(() => {
+    if (form) field.current?.focus();
+  }, [form]);
+  function cancel() {
+    setForm(false);
+    report.current?.focus();
+  }
   async function run(op, extra) {
+    if (busy) return;
     setBusy(true);
     try {
       await api(op, { id, ...extra });
@@ -127,6 +138,8 @@ export function Safety({ id, tell, done }) {
           ? t("Engellendi.")
           : t("Şikâyetin alındı. İnceleyeceğiz."),
       );
+      setReason("");
+      setForm(false);
       done?.(op);
     } catch (e) {
       tell(e.message);
@@ -151,7 +164,13 @@ export function Safety({ id, tell, done }) {
         >
           {t("Engelle")}
         </button>
-        <button className="quiet" onClick={() => setForm(!form)}>
+        <button
+          ref={report}
+          className="quiet"
+          aria-expanded={form}
+          disabled={busy}
+          onClick={() => (form ? cancel() : setForm(true))}
+        >
           {t("Şikâyet et")}
         </button>
       </div>
@@ -160,20 +179,41 @@ export function Safety({ id, tell, done }) {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
-            run("report", { reason: e.target.reason.value });
+            if (reason.trim().length >= 3)
+              run("report", { reason: reason.trim() });
           }}
         >
-          <textarea
-            name="reason"
-            required
-            minLength={3}
-            maxLength={350}
-            rows={3}
-            placeholder={t("Ne oldu? Bu metin sadece moderasyona gider.")}
-          />
-          <button className="outline" disabled={busy}>
-            {t("Gönder")}
-          </button>
+          <label>
+            {t("Şikâyet nedeni")}
+            <textarea
+              ref={field}
+              name="reason"
+              required
+              minLength={3}
+              maxLength={350}
+              rows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t("Ne oldu? Bu metin sadece moderasyona gider.")}
+            />
+          </label>
+          <div className="row">
+            <button
+              type="submit"
+              className="outline"
+              disabled={busy || reason.trim().length < 3}
+            >
+              {t("Şikâyeti gönder")}
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              disabled={busy}
+              onClick={cancel}
+            >
+              {t("Vazgeç")}
+            </button>
+          </div>
         </form>
       )}
     </div>
@@ -234,6 +274,9 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
   const [reveal, reload] = useReveal(chat.id);
   const [zoom, setZoom] = useState(false);
   const [msgs, setMsgs] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [readError, setReadError] = useState("");
+  const [readAttempt, retryRead] = useState(0);
   const [body, setBody] = useState("");
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -246,19 +289,38 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
       ),
     );
   useEffect(() => {
-    let live = true;
+    let active = true;
+    let reading = false;
+    let pending = false;
     async function poll() {
       if (document.hidden) return;
+      if (reading) {
+        pending = true;
+        return;
+      }
+      reading = true;
       try {
         const { messages } = await api("messages", {
           id: chat.id,
           since: last.current,
         });
-        if (live) merge(messages);
+        if (!active) return;
+        merge(messages);
+        setLoaded(true);
+        setReadError("");
       } catch (e) {
-        if (live) {
+        if (!active) return;
+        if ([401, 403, 404].includes(e.status)) {
           tell(e.message);
           back();
+        } else {
+          setReadError(e.message);
+        }
+      } finally {
+        reading = false;
+        if (active && pending) {
+          pending = false;
+          poll();
         }
       }
     }
@@ -266,11 +328,11 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
     window.addEventListener("ikiva-refresh", poll);
     const tv = setInterval(() => !live.open && poll(), 60000);
     return () => {
-      live = false;
+      active = false;
       window.removeEventListener("ikiva-refresh", poll);
       clearInterval(tv);
     };
-  }, [chat.id]);
+  }, [chat.id, readAttempt]);
   useEffect(() => {
     const end = msgs[msgs.length - 1]?.id || 0;
     if (end !== last.current && box.current)
@@ -339,7 +401,15 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
             {t("Önceki mesajlar")}
           </button>
         )}
-        {!msgs.length && (
+        {readError && (
+          <Retry error={readError} load={() => retryRead((v) => v + 1)} />
+        )}
+        {!loaded && !readError && (
+          <p className="muted" role="status">
+            {t("Yükleniyor…")}
+          </p>
+        )}
+        {loaded && !readError && !msgs.length && (
           <div className="empty">
             <p className="muted">{t("Henüz mesaj yok. Bir soru ile başla:")}</p>
             <button className="chip" onClick={() => setBody(opener)}>
@@ -368,10 +438,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
           try {
             await api("send", { id: chat.id, body });
             setBody((current) => (current === body ? "" : current));
-            merge(
-              (await api("messages", { id: chat.id, since: last.current }))
-                .messages,
-            );
+            retryRead((v) => v + 1);
           } catch (x) {
             tell(x.message);
           } finally {
@@ -441,6 +508,7 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
   if (open)
     return (
       <Thread
+        key={open.id}
         chat={open}
         tell={tell}
         photo={photo}
@@ -466,7 +534,7 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
             {t("İkiniz de beğendiğinizde sohbet burada açılır.")}
           </p>
           <button className="primary" onClick={() => go("swipe")}>
-            {t("Kaydırmaya git")}
+            {t("Keşfet")}
           </button>
         </div>
       )}
@@ -486,7 +554,9 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
                   ))}
                 <small className="muted">
                   {q.wait > 0
-                    ? t("Reveal {0} dk sonra", [Math.ceil(q.wait / 60000)])
+                    ? t("Fotoğraflar {0} dk sonra açılır", [
+                        Math.ceil(q.wait / 60000),
+                      ])
                     : q.photos === 2
                       ? t("Fotoğraflar açıldı")
                       : q.common.length
@@ -536,7 +606,11 @@ export function Invites({ tell, token, back, p, start, hint }) {
       await api(op, args);
       if (op === "accept") {
         token.current = "";
-        history.replaceState({}, "", home());
+        history.replaceState(
+          { ...history.state, ikivaView: { screen: "invite" } },
+          "",
+          home() + "#app",
+        );
       }
       await load();
     } catch (e) {
@@ -711,11 +785,17 @@ export function Moderation({ tell, back, staff }) {
     }
   };
   const [data, setData] = useState(null);
+  const [error, setError] = useState("");
   async function run(args) {
+    setBusy(true);
+    setError("");
     try {
       setData(await api("moderate", args));
     } catch (e) {
-      tell(e.message);
+      if (Object.keys(args).length) tell(e.message);
+      else setError(e.message);
+    } finally {
+      setBusy(false);
     }
   }
   useEffect(() => {
@@ -737,6 +817,8 @@ export function Moderation({ tell, back, staff }) {
           <IssueMember {...{ act, api, busy, tell }} />
         </>
       )}
+      {error && <Retry error={error} load={() => run({})} />}
+      {!data && !error && <p role="status">{t("Yükleniyor…")}</p>}
       {data && (
         <p className="muted">
           {t("{0} profil · {1} keşifte", [
@@ -767,13 +849,16 @@ export function Moderation({ tell, back, staff }) {
           <p>{q.body}</p>
           <textarea
             name="answer"
+            aria-label={t("Yanıt (başvurana görünür)")}
             rows={3}
             required
             minLength={2}
             maxLength={2000}
             placeholder={t("Yanıt (başvurana görünür)")}
           />
-          <button className="outline">{t("Yanıtla ve kapat")}</button>
+          <button className="outline" disabled={busy}>
+            {t("Yanıtla ve kapat")}
+          </button>
         </form>
       ))}
       {data && !data.queue.length && <p>{t("Bekleyen şikâyet yok.")}</p>}
@@ -786,6 +871,7 @@ export function Moderation({ tell, back, staff }) {
           {q.kind === "thought" && q.state === "open" && (
             <button
               className="danger"
+              disabled={busy}
               onClick={() => run({ id: q.id, state: "removed" })}
             >
               {t("Kartları kaldır")}
@@ -794,6 +880,7 @@ export function Moderation({ tell, back, staff }) {
           {q.kind === "photo" && q.state === "open" && (
             <button
               className="danger"
+              disabled={busy}
               onClick={() => run({ id: q.id, state: "removed" })}
             >
               {t("Fotoğrafı kaldır")}
@@ -803,13 +890,18 @@ export function Moderation({ tell, back, staff }) {
             <div className="row">
               <button
                 className="outline"
+                disabled={busy}
                 onClick={() => run({ id: q.id, state: "closed" })}
               >
                 {t("Kapat")}
               </button>
               <button
                 className="danger"
-                onClick={() => run({ id: q.id, state: "suspended" })}
+                disabled={busy}
+                onClick={() => {
+                  if (confirm(t("Bu profili askıya almak istiyor musun?")))
+                    run({ id: q.id, state: "suspended" });
+                }}
               >
                 {t("Askıya al")}
               </button>
@@ -817,6 +909,7 @@ export function Moderation({ tell, back, staff }) {
           ) : (
             <button
               className="outline"
+              disabled={busy}
               onClick={() => run({ id: q.id, state: "restored" })}
             >
               {t("Askıyı kaldır")}

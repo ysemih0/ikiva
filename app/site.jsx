@@ -9,11 +9,20 @@ import {
   ArrowRight,
   Link2,
   ShieldCheck,
+  House,
 } from "lucide-react";
 import { derive } from "../core/password.mjs";
 import { age } from "../core/model.mjs";
 import { Landing, Brand } from "./home";
-import { Test, core, coreOf, full, answered, resume } from "./assessment";
+import {
+  Test,
+  core,
+  coreOf,
+  full,
+  answered,
+  resume,
+  modules,
+} from "./assessment";
 import { Atlas } from "./atlas";
 import { Deck } from "./swipe";
 import { ModeTabs, CircleSetup } from "./circles";
@@ -37,6 +46,8 @@ const inviteFromHash = () =>
 export default function Site() {
   useLang();
   const [ready, setReady] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
+  const lastView = useRef(null);
   const [entry] = useState(() => route(location));
   const [policy, setPolicy] = useState(null);
   const [setup, setSetup] = useState("");
@@ -53,7 +64,9 @@ export default function Site() {
   const [chat, setChat] = useState(null);
   const [profileEdits, setProfileEdits] = useState({});
   const wide = useWide();
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(null);
+  const [showClaim, setShowClaim] = useState(false);
+  const [aboutEdits, setAboutEdits] = useState({});
   const [run, setRun] = useState(core);
   const [photo, setPhoto] = useState(null);
   const [lens, setLensState] = useState(
@@ -84,29 +97,134 @@ export default function Site() {
         .catch(() => {});
   }, [signedIn]);
 
-  // Pasting an invite into the currently open tab can change only the fragment.
+  // A plain / or /en always shows the public home. History holds screen/module/position only.
+  function rememberView(v) {
+    lastView.current = v;
+    try {
+      sessionStorage.setItem("ikivaReturnView", JSON.stringify(v));
+    } catch {}
+  }
+  function storedView() {
+    try {
+      return JSON.parse(sessionStorage.getItem("ikivaReturnView"));
+    } catch {
+      return null;
+    }
+  }
+  const allowedView = (v, admin = user?.admin) =>
+    v &&
+    ([...social, "test", "detail", "invite", "about", "golive"].includes(
+      v.screen,
+    ) ||
+      (admin && v.screen === "moderation"));
+  function writeView(v, replace = false, address = home() + "#app") {
+    const same =
+      location.pathname + location.search + location.hash === address &&
+      JSON.stringify(history.state?.ikivaView) === JSON.stringify(v);
+    history[replace || same ? "replaceState" : "pushState"](
+      { ikivaView: v },
+      "",
+      address,
+    );
+  }
+  function applyView(v) {
+    if (v.screen === "test" || v.screen === "detail") {
+      const keys =
+        v.screen === "detail"
+          ? full
+          : modules.find((m) => m.id === v.unit)?.keys || core;
+      setRun(keys);
+      setAt(
+        Number.isInteger(v.at) && v.at >= 0 && v.at < keys.length ? v.at : null,
+      );
+    }
+    setShowClaim(v.screen === "me" && v.claim === true);
+    setScreen(v.screen);
+    rememberView(v);
+  }
+  function position(i) {
+    const v = history.state?.ikivaView;
+    if (!v || !["test", "detail"].includes(v.screen)) return;
+    const updated = { ...v, at: i };
+    history.replaceState({ ikivaView: updated }, "");
+    rememberView(updated);
+  }
+  function openJoin(m) {
+    const addr =
+      invite.current && inviteFromHash()
+        ? location.pathname + location.hash
+        : entry.register && location.pathname === "/kayit"
+          ? location.pathname + location.hash
+          : home() + "#start";
+    writeView({ screen: "join", mode: m }, false, addr);
+    setMode(m);
+    setScreen("join");
+  }
+  async function publicHome(e) {
+    if (e && (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button > 0))
+      return;
+    e?.preventDefault();
+    try {
+      await flush();
+    } catch {
+      return;
+    }
+    setSetup("");
+    writeView({ screen: "landing" }, false, home());
+    setScreen("landing");
+  }
+  const syncHistory = useRef(null);
+  syncHistory.current = () => {
+    if (!ready) return;
+    const v = history.state?.ikivaView;
+    const token = inviteFromHash();
+    setUrlInvite(token);
+    invite.current = token?.[1] || "";
+    if (draft.current) flush().catch(() => {});
+    setChat(null);
+    if (token) {
+      if (p) applyView({ screen: "invite" });
+      else {
+        setMode(v?.mode || "guest");
+        setScreen("join");
+      }
+    } else if (p && location.hash === "#app") {
+      const target = allowedView(v) ? v : lastView.current;
+      applyView(allowedView(target) ? target : { screen: "report" });
+    } else if (!p && (location.hash === "#start" || route(location).register)) {
+      setMode(v?.mode || "signup");
+      setScreen("join");
+    } else if (!p && route(location).admin) setScreen("admin");
+    else setScreen("landing");
+  };
   useEffect(() => {
-    const update = () => {
-      const parsed = inviteFromHash();
-      setUrlInvite(parsed);
-      invite.current = parsed?.[1] || "";
-      if (parsed && signedIn) go("invite");
+    const listen = () => syncHistory.current?.();
+    window.addEventListener("popstate", listen);
+    window.addEventListener("hashchange", listen);
+    return () => {
+      window.removeEventListener("popstate", listen);
+      window.removeEventListener("hashchange", listen);
     };
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, [signedIn]);
-
+  }, []);
   function tell(tv) {
     clearTimeout(toastTimer.current);
     setToast(tv);
     toastTimer.current = setTimeout(() => setToast(""), 3800);
   }
-  function go(s) {
+  function go(s, options = {}) {
     if (draft.current) flush().catch(() => {});
-    setScreen(s);
+    const v = { screen: s, ...options };
+    const address =
+      s === "invite" && invite.current
+        ? home() +
+          "#davet=" +
+          invite.current +
+          (urlInvite?.[2] ? "&tur=" + urlInvite[2] : "")
+        : home() + "#app";
+    writeView(v, false, address);
+    applyView(v);
   }
   function next(q) {
-    if (invite.current) return "invite";
     if (q.visible) return "swipe";
     if (!q.city) return "about";
     if (!q.answers["2-0"]?.x) return "test";
@@ -122,7 +240,7 @@ export default function Site() {
     if (stage) sessionStorage.setItem("ikivaCardStage", stage);
     else sessionStorage.removeItem("ikivaCardStage");
   }
-  function enter(r, intent) {
+  function enter(r, intent, restore = false) {
     rev.current = r.rev;
     // The moderator account has no profile; it only moderates.
     const staff = !!r.admin && !r.p.birth;
@@ -135,9 +253,8 @@ export default function Site() {
       emailVerified: r.emailVerified === true,
     });
     if (r.recovery) setKey(r.recovery);
-    if (entry.register || entry.admin) history.replaceState(null, "", home());
+
     // Temel değerlendirmeyi bitirip keşfe çıkmamış kişi her açılışta yayın ekranına değil atlasına döner.
-    const n = next(r.p);
     const isPrivateGuest = !r.username && !staff && !r.p.visible;
     const savedCardStage = sessionStorage.getItem("ikivaCardStage");
     const flow = !isPrivateGuest
@@ -158,23 +275,82 @@ export default function Site() {
             ? "report"
             : null
         : null;
-    setScreen(
-      staff
+    const suggested = {
+      screen: staff
         ? "moderation"
-        : guestScreen
-          ? guestScreen
-          : n === "golive" && answered(r.p, coreOf(r.p)) === coreOf(r.p).length
-            ? "report"
-            : n,
+        : invite.current
+          ? "invite"
+          : guestScreen ||
+            (r.p.visible
+              ? "swipe"
+              : restore || answered(r.p, coreOf(r.p)) > 0
+                ? "report"
+                : "test"),
+    };
+    const state = history.state?.ikivaView;
+    const stored = restore ? storedView() : null;
+    const backup = allowedView(stored, !!r.admin) ? stored : suggested;
+    if (
+      restore &&
+      !staff &&
+      !invite.current &&
+      !entry.register &&
+      !entry.admin &&
+      location.hash !== "#app"
+    ) {
+      rememberView(backup);
+      setScreen("landing");
+      return;
+    }
+    const target =
+      restore && !staff && !invite.current && location.hash === "#app"
+        ? allowedView(state, !!r.admin)
+          ? state
+          : backup
+        : suggested;
+    writeView(
+      target,
+      true,
+      invite.current && inviteFromHash()
+        ? location.pathname + location.hash
+        : home() + "#app",
     );
+    applyView(target);
+  }
+  async function loadSession() {
+    setSessionError(false);
+    setReady(false);
+    try {
+      const r = await api("me").catch((error) => {
+        if (error.status === 401) return { p: null };
+        throw error;
+      });
+      if (r.p) return enter(r, undefined, true);
+      try {
+        sessionStorage.removeItem("ikivaReturnView");
+        sessionStorage.removeItem("ikivaCardStage");
+      } catch {}
+      if (
+        invite.current ||
+        location.hash === "#start" ||
+        (entry.register && history.state?.ikivaView?.screen === "join")
+      ) {
+        setMode(history.state?.ikivaView?.mode || "guest");
+        setScreen("join");
+      } else {
+        setScreen(entry.admin ? "admin" : entry.register ? "join" : "landing");
+        if (location.hash === "#app") history.replaceState(null, "", home());
+      }
+    } catch {
+      setSessionError(true);
+    } finally {
+      setReady(true);
+    }
   }
   useEffect(() => {
     document.documentElement.dataset.theme = "dark";
     loadPolicy();
-    api("me")
-      .then((r) => r.p && enter(r))
-      .catch(() => {})
-      .finally(() => setReady(true));
+    loadSession();
   }, []);
 
   // Test answers are staged locally and sent in one save after an 8 s pause (about 5 requests per assessment instead of 40).
@@ -387,7 +563,21 @@ export default function Site() {
     }
   }
 
-  if (!ready) return <div className="center muted full">{t("ikiva")}</div>;
+  if (!ready)
+    return (
+      <div className="center muted full" role="status">
+        {t("Yükleniyor…")}
+      </div>
+    );
+  if (sessionError)
+    return (
+      <main className="page stack empty">
+        <p role="status">{t("Oturumun kontrol edilemedi.")}</p>
+        <button className="outline" onClick={loadSession}>
+          {t("Tekrar dene")}
+        </button>
+      </main>
+    );
   const Toast = toast && (
     <div role="status" className="toast" onClick={() => setToast("")}>
       {toast}
@@ -402,7 +592,7 @@ export default function Site() {
         {Toast}
       </div>
     );
-  if (!p)
+  if (!p || screen === "landing")
     return (
       <>
         {screen === "admin" ? (
@@ -427,7 +617,8 @@ export default function Site() {
           <Join
             {...{
               mode,
-              setMode,
+              setMode: openJoin,
+              incoming: !!urlInvite,
               join,
               busy,
               policy,
@@ -439,14 +630,33 @@ export default function Site() {
             }}
             back={() => {
               setSetup("");
-              setScreen(entry.admin ? "admin" : "landing");
+              if (entry.admin) setScreen("admin");
+              else publicHome();
             }}
           />
         ) : (
           <Landing
+            active={!!p}
+            guest={!!p && !user.username}
             start={(m) => {
-              setMode(m);
-              setScreen("join");
+              if (!p) return openJoin(m);
+              if (m === "signup") return go("me", { claim: !user.username });
+              if (m === "atlas") return go("report");
+              if (m === "card") {
+                if (
+                  cardStage === "assessment" ||
+                  answered(p, coreOf(p)) < coreOf(p).length
+                ) {
+                  if (!user.username && !p.visible)
+                    rememberCardStage("assessment");
+                  return go("test");
+                }
+                return go("report");
+              }
+              const v = allowedView(lastView.current)
+                ? lastView.current
+                : { screen: "report" };
+              go(v.screen, v);
             }}
           />
         )}
@@ -491,30 +701,52 @@ export default function Site() {
         {Toast}
       </div>
     );
-  // Atlastan açılan modül atlasa döner; temel değerlendirme eski akışı korur.
-  const exitTest = () =>
-    go(
-      run !== core || (!user.username && !p.visible)
-        ? "report"
-        : p.visible
-          ? "me"
-          : next(p) === "test"
-            ? "me"
-            : next(p),
-    );
-  const startAssessment = (keys) => {
-    setRun(keys);
-    setAt(0);
-    go("test");
-  };
+  const coreSize = coreOf(p).length;
+  const coreAnswers = answered(p, coreOf(p));
+  const activeTest = history.state?.ikivaView;
+  const startAssessment = (keys, returnTo) =>
+    go("test", {
+      unit: modules.find((m) => m.keys === keys)?.id || "core",
+      ...(returnTo ? { returnTo } : {}),
+    });
+  async function finishAssessment(completed) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await flush();
+      if (
+        completed &&
+        cardStage === "assessment" &&
+        run === core &&
+        screen === "test"
+      )
+        rememberCardStage("report");
+      const returnTo = activeTest?.returnTo;
+      go(
+        !completed && ["swipe", "invite", "me"].includes(returnTo)
+          ? returnTo
+          : "report",
+      );
+    } catch {
+      /* The same answers and question stay visible for retry. */
+    } finally {
+      setBusy(false);
+    }
+  }
   let view;
   let fixed = screen === "chats" && !!chat;
   if (screen === "about")
     view = (
       <About
+        edits={aboutEdits}
+        setEdits={setAboutEdits}
+        later={() => go("report")}
         {...{ p, save, busy }}
         grant={() => special(true)}
-        done={(q) => go(next(q))}
+        done={(q) => {
+          setAboutEdits({});
+          go(next(q));
+        }}
       />
     );
   else if (screen === "test" || screen === "detail") {
@@ -523,47 +755,26 @@ export default function Site() {
       <Test
         key={screen + at + keys[0] + keys.length}
         keys={keys}
-        at={at || resume(p, keys)}
+        at={at ?? resume(p, keys)}
+        position={position}
         p={p}
         stage={stage}
         busy={busy}
         grant={() => special(true)}
-        onExit={() => {
-          setAt(0);
-          exitTest();
-        }}
-        onDone={async () => {
-          if (cardStage === "assessment" && keys === core) {
-            if (busy) return;
-            setBusy(true);
-            try {
-              await flush();
-              rememberCardStage("report");
-            } catch {
-              return; // Stay on the last question when the save did not succeed.
-            } finally {
-              setBusy(false);
-            }
-          }
-          setAt(0);
-          // After the core assessment the person sees their own results first.
-          go(p.visible && keys === core ? "swipe" : "report");
-        }}
+        onExit={() => finishAssessment(false)}
+        onDone={() => finishAssessment(true)}
       />
     );
   } else if (screen === "golive")
     view = (
       <GoLive
         {...{ p, busy, photo, setPhoto, tell }}
-        more={() => {
-          setRun(core);
-          go("test");
-        }}
+        more={() => startAssessment(core)}
         publish={async () => {
           const q = await save({ ...p, visible: true }, true);
           if (q?.visible) go("swipe");
         }}
-        later={() => go("me")}
+        later={() => go("report")}
       />
     );
   else if (user.hidden && ["swipe", "chats", "invite"].includes(screen))
@@ -591,21 +802,14 @@ export default function Site() {
         photo={photo}
         p={p}
         tell={tell}
-        go={(s) => {
-          if (s === "detail") setAt(0);
-          go(s);
-        }}
+        go={go}
         openChat={(q) => {
           setChat({ common: [], ...q });
           go("chats");
         }}
       />
     );
-    const startModule = (k) => {
-      setRun(k);
-      setAt(0);
-      go("test");
-    };
+    const startModule = (keys) => startAssessment(keys, "swipe");
     view = (
       <>
         <ModeTabs value={lens} set={setLens} p={p} />
@@ -615,7 +819,7 @@ export default function Site() {
           <div className="page stack">
             <div className="empty">
               <h2>{t("Romantik keşif kapalı.")}</h2>
-              <p className="muted">{t("Profilin şu an kimseye görünmüyor.")}</p>
+              <p className="muted">{t("Romantik keşifte görünmüyorsun.")}</p>
               <button
                 className="primary"
                 onClick={() => go(next(p) === "swipe" ? "golive" : next(p))}
@@ -647,6 +851,8 @@ export default function Site() {
     view = (
       <Atlas
         p={p}
+        progress={[coreAnswers, coreSize]}
+        waitForPersonalResults={cardStage === "report"}
         onward={
           cardStage || p.visible || answered(p, coreOf(p)) < coreOf(p).length
             ? null
@@ -655,9 +861,11 @@ export default function Site() {
         compare={
           user.hidden || cardStage === "assessment" ? null : () => go("invite")
         }
-        compareAfterCore={cardStage === "report"}
         resumeCard={
-          cardStage === "assessment" ? () => startAssessment(core) : null
+          cardStage === "assessment" ||
+          answered(p, coreOf(p)) < coreOf(p).length
+            ? () => startAssessment(core)
+            : null
         }
         hidden={user.hidden}
         tell={tell}
@@ -671,11 +879,7 @@ export default function Site() {
         token={invite}
         hint={urlInvite?.[2]}
         p={p}
-        start={(k) => {
-          setRun(k);
-          setAt(0);
-          go("test");
-        }}
+        start={(keys) => startAssessment(keys, "invite")}
         back={() => go("report")}
       />
     );
@@ -708,15 +912,10 @@ export default function Site() {
         special={special}
         edits={profileEdits}
         setEdits={setProfileEdits}
-        go={(s, i = 0) => {
-          setAt(i);
-          go(s);
-        }}
-        start={(k) => {
-          setRun(k);
-          setAt(0);
-          go("test");
-        }}
+        claimInitially={showClaim}
+        discover={() => go(next(p))}
+        go={go}
+        start={startAssessment}
       />
     );
 
@@ -727,7 +926,11 @@ export default function Site() {
       {nav && (
         <div className="app-nav">
           <header className="top">
-            <Brand />
+            <Brand onHome={publicHome} />
+            <a className="home-link" href={home()} onClick={publicHome}>
+              <House size={16} aria-hidden="true" />
+              {t("Ana sayfa")}
+            </a>
             {!user.username && (
               <button className="pill" onClick={() => go("me")}>
                 {t("Misafir")}
@@ -757,6 +960,14 @@ export default function Site() {
             ))}
           </nav>
         </div>
+      )}
+      {!nav && !fixed && (
+        <header className="flow-home">
+          <a className="home-link" href={home()} onClick={publicHome}>
+            <House size={16} aria-hidden="true" />
+            {t("Ana sayfa")}
+          </a>
+        </header>
       )}
       <main>{view}</main>
       {Toast}
@@ -833,6 +1044,7 @@ function SignupChoices({ policy, setup, guest }) {
   );
 }
 function Join({
+  incoming,
   mode,
   setMode,
   join,
@@ -871,7 +1083,7 @@ function Join({
             className="icon"
             aria-label={t("Geri")}
             disabled={locked}
-            onClick={back}
+            onClick={reset ? () => change("login") : back}
           >
             <ArrowLeft />
           </button>
@@ -887,16 +1099,25 @@ function Join({
               ? t("Yönetici hesabı.")
               : reset
                 ? t("Şifremi unuttum")
-                : card
-                  ? t("Uyum kartı oluştur")
-                  : guest
-                    ? t("Hemen başla.")
-                    : login
-                      ? t("Tekrar hoş geldin.")
-                      : policy?.invited
-                        ? t("Deneme üyeliği.")
-                        : t("Hesap aç.")}
+                : incoming && guest
+                  ? t("Karşılaştırma davetin var")
+                  : card
+                    ? t("Uyum kartı oluştur")
+                    : guest
+                      ? t("Hemen başla.")
+                      : login
+                        ? t("Tekrar hoş geldin.")
+                        : policy?.invited
+                          ? t("Deneme üyeliği.")
+                          : t("Hesap aç.")}
           </h1>
+          {incoming && !reset && (
+            <p className="muted small">
+              {t(
+                "Devam ettiğinde daveti görebilirsin. Kabul etmek sana kalmış.",
+              )}
+            </p>
+          )}
           {!guest && !setup && !reset && (
             <div
               className="auth-tabs"
@@ -1245,6 +1466,7 @@ function Chips({ options, value, multi, set }) {
           <button
             type="button"
             key={tv}
+            aria-pressed={on}
             className={"chip" + (on ? " on" : "")}
             onClick={() =>
               set(
@@ -1260,14 +1482,59 @@ function Chips({ options, value, multi, set }) {
   );
 }
 
-function About({ p, save, busy, done, grant }) {
+function DiscoveryAges({ v, put }) {
+  const valid = validAges(v);
+  return (
+    <div className="field">
+      <span>{t("Yaş aralığı")}</span>
+      <div className="row">
+        {["min", "max"].map((k, i) => (
+          <label key={k}>
+            <span className="small muted">
+              {i ? t("En yüksek yaş") : t("En düşük yaş")}
+            </span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={18}
+              max={99}
+              required
+              value={v[k]}
+              aria-invalid={!valid || undefined}
+              onChange={(e) =>
+                put(k, e.target.value === "" ? "" : Number(e.target.value))
+              }
+            />
+          </label>
+        ))}
+      </div>
+      {!valid && (
+        <small className="note" role="status">
+          {t("18–99 arasında, küçükten büyüğe bir yaş aralığı seç.")}
+        </small>
+      )}
+    </div>
+  );
+}
+function validAges(v) {
+  return (
+    Number.isInteger(v.min) &&
+    Number.isInteger(v.max) &&
+    v.min >= 18 &&
+    v.min <= v.max &&
+    v.max <= 99
+  );
+}
+
+function About({ p, save, busy, done, grant, edits, setEdits, later }) {
   const mine = age(p.birth);
-  const [v, setV] = useState({
+  const v = {
     ...p,
     min: p.min === 18 && p.max === 99 ? Math.max(18, mine - 8) : p.min,
     max: p.min === 18 && p.max === 99 ? Math.min(99, mine + 8) : p.max,
-  });
-  const put = (k, x) => setV((o) => ({ ...o, [k]: x }));
+    ...edits,
+  };
+  const put = (k, x) => setEdits((o) => ({ ...o, [k]: x }));
   return (
     <div className="app">
       <form
@@ -1278,7 +1545,7 @@ function About({ p, save, busy, done, grant }) {
           if (q) done(q);
         }}
       >
-        <span className="kicker">1 / 2</span>
+        <span className="kicker">{t("Romantik keşif · 1 / 2")}</span>
         <h1 className="title">{t("Seni tanıyalım.")}</h1>
         <label>
           {t("Takma ad")}
@@ -1315,32 +1582,12 @@ function About({ p, save, busy, done, grant }) {
             <SpecialConsent grant={grant} busy={busy} />
           </details>
         )}
-        <div className="field">
-          <span>{t("Yaş aralığı")}</span>
-          <div className="row">
-            <input
-              type="number"
-              inputMode="numeric"
-              min={18}
-              max={99}
-              value={v.min}
-              onChange={(e) => put("min", +e.target.value)}
-              aria-label={t("En düşük yaş")}
-            />
-            <span className="muted">–</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={18}
-              max={99}
-              value={v.max}
-              onChange={(e) => put("max", +e.target.value)}
-              aria-label={t("En yüksek yaş")}
-            />
-          </div>
-        </div>
-        <button className="primary wide" disabled={busy}>
+        <DiscoveryAges v={v} put={put} />
+        <button className="primary wide" disabled={busy || !validAges(v)}>
           {t("Devam")}
+        </button>
+        <button type="button" className="quiet" onClick={later}>
+          {t("Şimdilik yalnızca atlasım")}
         </button>
       </form>
     </div>
@@ -1353,7 +1600,7 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
   return (
     <div className="app">
       <div className="page stack golive">
-        <span className="kicker">2 / 2</span>
+        <span className="kicker">{t("Romantik keşif · 2 / 2")}</span>
         <h1 className="title">
           {t("Hazırsın,")}
           <br />
@@ -1375,7 +1622,7 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
           )}
         </p>
         <section className="panel stack">
-          <strong>{t("Reveal fotoğrafın")}</strong>
+          <strong>{t("Eşleşme fotoğrafın")}</strong>
           <p className="muted small">
             {t(
               "Kartında fotoğraf yok. Biriyle eşleştikten 10 dakika sonra fotoğraflarınız ikinize de aynı anda açılır. Sadece ikiniz de eklediyseniz açılır, başka kimse görmez.",
@@ -1410,6 +1657,8 @@ function GoLive({ p, busy, publish, later, more, photo, setPhoto, tell }) {
 }
 
 function Me({
+  claimInitially,
+  discover,
   applyClaim,
   policy,
   user,
@@ -1429,7 +1678,8 @@ function Me({
 }) {
   const p = user.p;
   const v = { ...p, ...edits };
-  const [claim, setClaim] = useState(false);
+  const [claim, setClaim] = useState(claimInitially);
+  const [claiming, setClaiming] = useState(false);
   const put = (k, x) => setEdits((o) => ({ ...o, [k]: x }));
   return (
     <div className="page stack">
@@ -1446,10 +1696,10 @@ function Me({
 
       {!user.username && (
         <section className="panel warn stack">
-          <strong>{t("Misafir profilisin.")}</strong>
+          <strong>{t("Misafir profili")}</strong>
           <p className="small">
             {t(
-              "Misafir profiline bu tarayıcının çereziyle erişirsin. Çerezi silersen erişimini kaybedersin; 30 gün kullanılmayan misafir profili silinir. Kalıcı hesaba geçince atlasın, kartların ve sohbetlerin korunur.",
+              "Atlasın bu tarayıcıya bağlı. Çerezi silersen erişimini kaybedersin. 30 gün kullanılmayan misafir profili silinir; hesaba geçersen atlasın ve sohbetlerin kalır.",
             )}
           </p>
           {policy?.emailPaused ? (
@@ -1460,7 +1710,7 @@ function Me({
             </p>
           ) : !claim ? (
             <button className="primary" onClick={() => setClaim(true)}>
-              {t("Kalıcı yap")}
+              {t("Kalıcı hesaba geç")}
             </button>
           ) : policy?.emailAuth ? (
             <MailAuth
@@ -1480,8 +1730,11 @@ function Me({
               className="stack"
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (claiming) return;
+                setClaiming(true);
                 const f = new FormData(e.currentTarget);
                 try {
+                  await flush();
                   const username = f.get("username").trim().toLowerCase();
                   const { salt } = await api("salt", { username });
                   const proof = await derive(f.get("password"), salt);
@@ -1491,77 +1744,40 @@ function Me({
                   tell(t("Hesabın hazır. Artık her cihazdan girebilirsin."));
                 } catch (x) {
                   tell(x.message);
+                } finally {
+                  setClaiming(false);
                 }
               }}
             >
-              <input
-                name="username"
-                required
-                placeholder={t("Kullanıcı adı")}
-                autoCapitalize="none"
-                autoComplete="username"
-                minLength={4}
-                maxLength={26}
-                pattern="[A-Za-z0-9_]{4,26}"
-              />
-              <input
-                name="password"
-                type="password"
-                required
-                placeholder={t("Şifre (en az 8)")}
-                minLength={8}
-                maxLength={128}
-                autoComplete="new-password"
-              />
-              <p className="small muted">
-                {t(
-                  "Kullanıcı adın ve şifrenden türetilen doğrulama kaydı yalnız giriş için saklanır. Şifrenin kendisi sunucuya gelmez.",
-                )}
-              </p>
-              <button className="primary">{t("Kaydet")}</button>
+              <UsernameField />
+              <PasswordField />
+              <button className="primary" disabled={claiming}>
+                {claiming ? t("Bekle…") : t("Hesap oluştur")}
+              </button>
             </form>
           )}
         </section>
       )}
 
       <section className="panel stack">
-        <strong>{t("Reveal fotoğrafım")}</strong>
-        <p className="muted small">
-          {t(
-            "Eşleştiğin kişiye eşleşmeden 10 dakika sonra, o da fotoğraf eklediyse açılır.",
-          )}
-        </p>
-        <PhotoPicker photo={photo} setPhoto={setPhoto} tell={tell} />
-      </section>
-
-      <section className="panel stack">
         <div className="between">
-          <strong>{t("Keşifte görün")}</strong>
+          <strong>{t("Romantik keşifte görün")}</strong>
           <button
             role="switch"
             aria-checked={p.visible}
-            aria-label={t("Keşifte görün")}
+            aria-label={t("Romantik keşifte görün")}
             className={"toggle" + (p.visible ? " on" : "")}
             disabled={busy}
             onClick={() =>
-              p.visible ? save({ ...p, visible: false }) : go("golive")
+              p.visible ? save({ ...p, visible: false }) : discover()
             }
           >
             <i />
           </button>
         </div>
         <p className="muted small">
-          {t("Kapatınca yeni kişilere görünmezsin. Mevcut sohbetlerin kalır.")}
+          {t("Bu ayar yalnızca romantik keşfi etkiler. Sohbetlerin kalır.")}
         </p>
-      </section>
-
-      <section className="panel stack">
-        <strong>{t("Değerlendirmelerim")}</strong>
-        <button className="item" onClick={() => go("report")}>
-          <span className="grow">
-            {t("Atlasım · kişilik, değerler, düşünme, ilgi ve daha fazlası")}
-          </span>
-        </button>
       </section>
 
       <form
@@ -1624,28 +1840,7 @@ function Me({
             />
           </div>
         )}
-        <div className="field">
-          <span>{t("Yaş aralığı")}</span>
-          <div className="row">
-            <input
-              type="number"
-              min={18}
-              max={99}
-              value={v.min}
-              onChange={(e) => put("min", +e.target.value)}
-              aria-label={t("En düşük yaş")}
-            />
-            <span className="muted">–</span>
-            <input
-              type="number"
-              min={18}
-              max={99}
-              value={v.max}
-              onChange={(e) => put("max", +e.target.value)}
-              aria-label={t("En yüksek yaş")}
-            />
-          </div>
-        </div>
+        <DiscoveryAges v={v} put={put} />
         <div className="field">
           <span>{t("Kart rengi")}</span>
           <Chips
@@ -1666,10 +1861,22 @@ function Me({
             )}
           </span>
         </label>
-        <button className="primary" disabled={busy}>
+        <button className="primary" disabled={busy || !validAges(v)}>
           {t("Kaydet")}
         </button>
       </form>
+
+      <details className="panel">
+        <summary>{t("Eşleşme fotoğrafım")}</summary>
+        <div className="stack">
+          <p className="muted small">
+            {t(
+              "Eşleştiğin kişiye eşleşmeden 10 dakika sonra, o da fotoğraf eklediyse açılır.",
+            )}
+          </p>
+          <PhotoPicker photo={photo} setPhoto={setPhoto} tell={tell} />
+        </div>
+      </details>
 
       {p.special ? (
         <section className="panel stack">
@@ -1807,9 +2014,13 @@ function Me({
           <button
             className="outline"
             onClick={async () => {
-              await flush().catch(() => {});
-              await api("logout").catch(() => {});
-              location.replace(home());
+              try {
+                await flush();
+                await api("logout");
+                location.replace(home());
+              } catch (e) {
+                tell(e.message);
+              }
             }}
           >
             {t("Çıkış yap")}

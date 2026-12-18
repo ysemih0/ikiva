@@ -16,9 +16,14 @@ import "./showcase.css";
 import InstallApp from "./InstallApp";
 import { t, N_, href, home, LangSwitch } from "./i18n";
 
-export function Brand() {
+export function Brand({ onHome }) {
   return (
-    <a href={home()} className="brand" aria-label={t("ikiva ana sayfa")}>
+    <a
+      href={home()}
+      onClick={onHome}
+      className="brand"
+      aria-label={t("ikiva ana sayfa")}
+    >
       ikiva<i>.</i>
     </a>
   );
@@ -196,7 +201,7 @@ const faq = [
   ],
   [N_("Ücretli mi?"), N_("Hayır. Reklam da yok.")],
 ];
-export function Landing({ start }) {
+export function Landing({ start, active, guest }) {
   const [mode, setMode] = useState("friend");
   const [, question, body, example] = stories[mode].map((x) =>
     typeof x === "string" ? t(x) : x,
@@ -205,14 +210,22 @@ export function Landing({ start }) {
     <div className="ik-page">
       <header className="ik-head ik-head-home">
         <Brand />
-        <nav>
+        <nav aria-label={t("Ana gezinme")}>
           <LangSwitch />
-          <button className="primary" onClick={() => start("signup")}>
-            {t("Kayıt ol")}
-          </button>
-          <button className="outline" onClick={() => start("login")}>
-            {t("Giriş yap")}
-          </button>
+          {active ? (
+            <button className="primary" onClick={() => start("resume")}>
+              {t("Devam et")} <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          ) : (
+            <>
+              <button className="primary" onClick={() => start("signup")}>
+                {t("Kayıt ol")}
+              </button>
+              <button className="outline" onClick={() => start("login")}>
+                {t("Giriş yap")}
+              </button>
+            </>
+          )}
         </nav>
       </header>
       <main>
@@ -226,16 +239,20 @@ export function Landing({ start }) {
             </h1>
             <p className="ik-lead">
               {t(
-                "Kişisel atlasında değerlerini, meraklarını ve ilişkide neye ihtiyaç duyduğunu keşfet. Birini davet et, nerede buluştuğunuzu birlikte görün.",
+                "Kısa bir değerlendirmeyle kişiliğini ve değerlerini keşfet. İstersen tanıdığın biriyle karşılaştır; yeni insanlarla tanışmak ayrı bir seçenek.",
               )}
             </p>
             <div className="ik-actions">
-              <button className="primary" onClick={() => start("guest")}>
-                {t("Atlasımı oluştur")} <ArrowRight size={19} />
+              <button
+                className="primary"
+                onClick={() => start(active ? "atlas" : "guest")}
+              >
+                {active ? t("Atlasım") : t("Atlasımı oluştur")}{" "}
+                <ArrowRight size={19} />
               </button>
               <a href="#davet">
-                <Link2 size={18} />
-                {t("Davetle karşılaştır")}
+                <Link2 size={18} aria-hidden="true" />
+                {t("Biriyle karşılaştır")}
               </a>
             </div>
             <p className="ik-fine">
@@ -277,14 +294,15 @@ export function Landing({ start }) {
         <section className="ik-section ik-invite" id="davet">
           <div>
             <span className="ik-tag">{t("Davetle karşılaştır")}</span>
-            <h2>{t("Aklında biri var mı?")}</h2>
+            <h2>{t("Tanıdığın biriyle karşılaştır")}</h2>
             <p className="ik-text">
               {t(
                 "Partnerinle, arkadaşınla ya da bir projeye birlikte başlamak istediğin kişiyle deneyebilirsin. Keşfi açman gerekmiyor.",
               )}
             </p>
             <button className="primary" onClick={() => start("card")}>
-              {t("Uyum kartı oluştur")} <ArrowRight size={18} />
+              {active ? t("Uyum kartıma git") : t("Uyum kartı oluştur")}{" "}
+              <ArrowRight size={18} />
             </button>
           </div>
           <ol>
@@ -292,13 +310,13 @@ export function Landing({ start }) {
               [
                 t("Atlasını oluştur"),
                 t(
-                  "Kısa değerlendirmeyi tamamla. İstediğin zaman yeni bölümler ekleyebilir veya atlas kartını indirebilirsin.",
+                  "Temel değerlendirmeyi tamamla; önce kendi kişilik ve değer sonuçlarını gör.",
                 ),
               ],
               [
                 t("Bağlantını gönder"),
                 t(
-                  "Atlasında “Karşılaştırma daveti oluştur” seçeneğine dokun. Türü seçip 7 gün geçerli bağlantıyı paylaş.",
+                  "Atlasından davet oluştur. Türü seç ve 7 gün geçerli bağlantıyı paylaş.",
                 ),
               ],
               [
@@ -337,7 +355,13 @@ export function Landing({ start }) {
       </main>
       <footer className="ik-foot">
         <Brand />
-        <button onClick={() => start("signup")}>{t("Hesap aç")}</button>
+        {!active || guest ? (
+          <button onClick={() => start("signup")}>
+            {guest ? t("Kalıcı hesaba geç") : t("Hesap aç")}
+          </button>
+        ) : (
+          <button onClick={() => start("resume")}>{t("Devam et")}</button>
+        )}
         <a href={href("privacy")}>{t("Gizlilik")}</a>
         <a href={href("terms")}>{t("Kullanım Koşulları")}</a>
         <a href="/yonetim">{t("Yönetim")}</a>

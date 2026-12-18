@@ -1,6 +1,17 @@
 // app/assessment.jsx (değerlendirme ve modüller), app/atlas.jsx (kişisel atlas).
 // Madde metinleri ve cevap seçenekleri burada değil, items.mjs içindedir.
 export default {
+  "Kişilik veya değer sonuçların çıkınca davet oluşturabilirsin.":
+    "You can create an invitation once your personality or values results are ready.",
+  "Birine davet gönder. İkiniz de onaylayınca ortak rapor açılır; tek tek yanıtlarınız görünmez.":
+    "Invite someone. The shared report opens when you both approve; individual answers stay private.",
+  "Kişilik ve değer sonuçların burada. Yalnızca sen görebilirsin.":
+    "Your personality and values results are here. Only you can see them.",
+  "{0} / {1} yanıt": "{0} of {1} questions answered",
+  "Temel değerlendirmeye başla": "Start the core assessment",
+  "Atlas kartını indir": "Download my atlas card",
+  "Romantik keşfi kur": "Set up romantic Discover",
+  "{0} modül tamamlandı": "{0} modules completed",
   // app/assessment.jsx · modüller
   "Düşünme tarzı": "Thinking style",
   "Düşünmekten keyif alma, merak ve fikir ayrılığına açıklık. Entelektüel uyum raporunu açar.":
