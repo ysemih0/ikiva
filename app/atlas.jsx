@@ -279,7 +279,7 @@ export function Atlas({
   back,
   onward,
   compare,
-  compareFirst,
+  compareAfterCore,
   resumeCard,
   tell,
   hidden,
@@ -363,7 +363,6 @@ export function Atlas({
           </button>
         </section>
       )}
-      {compareFirst && comparison}
       {onward && (
         <section className="panel stack hotline">
           <p>
@@ -481,6 +480,8 @@ export function Atlas({
           </p>
         )}
       </section>
+
+      {compareAfterCore && comparison}
 
       <section className="panel stack" id="at-zihin">
         <h3>{t("Düşünme tarzın")}</h3>
@@ -745,7 +746,7 @@ export function Atlas({
         </section>
       )}
 
-      {!compareFirst && comparison}
+      {!compareAfterCore && comparison}
 
       <section className="panel stack">
         <h3>{t("Atlasını genişlet")}</h3>

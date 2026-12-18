@@ -309,13 +309,18 @@ def finish_card_assessment(page):
             paired.click()
             page.locator(".testfoot button").click()
         elif page.locator(".qa .scale button").first.is_visible():
-            page.locator(".qa .scale button").first.click()
+            buttons = page.locator(".qa .scale button")
+            buttons.nth(number % buttons.count()).click()
         else:
             # Sensitive preferences are optional; do not grant consent in this flow.
             page.locator(".testfoot button").click()
         if number == total:
             expect(page.locator(".atlas")).to_be_visible(timeout=10000)
-    expect(page.get_by_role("button", name="Karşılaştırma daveti oluştur")).to_be_visible()
+    invite = page.get_by_role("button", name="Karşılaştırma daveti oluştur")
+    expect(invite).to_be_visible()
+    personality = page.locator("#at-kisilik")
+    expect(personality.get_by_text("Mini-IPIP · alan başına 4 madde")).to_be_visible()
+    assert invite.evaluate("(button) => Boolean(document.querySelector('#at-degerler').compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)")
 
 
 def card_flow(browser):
@@ -343,7 +348,6 @@ def card_flow(browser):
         expect(page.locator(".testbar .count")).to_be_visible()
         finish_card_assessment(page)
         expect(page.get_by_role("heading", name="Yerel Kart", exact=True)).to_be_visible()
-        expect(page.locator(".atlashero .muted")).not_to_contain_text("Her modül atlasına yeni bir bölge ekler")
         assert call(page, "links")["list"] == []
         page.reload()
         expect(page.locator(".atlas")).to_be_visible()

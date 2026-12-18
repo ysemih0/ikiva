@@ -655,7 +655,7 @@ export default function Site() {
         compare={
           user.hidden || cardStage === "assessment" ? null : () => go("invite")
         }
-        compareFirst={cardStage === "report"}
+        compareAfterCore={cardStage === "report"}
         resumeCard={
           cardStage === "assessment" ? () => startAssessment(core) : null
         }
