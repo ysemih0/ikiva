@@ -193,7 +193,7 @@ export default function Science() {
           <h2>{t("Birlikte ne görürsünüz?")}</h2>
           <p>
             {t(
-              "Davette bağlantı türünü sen seçersin. İkiniz de onaylayınca ortak rapor açılır. Örtüşen alanlarınızı ve konuşmaya değer farkları görürsünüz. Tek tek cevaplarınız paylaşılmaz. Daveti iptal ettiğinde rapor ikiniz için de kapanır.",
+              "Gönderen, türü seçip bağlantıyı oluşturduğunda paylaşımı onaylar. Alıcı kabul edince ortak rapor açılır. Romantik raporda aynı konuda en az üç ortak yanıt varsa ayrıca bir sohbet önerisi görebilirsiniz. Bu özet endeksi değiştirmez. Tek tek cevaplarınız paylaşılmaz. İptal ederseniz rapor ikiniz için de kapanır.",
             )}
           </p>
           <p>

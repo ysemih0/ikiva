@@ -322,7 +322,7 @@ export function Landing({ start, active, guest }) {
               [
                 t("Birlikte inceleyin"),
                 t(
-                  "İkiniz de onaylayınca ortak rapor açılır. Tek tek yanıtlarınız ve kişilik puanlarınız size özel kalır.",
+                  "Davetin kabul edildiğinde rapor açılır. Tek tek yanıtlarınız ve kişilik puanlarınız size özel kalır.",
                 ),
               ],
             ].map(([title, desc]) => (
