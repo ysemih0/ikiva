@@ -306,10 +306,20 @@ export function Atlas({
     : a.forms.some(Boolean)
       ? t("Mini-IPIP · alan başına 4 madde")
       : null;
-  const jump = (id) =>
-    document
-      .getElementById("at-" + id)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const jump = (id) => {
+    const section = document.getElementById("at-" + id);
+    const heading = section?.querySelector("h1, h3");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+    section?.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
+  };
   const total = modules.length + 1;
   const done = explored + (a.scores.some(Boolean) ? 1 : 0);
   const comparison = compare && (
@@ -376,25 +386,30 @@ export function Atlas({
         </section>
       )}
       <nav className="areanav" aria-label={t("Atlas bölümleri")}>
-        {areas.map(([id, tv]) => (
-          <button key={id} className="chip" onClick={() => jump(id)}>
-            {t(tv)}
-          </button>
-        ))}
+        {areas
+          .filter(([id]) => !hidden || id !== "kartlar")
+          .map(([id, tv]) => (
+            <button key={id} className="chip" onClick={() => jump(id)}>
+              {t(tv)}
+            </button>
+          ))}
       </nav>
-      <p className="legend small muted">
-        {rich(
-          t(
-            "Etiketler: <bulgu>Araştırma</bulgu> yayımlanmış bulgu, <kuram>Kuram</kuram> kuramdan çıkarım, <yorum>İkiva yorumu</yorum> bizim yorumumuz. Hepsi gruplar üzerine; senin için doğruluğu sınanmadı.",
-          ),
-          Object.fromEntries(
-            ["bulgu", "kuram", "yorum"].map((k) => [
-              k,
-              (s) => <span className={"badge lv-" + k}>{s}</span>,
-            ]),
-          ),
-        )}
-      </p>
+      <details className="legend small">
+        <summary>{t("Sonuçları nasıl okumalı?")}</summary>
+        <p className="muted">
+          {rich(
+            t(
+              "Etiketler: <bulgu>Araştırma</bulgu> yayımlanmış bulgu, <kuram>Kuram</kuram> kuramdan çıkarım, <yorum>İkiva yorumu</yorum> bizim yorumumuz. Hepsi gruplar üzerine; senin için doğruluğu sınanmadı.",
+            ),
+            Object.fromEntries(
+              ["bulgu", "kuram", "yorum"].map((k) => [
+                k,
+                (s) => <span className={"badge lv-" + k}>{s}</span>,
+              ]),
+            ),
+          )}
+        </p>
+      </details>
       <Insights list={a.insights} area="ozet" />
 
       <section className="panel stack" id="at-kisilik">
@@ -748,15 +763,17 @@ export function Atlas({
 
       {!compareAfterCore && comparison}
 
-      <section className="panel stack">
-        <h3>{t("Atlasını genişlet")}</h3>
-        <p className="muted small">
-          {t(
-            "Hepsi isteğe bağlı ve 1–3 dakika. Yarıda bırakıp devam edebilirsin. Eksik modül uyumu düşürmez, o alanı “henüz bilinmiyor” bırakır.",
-          )}
-        </p>
-        <Modules p={p} start={start} />
-      </section>
+      <details className="panel">
+        <summary>{t("Atlasını genişlet")}</summary>
+        <div className="stack">
+          <p className="muted small">
+            {t(
+              "Hepsi isteğe bağlı ve 1–3 dakika. Yarıda bırakıp devam edebilirsin. Eksik modül uyumu düşürmez, o alanı “henüz bilinmiyor” bırakır.",
+            )}
+          </p>
+          <Modules p={p} start={start} />
+        </div>
+      </details>
       {a.scores.some(Boolean) && (
         <button className="outline" onClick={() => share(a)}>
           <Download size={18} /> {t("Paylaşılabilir atlas kartı")}

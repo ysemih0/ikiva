@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { derive } from "../core/password.mjs";
 import { t, home } from "./i18n";
 const hex = (b) =>
@@ -104,8 +104,20 @@ export function Setup({ enable, api, login }) {
   );
 }
 export function KeyCard({ value, done }) {
+  const field = useRef(null);
+  const [copyStatus, setCopyStatus] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyStatus(t("Kopyalandı"));
+    } catch {
+      field.current?.focus();
+      field.current?.select();
+      setCopyStatus(t("Otomatik kopyalanamadı. Seçili anahtarı kopyala."));
+    }
+  }
   return (
-    <section className="panel stack" role="status">
+    <section className="panel stack">
       <div className="kicker">{t("Hesap güvenliği")}</div>
       <h2>{t("Kurtarma anahtarını sakla")}</h2>
       <p>
@@ -113,13 +125,25 @@ export function KeyCard({ value, done }) {
           "Bu anahtarı yalnız şimdi görebilirsin. Kullanıcı adınla birlikte bir parola yöneticisine kaydet. Anahtarı bilen biri şifreni değiştirebilir. Önceki anahtar artık geçersiz.",
         )}
       </p>
-      <code className="secretKey">{value}</code>
-      <button
-        className="outline"
-        onClick={() => navigator.clipboard.writeText(value)}
-      >
+      <textarea
+        ref={field}
+        className="secretKey"
+        aria-label={t("Kurtarma anahtarı")}
+        autoComplete="off"
+        spellCheck={false}
+        readOnly
+        rows={3}
+        value={value}
+        onFocus={(e) => e.currentTarget.select()}
+      />
+      <button className="outline" type="button" onClick={copy}>
         {t("Anahtarı kopyala")}
       </button>
+      {copyStatus && (
+        <p className="small muted" role="status">
+          {copyStatus}
+        </p>
+      )}
       <button className="primary" onClick={done}>
         {t("Kaydettim, devam et")}
       </button>
@@ -128,23 +152,36 @@ export function KeyCard({ value, done }) {
 }
 export function Reset({ api, act, busy, rotate = false, cancel }) {
   const [key, set] = useState("");
-  if (key) return <KeyCard value={key} done={() => location.replace(home())} />;
+  const [submitting, setSubmitting] = useState(false);
+  if (key)
+    return (
+      <KeyCard
+        value={key}
+        done={() => (cancel ? cancel() : location.replace(home()))}
+      />
+    );
   return (
     <form
       className="panel stack"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy || submitting) return;
         const f = new FormData(e.currentTarget);
+        setSubmitting(true);
         act(async () => {
-          const username = f.get("username").trim().toLowerCase();
-          const { salt } = await api("salt", { username });
-          const proof = await derive(f.get("password"), salt);
-          const r = await api(rotate ? "rotate" : "recover", {
-            username,
-            proof,
-            recovery: f.get("recovery")?.trim().toLowerCase(),
-          });
-          set(r.recovery);
+          try {
+            const username = f.get("username").trim().toLowerCase();
+            const { salt } = await api("salt", { username });
+            const proof = await derive(f.get("password"), salt);
+            const r = await api(rotate ? "rotate" : "recover", {
+              username,
+              proof,
+              recovery: f.get("recovery")?.trim().toLowerCase(),
+            });
+            set(r.recovery);
+          } finally {
+            setSubmitting(false);
+          }
         });
       }}
     >
@@ -181,11 +218,16 @@ export function Reset({ api, act, busy, rotate = false, cancel }) {
           autoComplete={rotate ? "current-password" : "new-password"}
         />
       </label>
-      <button disabled={busy} className="primary">
+      <button disabled={busy || submitting} className="primary">
         {rotate ? t("Anahtarı yenile ve çıkış yap") : t("Şifreyi değiştir")}
       </button>
       {!rotate && (
-        <button className="link" type="button" onClick={cancel}>
+        <button
+          className="link"
+          type="button"
+          onClick={cancel}
+          disabled={busy || submitting}
+        >
           {t("Girişe dön")}
         </button>
       )}

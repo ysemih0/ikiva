@@ -73,7 +73,7 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
         <Camera size={20} className="hot" />
         <span className="grow">
           {state.wait > 0 ? (
-            <span className="small">{t("Reveal fotoğrafları açılıyor")}</span>
+            <span className="small">{t("Fotoğraflar açılıyor")}</span>
           ) : needMine ? (
             <span className="small">
               {t("Fotoğrafın yok, bu yüzden açılmadı.")}
@@ -234,6 +234,9 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
   const [reveal, reload] = useReveal(chat.id);
   const [zoom, setZoom] = useState(false);
   const [msgs, setMsgs] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [readError, setReadError] = useState("");
+  const [readAttempt, retryRead] = useState(0);
   const [body, setBody] = useState("");
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -246,19 +249,38 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
       ),
     );
   useEffect(() => {
-    let live = true;
+    let active = true;
+    let reading = false;
+    let pending = false;
     async function poll() {
       if (document.hidden) return;
+      if (reading) {
+        pending = true;
+        return;
+      }
+      reading = true;
       try {
         const { messages } = await api("messages", {
           id: chat.id,
           since: last.current,
         });
-        if (live) merge(messages);
+        if (!active) return;
+        merge(messages);
+        setLoaded(true);
+        setReadError("");
       } catch (e) {
-        if (live) {
+        if (!active) return;
+        if ([401, 403, 404].includes(e.status)) {
           tell(e.message);
           back();
+        } else {
+          setReadError(e.message);
+        }
+      } finally {
+        reading = false;
+        if (active && pending) {
+          pending = false;
+          poll();
         }
       }
     }
@@ -266,11 +288,11 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
     window.addEventListener("ikiva-refresh", poll);
     const tv = setInterval(() => !live.open && poll(), 60000);
     return () => {
-      live = false;
+      active = false;
       window.removeEventListener("ikiva-refresh", poll);
       clearInterval(tv);
     };
-  }, [chat.id]);
+  }, [chat.id, readAttempt]);
   useEffect(() => {
     const end = msgs[msgs.length - 1]?.id || 0;
     if (end !== last.current && box.current)
@@ -339,7 +361,15 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
             {t("Önceki mesajlar")}
           </button>
         )}
-        {!msgs.length && (
+        {readError && (
+          <Retry error={readError} load={() => retryRead((v) => v + 1)} />
+        )}
+        {!loaded && !readError && (
+          <p className="muted" role="status">
+            {t("Yükleniyor…")}
+          </p>
+        )}
+        {loaded && !readError && !msgs.length && (
           <div className="empty">
             <p className="muted">{t("Henüz mesaj yok. Bir soru ile başla:")}</p>
             <button className="chip" onClick={() => setBody(opener)}>
@@ -368,10 +398,7 @@ function Thread({ chat, back, tell, photo, setPhoto }) {
           try {
             await api("send", { id: chat.id, body });
             setBody((current) => (current === body ? "" : current));
-            merge(
-              (await api("messages", { id: chat.id, since: last.current }))
-                .messages,
-            );
+            retryRead((v) => v + 1);
           } catch (x) {
             tell(x.message);
           } finally {
@@ -441,6 +468,7 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
   if (open)
     return (
       <Thread
+        key={open.id}
         chat={open}
         tell={tell}
         photo={photo}
@@ -466,7 +494,7 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
             {t("İkiniz de beğendiğinizde sohbet burada açılır.")}
           </p>
           <button className="primary" onClick={() => go("swipe")}>
-            {t("Kaydırmaya git")}
+            {t("Keşfet")}
           </button>
         </div>
       )}
@@ -486,7 +514,9 @@ export function Chats({ tell, go, open, setOpen, photo, setPhoto }) {
                   ))}
                 <small className="muted">
                   {q.wait > 0
-                    ? t("Reveal {0} dk sonra", [Math.ceil(q.wait / 60000)])
+                    ? t("Fotoğraflar {0} dk sonra açılır", [
+                        Math.ceil(q.wait / 60000),
+                      ])
                     : q.photos === 2
                       ? t("Fotoğraflar açıldı")
                       : q.common.length
@@ -536,7 +566,11 @@ export function Invites({ tell, token, back, p, start, hint }) {
       await api(op, args);
       if (op === "accept") {
         token.current = "";
-        history.replaceState({}, "", home());
+        history.replaceState(
+          { ...history.state, ikivaView: { screen: "invite" } },
+          "",
+          home() + "#app",
+        );
       }
       await load();
     } catch (e) {

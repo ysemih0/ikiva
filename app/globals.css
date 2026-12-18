@@ -2154,3 +2154,10 @@ input[hidden] {
     display: none;
   }
 }
+
+/* Home is independent from account actions, including during setup. */
+.home-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:0 6px; color:var(--ink); font-size:.88rem; font-weight:650; text-decoration:none; }
+.home-link:hover { text-decoration:underline; }
+.flow-home { display:flex; align-items:center; padding:0 16px; }
+.top .home-link { margin-inline-end:auto; margin-inline-start:10px; }
+@media (min-width: 960px) { .top .home-link { margin:0; } }

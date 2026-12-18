@@ -93,6 +93,8 @@ def seed(page):
     }
     call(page, "save", p={**profile["p"], "city": "Kocaeli", "answers": answers}, rev=profile["rev"])
     page.reload()
+    expect(page.locator(".testbar")).to_be_visible()
+    page.locator(".testbar").get_by_role("button", name="Kapat", exact=True).click()
     expect(page.locator(".atlas")).to_be_visible()
 
 

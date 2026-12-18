@@ -102,7 +102,7 @@ def main():
       click(g,'Karşılaştırma daveti oluştur');expect(g.get_by_role('heading',name='Birlikte karşılaştırın')).to_be_visible()
       click(g,'Davet bağlantısı oluştur');expect(g.get_by_role('textbox',name='Davet bağlantısı')).to_be_visible()
       token=legacy.call(g,'links')['list'][0]['token']
-      g.get_by_role('button',name='Geri',exact=True).click();legacy.nav(g,'Profil');click(g,'Kalıcı yap')
+      g.get_by_role('button',name='Geri',exact=True).click();legacy.nav(g,'Profil');click(g,'Kalıcı hesaba geç')
       field(g,'email').fill('qaguest@example.test');field(g,'username').fill('qa_guest');field(g,'password').fill(pw1)
       form_click(g,'Doğrulama kodu iste');get_code(g,store,'claim')
       expect(g.get_by_text('E-postan doğrulandı. Adresin profilinde görünmez.')).to_be_visible()
@@ -117,7 +117,8 @@ def main():
       click(l,'Kaydettim, devam et');expect(l.get_by_text('Seni tanıyalım.')).to_be_visible()
       city=l.locator('input[list=cities]');city.fill('Kocaeli');city.press('Tab');l.get_by_role('button',name='Devam',exact=True).click()
       expect(l.locator('.test')).to_be_visible();l.locator('.testbar').get_by_role('button',name='Kapat',exact=True).click()
-      (store/'mode').write_text('on');l.reload();expect(l.locator('.test')).to_be_visible();l.locator('.testbar').get_by_role('button',name='Kapat',exact=True).click()
+      # Refresh stays on Profile instead of redirecting to the unfinished test.
+      (store/'mode').write_text('on');l.reload();expect(l.locator('.hero-me')).to_be_visible()
       l.get_by_text('Kurtarma e-postası ekle',exact=True).click()
       field(l,'email').fill('qalegacy@example.test');field(l,'password').fill(pw1);form_click(l,'Doğrulama kodu iste');get_code(l,store,'link')
       expect(l.get_by_text('E-postan doğrulandı. Adresin profilinde görünmez.')).to_be_visible()

@@ -165,12 +165,13 @@ export const resume = (p, keys) =>
     keys.findIndex((k) => !p.answers[k]?.x),
   );
 
-export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
+export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy, position }) {
   const [i, setI] = useState(at);
   const timer = useRef();
   const heading = useRef(null);
   const key = keys[i];
   useLayoutEffect(() => {
+    position?.(i);
     window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
   }, [key]);
@@ -258,6 +259,7 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
             {scale.map((tv, j) => (
               <button
                 key={j}
+                aria-pressed={Boolean(r.x === j + 1)}
                 className={"opt" + (r.x === j + 1 ? " on" : "")}
                 onClick={() => {
                   put({ x: j + 1 });
@@ -275,7 +277,8 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
               {scale.map((tv, j) => (
                 <button
                   key={j}
-                  className={"chip" + (r.x === j + 1 ? " on" : "")}
+                  aria-pressed={Boolean(r.x === j + 1)}
+                className={"chip" + (r.x === j + 1 ? " on" : "")}
                   onClick={() => put({ x: j + 1 })}
                 >
                   {tv}
@@ -296,13 +299,15 @@ export function Test({ keys, at = 0, p, stage, onDone, onExit, grant, busy }) {
               {scale.map((tv, j) => (
                 <button
                   key={j}
-                  className={"chip" + (r.want === j + 1 ? " on" : "")}
+                  aria-pressed={Boolean(r.want === j + 1)}
+                className={"chip" + (r.want === j + 1 ? " on" : "")}
                   onClick={() => want(j + 1)}
                 >
                   {tv}
                 </button>
               ))}
               <button
+                aria-pressed={Boolean(r.x && !r.want)}
                 className={"chip ghost" + (r.x && !r.want ? " on" : "")}
                 onClick={() => want(0)}
               >
