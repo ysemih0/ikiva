@@ -26,9 +26,13 @@ import {
 import { Atlas } from "./atlas";
 import { Deck } from "./swipe";
 import { ModeTabs, CircleSetup } from "./circles";
-import { Chats, Invites, Moderation } from "./chat";
+import { Chats, IncomingInvite, Invites, Moderation } from "./chat";
 import { api, Avatar, live } from "./api";
 import { PhotoPicker } from "./photo";
+import {
+  inviteQuestions,
+  validInviteQuestion,
+} from "../core/invite-assessment.mjs";
 import { route, trialLink } from "../core/routes.mjs";
 import { KeyCard, Setup, Reset } from "./access";
 import { MailAuth, UsernameField, PasswordField } from "./email-auth";
@@ -41,7 +45,21 @@ const me_ = [N_("Kadın"), N_("Erkek"), N_("İkili dışı"), N_("Söylemeyeyim"
 const them = [N_("Kadınlar"), N_("Erkekler"), N_("İkili dışı")];
 const social = ["report", "swipe", "chats", "me"];
 const inviteFromHash = () =>
-  location.hash.match(/^#davet=([a-f0-9-]{36})(?:&tur=([a-z]{2,12}))?$/);
+  location.hash.startsWith("#davet=")
+    ? location.hash.match(
+        /^#davet=([a-f0-9-]{36})(?:&tur=([a-z]{2,12}))?$/,
+      ) || [location.hash, "invalid"]
+    : null;
+function inviteView(v) {
+  if (
+    v?.screen === "test" &&
+    v.unit === "incoming" &&
+    Array.isArray(v.items) &&
+    v.items.some((k) => validInviteQuestion(v.mode, k))
+  )
+    return v;
+  return { screen: "incoming" };
+}
 
 export default function Site() {
   useLang();
@@ -99,6 +117,8 @@ export default function Site() {
 
   // A plain / or /en always shows the public home. History holds screen/module/position only.
   function rememberView(v) {
+    // Incoming tokens stay in the URL fragment; the generic Resume never redirects to an old invite.
+    if (v.screen === "incoming" || v.unit === "incoming") return;
     lastView.current = v;
     try {
       sessionStorage.setItem("ikivaReturnView", JSON.stringify(v));
@@ -132,7 +152,15 @@ export default function Site() {
       const keys =
         v.screen === "detail"
           ? full
-          : modules.find((m) => m.id === v.unit)?.keys || core;
+          : ["incoming", "outgoing"].includes(v.unit)
+            ? (Array.isArray(v.items) ? v.items : []).filter((k) =>
+                validInviteQuestion(v.mode, k),
+              )
+            : modules.find((m) => m.id === v.unit)?.keys || core;
+      if (!keys.length)
+        return applyView({
+          screen: v.unit === "incoming" ? "incoming" : "invite",
+        });
       setRun(keys);
       setAt(
         Number.isInteger(v.at) && v.at >= 0 && v.at < keys.length ? v.at : null,
@@ -183,7 +211,7 @@ export default function Site() {
     if (draft.current) flush().catch(() => {});
     setChat(null);
     if (token) {
-      if (p) applyView({ screen: "invite" });
+      if (p) applyView(inviteView(v));
       else {
         setMode(v?.mode || "guest");
         setScreen("join");
@@ -215,7 +243,7 @@ export default function Site() {
     if (draft.current) flush().catch(() => {});
     const v = { screen: s, ...options };
     const address =
-      s === "invite" && invite.current
+      (s === "incoming" || v.unit === "incoming") && invite.current
         ? home() +
           "#davet=" +
           invite.current +
@@ -279,7 +307,7 @@ export default function Site() {
       screen: staff
         ? "moderation"
         : invite.current
-          ? "invite"
+          ? "incoming"
           : guestScreen ||
             (r.p.visible
               ? "swipe"
@@ -303,11 +331,13 @@ export default function Site() {
       return;
     }
     const target =
-      restore && !staff && !invite.current && location.hash === "#app"
-        ? allowedView(state, !!r.admin)
-          ? state
-          : backup
-        : suggested;
+      restore && !staff && invite.current
+        ? inviteView(state)
+        : restore && !staff && location.hash === "#app"
+          ? allowedView(state, !!r.admin)
+            ? state
+            : backup
+          : suggested;
     writeView(
       target,
       true,
@@ -613,6 +643,16 @@ export default function Site() {
               />
             </div>
           </div>
+        ) : screen === "join" && urlInvite?.[1] === "invalid" ? (
+          <div className="app">
+            <main className="page stack">
+              <h1>{t("Karşılaştırma davetin var")}</h1>
+              <p>{t("Bu davet artık kullanılamıyor.")}</p>
+              <button className="outline" onClick={publicHome}>
+                {t("Ana sayfa")}
+              </button>
+            </main>
+          </div>
         ) : screen === "join" ? (
           <Join
             {...{
@@ -701,6 +741,23 @@ export default function Site() {
         {Toast}
       </div>
     );
+  function openIncoming(token, mode) {
+    invite.current = token;
+    setUrlInvite(["", token, mode]);
+    const v = { screen: "incoming" };
+    writeView(v, false, home() + "#davet=" + token + "&tur=" + mode);
+    applyView(v);
+  }
+  function prepareForInvite(mode, incoming, extend = false) {
+    const items = inviteQuestions(p, mode, extend);
+    if (items.length)
+      go("test", {
+        unit: incoming ? "incoming" : "outgoing",
+        mode,
+        items,
+        at: 0,
+      });
+  }
   const coreSize = coreOf(p).length;
   const coreAnswers = answered(p, coreOf(p));
   const activeTest = history.state?.ikivaView;
@@ -721,6 +778,9 @@ export default function Site() {
         screen === "test"
       )
         rememberCardStage("report");
+      if (activeTest?.unit === "incoming") return go("incoming");
+      if (activeTest?.unit === "outgoing")
+        return go("invite", { mode: activeTest.mode });
       const returnTo = activeTest?.returnTo;
       go(
         !completed && ["swipe", "invite", "me"].includes(returnTo)
@@ -756,6 +816,11 @@ export default function Site() {
         key={screen + at + keys[0] + keys.length}
         keys={keys}
         at={at ?? resume(p, keys)}
+        inviteAssessment={["incoming", "outgoing"].includes(activeTest?.unit)}
+        showPreferences={
+          activeTest?.mode === "romantic" &&
+          ["incoming", "outgoing"].includes(activeTest?.unit)
+        }
         position={position}
         p={p}
         stage={stage}
@@ -777,7 +842,10 @@ export default function Site() {
         later={() => go("report")}
       />
     );
-  else if (user.hidden && ["swipe", "chats", "invite"].includes(screen))
+  else if (
+    user.hidden &&
+    ["swipe", "chats", "invite", "incoming"].includes(screen)
+  )
     view = (
       <div className="empty page">
         <h2>{t("Hesabın incelemede.")}</h2>
@@ -872,14 +940,26 @@ export default function Site() {
         start={startAssessment}
       />
     );
+  else if (screen === "incoming")
+    view = (
+      <IncomingInvite
+        key={invite.current}
+        token={invite.current}
+        p={p}
+        tell={tell}
+        back={() => go("report")}
+        prepare={(mode, extend) => prepareForInvite(mode, true, extend)}
+      />
+    );
   else if (screen === "invite")
     view = (
       <Invites
         tell={tell}
-        token={invite}
-        hint={urlInvite?.[2]}
         p={p}
+        initialMode={history.state?.ikivaView?.mode}
         start={(keys) => startAssessment(keys, "invite")}
+        prepare={(mode) => prepareForInvite(mode, false)}
+        openIncoming={openIncoming}
         back={() => go("report")}
       />
     );
@@ -1099,7 +1179,7 @@ function Join({
               ? t("Yönetici hesabı.")
               : reset
                 ? t("Şifremi unuttum")
-                : incoming && guest
+                : incoming
                   ? t("Karşılaştırma davetin var")
                   : card
                     ? t("Uyum kartı oluştur")
@@ -1415,6 +1495,16 @@ function Join({
                 onClick={() => change("login")}
               >
                 {t("Giriş yap veya kayıt ol")}
+              </button>
+            </section>
+          ) : incoming && policy?.open ? (
+            <section className="auth-split stack">
+              <button
+                className="outline"
+                disabled={locked}
+                onClick={() => change("guest")}
+              >
+                {t("Misafir olarak devam et")}
               </button>
             </section>
           ) : (

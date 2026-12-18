@@ -525,3 +525,46 @@ test("ülke: isteğe bağlı ISO kodu, geçersizi reddedilir, eski profiller boz
   assert.equal(card.country, "DE");
   assert.ok(!("lang" in card) && !("nationality" in card));
 });
+
+test("gelen davet durumu: onaydan önce özel bilgi yok, rapor yalnız alıcıya", async () => {
+  const f = fixture();
+  for (const owner of ["AA", "BB", "CC"]) await setup(f, owner);
+  const start = Date.now();
+  const { token } = await f("AA", "invite", { mode: "friend" }, false, start);
+  const status = (owner, now = start) =>
+    f(owner, "inviteStatus", { token }, false, now);
+
+  await assert.rejects(status(null), { status: 401 });
+  assert.deepEqual(await status("AA"), { state: "own", mode: "friend" });
+  assert.deepEqual(await status("BB"), { state: "available", mode: "friend" });
+  assert.equal((await f("AA", "links")).list[0].summary, null);
+  await f("BB", "accept", { token, consent: true });
+  assert.deepEqual(await status("BB"), { state: "pending", mode: "friend" });
+  assert.deepEqual(await status("CC"), { state: "used" });
+  await f("AA", "confirm", { token, consent: true });
+  const confirmed = await status("BB");
+  assert.equal(confirmed.state, "confirmed");
+  assert.equal(confirmed.mode, "friend");
+  assert.deepEqual(confirmed.summary, (await f("BB", "links")).list[0].summary);
+  assert.deepEqual(await status("CC"), { state: "used" });
+  assert.deepEqual(await status("BB", start + 7 * 86400000), {
+    state: "expired",
+  });
+  await f("BB", "revoke", { token });
+  assert.deepEqual(await status("BB"), { state: "unavailable" });
+  assert.deepEqual(await f("BB", "inviteStatus", { token: "bad" }), {
+    state: "unavailable",
+  });
+});
+
+test("gelen davet durumunda engellenen gönderen görünmez", async () => {
+  const f = fixture();
+  await setup(f, "AA");
+  await setup(f, "BB");
+  const { token } = await f("AA", "invite");
+  const peer = (await f("AA", "discover")).cards[0].id;
+  await f("AA", "block", { id: peer });
+  assert.deepEqual(await f("BB", "inviteStatus", { token }), {
+    state: "unavailable",
+  });
+});
