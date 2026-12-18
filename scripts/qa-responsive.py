@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://127.0.0.1:8791"
-SIZES = [(320, 568), (375, 667), (390, 844), (430, 932), (768, 1024), (1280, 800)]
+SIZES = [(320, 568), (375, 667), (390, 844), (430, 932), (768, 1024), (1024, 768), (1280, 800), (1440, 900)]
 MODES = ["Arkadaşlık", "Entelektüel", "Birlikte üretmek"]
 ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
@@ -290,10 +290,8 @@ def interactions(browser):
         assert invitation.startswith(ORIGIN + "/#davet=")
         pb.goto(invitation)
         pb.get_by_role("button", name="Kabul et, raporu birlikte görelim").click()
-        expect(pb.get_by_text("Onun onayı bekleniyor.")).to_be_visible()
-        pa.get_by_role("button", name="Geri", exact=True).click()
-        pa.get_by_role("button", name="Karşılaştırma daveti oluştur").click()
-        pa.get_by_role("button", name="Karşılaştırmayı onayla").click()
+        expect(pb.get_by_role("heading", name="Uyum raporunuz")).to_be_visible()
+        expect(pa.get_by_role("heading", name="Uyum raporunuz")).to_be_visible(timeout=15000)
         expect(pa.get_by_text("Karşılaştırmayı onayla")).not_to_be_visible()
         expect(pa.get_by_role("heading", name="Yerel Bora", exact=True)).to_be_visible()
         print("PASS matched Discover, narrow chat, error/retry, two-sided invite", flush=True)

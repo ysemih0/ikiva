@@ -140,7 +140,7 @@ export default function Privacy() {
         </li>
         <li>
           {t(
-            "Karşılaştırma daveti: yalnız ikiniz de onaylarsanız, seçilen türde (romantik, arkadaşlık, entelektüel, proje) ortak rapor ikinize de görünür. Raporda boyut puanları ile ortak ilgi alanları, ortak yaşam amaçları, mizah ve proje rolleri gibi karşılaştırmalı özetler yer alır. Tek tek cevaplar, kişilik, yakınlık, duygu ve ihtiyaç puanları yer almaz. Daveti iptal edince rapor ikiniz için de kapanır.",
+            "Yeni karşılaştırma davetlerinde gönderen bağlantıyı oluştururken, bağlantıyı ilk kullanan kişi de kabul ederken paylaşımı onaylar. İki taraf birbirinin takma adını, düşünce kartlarını ve seçilen türde ortak raporu görebilir. Rapor boyut puanlarını, ortak eğilimleri ve ilgiler, amaçlar, mizah veya proje rolleri gibi konularda özetleri içerebilir. Tek tek cevaplar ve kişisel ölçek puanları gösterilmez. İki taraf da daveti iptal edebilir. İptal edildiğinde veya 7 günün sonunda rapor ikiniz için de kapanır.",
           )}
         </li>
         <li>

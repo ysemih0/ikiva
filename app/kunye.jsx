@@ -15,7 +15,7 @@ export function usePolicy() {
   }, []);
   return info;
 }
-const missing = (x) => <em>{t("{0} henüz girilmedi", [t(x)])}</em>;
+const missing = (x) => t("{0} henüz girilmedi", [t(x)]);
 export function Kunye({ info }) {
   return (
     <ul className="plain">

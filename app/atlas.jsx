@@ -1,3 +1,4 @@
+import { Practice } from "./practice";
 import { useMemo, useState } from "react";
 import { t, N_, cat, href, rich, useLang, number } from "./i18n";
 import { ArrowLeft, Download, Users } from "lucide-react";
@@ -279,6 +280,7 @@ export function Atlas({
   back,
   onward,
   compare,
+  results,
   progress,
   waitForPersonalResults,
   resumeCard,
@@ -325,7 +327,7 @@ export function Atlas({
   const has = {
     ozet: true,
     kisilik: a.scores.some((x) => x != null),
-    degerler: !!a.centered,
+    degerler: values.every((_, i) => p.answers["1-" + i]?.x),
     zihin: f.nfc != null || f.curious != null || f.open != null,
     ilgi: a.interests.length >= 8,
     mizah: Object.values(f.humor).filter(Boolean).length >= 6,
@@ -345,7 +347,7 @@ export function Atlas({
       <h2>{t("Atlasını biriyle karşılaştır")}</h2>
       <p className="muted small">
         {t(
-          "Birine davet gönder. İkiniz de onaylayınca ortak rapor açılır; tek tek yanıtlarınız görünmez.",
+          "Bağlantıyı alan kişi kabul ettiğinde ortak rapor açılır. Tek tek yanıtlarınız gizli kalır.",
         )}
       </p>
       <button className="primary" onClick={compare}>
@@ -375,6 +377,12 @@ export function Atlas({
           </p>
         </div>
       </section>
+      {results && (
+        <button className="outline" onClick={results}>
+          <Users size={18} />
+          {t("Davetlerim ve sonuçlarım")}
+        </button>
+      )}
       {resumeCard && (
         <section className="panel stack hotline">
           <strong>{t("Temel değerlendirme")}</strong>
@@ -505,7 +513,7 @@ export function Atlas({
           ) : (
             <p className="muted">
               {t(
-                "On değerin hepsini puanlayınca, ve hepsine aynı puanı vermediysen, değer pusulan çıkar.",
+                "On değeri de yanıtladın. Hepsine eşit önem verdiğin için aralarında bir öncelik sırası görünmüyor.",
               )}
             </p>
           )}
@@ -518,6 +526,9 @@ export function Atlas({
         </button>
       )}
       {comparison}
+      <div className="panel">
+        <Practice />
+      </div>
       {onward && (
         <button className="outline" onClick={onward}>
           {t("Romantik keşfi kur")}

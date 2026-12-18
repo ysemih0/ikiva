@@ -15,7 +15,7 @@
 
 **Kamu açılışını bekletenler** · Veri sorumlusu, iletişim, yaş doğrulama kapsamı ve gerekirse e-Devlet bağlantısı, aktarım mekanizması, sağlayıcı koşulları, saklama politikası, kullanıcı güvenliği ve itiraz operasyonu. Yaş beyanı bağımsız doğrulama sağlamıyor. Marka incelemesi. Gerçek veri toplama izni yok.
 
-**Teknik borç** · Profil formu taslağı uygulama içindeki sekme değişimlerinde korunur; yenileme ve pencereyi kapatmada kaydedilmez. Mevcut şehir düz metin, km yarıçapı yok. Hedeflerden yaş/şehir kademeli, cinsiyet seçimi kesin veya serbest. Bildirim uygulama içi, sohbet WebSocket ile ve yedek olarak 60 saniyede bir güncellenir. İlk 100 moderasyon kaydı, son 20 davet. Kota monitörü sağlayıcıya canlı bağlı değil. Testlerde sahte batch atomik değil. Erişilebilirlik, gerçek mobil cihaz ve tarayıcı çeşitliliği, mesaj saklama ve dışa aktarım sayfalaması, çevrimdışı PWA, eski sürüm yanıt geçişleri ve indekslenmiş demografik ön filtreler açık.
+**Teknik borç** · Profil formu taslağı uygulama içindeki sekme değişimlerinde korunur; yenileme ve pencereyi kapatmada kaydedilmez. Mevcut şehir düz metin, km yarıçapı yok. Hedeflerden yaş/şehir kademeli, cinsiyet seçimi kesin veya serbest. Bildirim uygulama içi, sohbet WebSocket ile ve yedek olarak 60 saniyede bir güncellenir. İlk 100 moderasyon kaydı, sayfa başına 20 etkin davet. Kota monitörü sağlayıcıya canlı bağlı değil. Testlerde sahte batch atomik değil. Erişilebilirlik, gerçek mobil cihaz ve tarayıcı çeşitliliği, mesaj saklama ve dışa aktarım sayfalaması, çevrimdışı PWA, eski sürüm yanıt geçişleri ve indekslenmiş demografik ön filtreler açık.
 
 **Araştırma** · IPIP Türkçe uyarlama ve süre pilotu, çeviri paneli, psikometrik güvenilirlik ve değişmezlik, gizlilik eşikleri, bağımsız replikasyon. core/evaluation.mjs karşılaştırmaları çevrimdışı. Canlı kontrollü deneme, kalibrasyon ve makine öğrenmesi başlatılmadı. Büyük kullanıcı ağı olmadan doğruluk iddiası yok. Dönem formları eşleşme tarihine göre açılır, bildirim gönderilmez.
 
@@ -87,3 +87,9 @@
 
 **Gezinme denetimi (PROGRESS 60)** · Misafir ana sayfası/geri dönüş, yarım değerlendirme, davet, şifre kurtarma ve sohbet hata/tekrar akışları sentetik Chromium testlerinde var. Kalan: fiziksel iOS Safari ve Android, özellikle sistem Geri hareketi, sanal klavye ve ekran okuyucu üzerinden kısa tur.
 **Kullanılabilirlik (PROGRESS 61)** · Giriş, değerlendirme, Atlas, keşif, sohbet ve yatay PWA yardımını yerel Chromium ile doğrula. Canlıya alınınca fiziksel telefonda ilk kullanım ve ekran okuyucu kontrolü kalan ayrı iştir; deneysel ölçekleri veya bilimsel arayüz açıklamalarını değiştirmez.
+
+**Karşılaştırma ve değerlendirme (PROGRESS 63)**
+
+- [x] Oluşturmada paylaşım onayı, kabulde iki taraflı rapor, Atlas’tan erişim, yalnız eksik soruları açma ve isteğe bağlı beklentileri ayırma.
+- [x] Ortak konuları gösteren romantik özet ve dört konuda seçimlere göre değişen, puansız senaryolar.
+- [ ] Fiziksel iPhone ve Android’de uzun davet akışında klavye, ekran okuyucu ve arka plandan dönüşü kontrol et. Kullanıcılarla ortak eğilim özetinin ve senaryo sorularının anlaşılabilirliğini değerlendir.

@@ -115,8 +115,8 @@ export default {
   "Atlasında “Karşılaştırma daveti oluştur” seçeneğine dokun. Türü seçip 7 gün geçerli bağlantıyı paylaş.":
     "Tap “Create a comparison invite” in your atlas. Choose the type and share the link, which is valid for 7 days.",
   "Birlikte inceleyin": "Look at it together",
-  "İkiniz de onaylayınca ortak rapor açılır. Tek tek yanıtlarınız ve kişilik puanlarınız size özel kalır.":
-    "Once you both agree, a shared report opens. Your individual answers and personality scores stay private.",
+  "Davetin kabul edildiğinde rapor açılır. Tek tek yanıtlarınız ve kişilik puanlarınız size özel kalır.":
+    "The report opens when your invitation is accepted. Individual answers and personality scores stay private.",
   "Merak edilenler": "FAQ",
   "Yöntem ve kaynaklar": "Method and sources",
   "Hesap aç": "Create account",
