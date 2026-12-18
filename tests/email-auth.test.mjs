@@ -126,7 +126,13 @@ test("legacy signup/recovery remain available with mail off", async (t) => {
   assert.equal(r.status, 200);
   assert.match(r.data.recovery, /^[a-f0-9]{64}$/);
   assert.equal(r.data.emailVerified, false);
-  assert.equal((await f.req("policy")).data.emailAuth, false);
+  const policy = (await f.req("policy")).data;
+  assert.equal(policy.emailAuth, false);
+  assert.equal(policy.emailLogin, false);
+  assert.equal(
+    (await f.req("loginEmail", { email: addr, password: pass })).status,
+    503,
+  );
   assert.equal((await f.start("reset", addr)).status, 503);
   const rec = await f.req("recover", {
     username: details.username,
@@ -185,6 +191,7 @@ test("verified signup, private identities, mailbox + username login, reset and d
     200,
   );
   f.set(false);
+  f.env.EMAIL_AUTH = "on"; // A transport outage is not an explicit feature shutdown.
   assert.equal(
     (await f.req("loginEmail", { email: addr, password: pass })).status,
     200,

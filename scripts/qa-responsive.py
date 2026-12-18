@@ -100,6 +100,15 @@ def surface(page, width):
     page.goto(ORIGIN)
     login = page.locator(".ik-head .outline")
     expect(login).to_be_visible()
+    register = page.locator(".ik-head").get_by_role("button", name="Kayıt ol", exact=True)
+    expect(register).to_be_visible()
+    expect(page.locator(".ik-head").get_by_role("link", name="Bilimsel yöntem")).to_have_count(0)
+    expect(page.locator(".ik-intro").get_by_role("link", name="Bilimsel yöntem")).to_have_attribute("href", "/bilim")
+    register.click()
+    expect(page.locator("form").get_by_label("Kullanıcı adı", exact=True)).to_be_visible()
+    expect(page.locator('input[name="email"]')).to_have_count(0)
+    expect(page.get_by_role("heading", name="Kayıt olmadan kullan")).to_be_visible()
+    page.get_by_role("button", name="Geri", exact=True).click()
     lines = login.evaluate("""node => {
       const text = document.createRange();
       text.selectNodeContents(node);

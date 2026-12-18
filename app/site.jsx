@@ -937,11 +937,13 @@ function Join({
                       {t("E-posta ile kurtarma geçici olarak kullanılamıyor.")}
                     </p>
                   )}
-                  <p className="muted small">
-                    {t(
-                      "Bu yöntem, henüz e-posta bağlamamış eski hesaplar içindir.",
-                    )}
-                  </p>
+                  {policy?.emailLogin && (
+                    <p className="muted small">
+                      {t(
+                        "Bu yöntem, henüz e-posta bağlamamış eski hesaplar içindir.",
+                      )}
+                    </p>
+                  )}
                   <Reset
                     api={api}
                     busy={locked}

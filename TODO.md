@@ -80,3 +80,7 @@
 - [ ] Gerçek telefonda davet ve yöntem sayfasını ilk kullanıcılarla dene.
 
 - [ ] E-posta doğrulamasını kamuya açmadan önce: belgelenmiş Türkiye SMTP altyapısı ve KVKK aktarım değerlendirmesi, DNS hizalaması, yetkili Gmail/Outlook kutularında başlık + gelen kutusu deneyi. `docs/EMAIL-OPERATIONS.md`. SMTP kabulü teslim kanıtı değildir.
+
+### E-posta doğrulaması (ertelendi)
+
+- [ ] Kullanıcı sayısı arttığında gönderim, aydınlatma ve gerçek Gmail/Outlook teslimatı doğrulanarak yeniden değerlendir; şimdilik kullanıcı adı ve kurtarma kodu.
