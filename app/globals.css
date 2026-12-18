@@ -2187,6 +2187,17 @@ input[hidden] {
 }
 
 /* Keep optional preference controls out of the quick answer path. */
-.test-preferences { align-self: flex-start; text-align: start; min-height: 44px; margin-block-start: 4px; }
-#test-preferences[hidden] { display: none; }
-#test-preferences { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.test-preferences {
+  align-self: flex-start;
+  text-align: start;
+  min-height: 44px;
+  margin-block-start: 4px;
+}
+#test-preferences[hidden] {
+  display: none;
+}
+#test-preferences {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}

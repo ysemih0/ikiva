@@ -1,9 +1,12 @@
 // app/home.jsx (ana sayfa, SSS), app/access.jsx (yönetim, hesap güvenliği), app/place.jsx, app/i18n.jsx.
 export default {
-  "Kısa bir değerlendirmeyle kişiliğini ve değerlerini keşfet. İstersen tanıdığın biriyle karşılaştır; yeni insanlarla tanışmak ayrı bir seçenek.": "Explore your personality and values in a short assessment. Compare with someone you know, or choose to meet new people separately.",
+  "Kısa bir değerlendirmeyle kişiliğini ve değerlerini keşfet. İstersen tanıdığın biriyle karşılaştır; yeni insanlarla tanışmak ayrı bir seçenek.":
+    "Explore your personality and values in a short assessment. Compare with someone you know, or choose to meet new people separately.",
   "Biriyle karşılaştır": "Compare with someone",
-  "Temel değerlendirmeyi tamamla; önce kendi kişilik ve değer sonuçlarını gör.": "Finish the core assessment to see your own personality and values first.",
-  "Atlasından davet oluştur. Türü seç ve 7 gün geçerli bağlantıyı paylaş.": "Create an invitation from your atlas. Pick a mode and share the link, which is valid for 7 days.",
+  "Temel değerlendirmeyi tamamla; önce kendi kişilik ve değer sonuçlarını gör.":
+    "Finish the core assessment to see your own personality and values first.",
+  "Atlasından davet oluştur. Türü seç ve 7 gün geçerli bağlantıyı paylaş.":
+    "Create an invitation from your atlas. Pick a mode and share the link, which is valid for 7 days.",
   "Tanıdığın biriyle karşılaştır": "Compare with someone you know",
   // app/InstallApp.jsx
   "İkiva’yı yükle": "Install Ikiva",

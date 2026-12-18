@@ -222,14 +222,16 @@ def registration(browser):
         page.get_by_role("button", name="Hesabı aç", exact=True).click()
         expect(page.get_by_role("heading", name="Kurtarma anahtarını sakla")).to_be_visible()
         page.get_by_role("button", name="Kaydettim, devam et", exact=True).click()
-        expect(page.get_by_text("Seni tanıyalım.")).to_be_visible()
+        expect(page.locator(".testbar")).to_be_visible()
+        expect(page.locator("input[list=cities]")).to_have_count(0)
         call(page, "logout")
         page.goto(ORIGIN)
         page.locator(".ik-head .outline").click()
         page.locator("[name=username]").fill("yerel_test")
         page.locator("[name=password]").fill(password)
         page.locator("form").get_by_role("button", name="Giriş yap", exact=True).click()
-        expect(page.get_by_text("Seni tanıyalım.")).to_be_visible()
+        expect(page.locator(".testbar")).to_be_visible()
+        expect(page.locator("input[list=cities]")).to_have_count(0)
         print("PASS registered signup, recovery key, login at 320px", flush=True)
 
 
@@ -313,6 +315,7 @@ def finish_card_assessment(page):
         elif page.locator(".qa .scale button").first.is_visible():
             buttons = page.locator(".qa .scale button")
             buttons.nth(number % buttons.count()).click()
+            page.locator(".testfoot button").click()
         else:
             # Sensitive preferences are optional; do not grant consent in this flow.
             page.locator(".testfoot button").click()
@@ -344,12 +347,13 @@ def card_flow(browser):
         page.get_by_role("button", name="Kapat", exact=True).click()
         expect(page.locator(".atlas")).to_be_visible()
         expect(page.get_by_role("button", name="Karşılaştırma daveti oluştur")).to_have_count(0)
-        page.get_by_role("button", name="Temel değerlendirmeye devam et").click()
+        page.get_by_role("button", name="Temel değerlendirmeye başla").click()
         expect(page.locator(".testbar .count")).to_be_visible()
         page.reload()
         expect(page.locator(".testbar .count")).to_be_visible()
         finish_card_assessment(page)
-        expect(page.get_by_role("heading", name="Yerel Kart", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="Atlasım", exact=True)).to_be_visible()
+        assert call(page, "me")["p"]["name"] == "Yerel Kart"
         assert call(page, "links")["list"] == []
         page.reload()
         expect(page.locator(".atlas")).to_be_visible()

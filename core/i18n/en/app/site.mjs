@@ -4,8 +4,9 @@ export default {
   "Soru ilerlemesi": "Question progress",
   "Kaydet ve çık": "Save and exit",
   "Senin yanıtın": "Your answer",
-  "Karşımdakinden beklentim · isteğe bağlı": "What I want in the other person · optional",
-  "Beklentin": "Your preference",
+  "Karşımdakinden beklentim · isteğe bağlı":
+    "What I want in the other person · optional",
+  Beklentin: "Your preference",
   "Önem: {0}. Değiştir": "Importance: {0}. Change it",
   "Sonuçlara git": "See my results",
   "Bir yanıt seç · zorunlu": "Choose an answer · required",

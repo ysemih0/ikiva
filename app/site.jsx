@@ -280,8 +280,12 @@ export default function Site() {
         ? "moderation"
         : invite.current
           ? "invite"
-          : guestScreen || (r.p.visible ? "swipe" :
-            restore || answered(r.p, coreOf(r.p)) > 0 ? "report" : "test"),
+          : guestScreen ||
+            (r.p.visible
+              ? "swipe"
+              : restore || answered(r.p, coreOf(r.p)) > 0
+                ? "report"
+                : "test"),
     };
     const state = history.state?.ikivaView;
     const stored = restore ? storedView() : null;
@@ -322,7 +326,10 @@ export default function Site() {
         throw error;
       });
       if (r.p) return enter(r, undefined, true);
-      try { sessionStorage.removeItem("ikivaReturnView"); sessionStorage.removeItem("ikivaCardStage"); } catch {}
+      try {
+        sessionStorage.removeItem("ikivaReturnView");
+        sessionStorage.removeItem("ikivaCardStage");
+      } catch {}
       if (
         invite.current ||
         location.hash === "#start" ||
@@ -698,18 +705,33 @@ export default function Site() {
   const coreAnswers = answered(p, coreOf(p));
   const activeTest = history.state?.ikivaView;
   const startAssessment = (keys, returnTo) =>
-    go("test", { unit: modules.find((m) => m.keys === keys)?.id || "core", ...(returnTo ? { returnTo } : {}) });
+    go("test", {
+      unit: modules.find((m) => m.keys === keys)?.id || "core",
+      ...(returnTo ? { returnTo } : {}),
+    });
   async function finishAssessment(completed) {
     if (busy) return;
     setBusy(true);
     try {
       await flush();
-      if (completed && cardStage === "assessment" && run === core && screen === "test")
+      if (
+        completed &&
+        cardStage === "assessment" &&
+        run === core &&
+        screen === "test"
+      )
         rememberCardStage("report");
       const returnTo = activeTest?.returnTo;
-      go(!completed && ["swipe", "invite", "me"].includes(returnTo) ? returnTo : "report");
-    } catch { /* The same answers and question stay visible for retry. */ }
-    finally { setBusy(false); }
+      go(
+        !completed && ["swipe", "invite", "me"].includes(returnTo)
+          ? returnTo
+          : "report",
+      );
+    } catch {
+      /* The same answers and question stay visible for retry. */
+    } finally {
+      setBusy(false);
+    }
   }
   let view;
   let fixed = screen === "chats" && !!chat;
@@ -830,6 +852,7 @@ export default function Site() {
       <Atlas
         p={p}
         progress={[coreAnswers, coreSize]}
+        waitForPersonalResults={cardStage === "report"}
         onward={
           cardStage || p.visible || answered(p, coreOf(p)) < coreOf(p).length
             ? null

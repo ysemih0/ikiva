@@ -238,7 +238,14 @@ export function Test({
         >
           <ArrowLeft />
         </button>
-        <div className="track" role="progressbar" aria-label={t("Soru ilerlemesi")} aria-valuemin={0} aria-valuemax={keys.length} aria-valuenow={i + 1}>
+        <div
+          className="track"
+          role="progressbar"
+          aria-label={t("Soru ilerlemesi")}
+          aria-valuemin={0}
+          aria-valuemax={keys.length}
+          aria-valuenow={i + 1}
+        >
           <i style={{ width: ((i + 1) / keys.length) * 100 + "%" }} />
         </div>
         <span className="count" aria-hidden="true">
@@ -289,43 +296,57 @@ export function Test({
                 </button>
               ))}
             </div>
-            <button type="button" className="outline test-preferences" aria-controls="test-preferences" aria-expanded={preferences} onClick={() => setPreferences((v) => !v)}>{t("Karşımdakinden beklentim · isteğe bağlı")}</button>
-            <div id="test-preferences" className="stack tight" hidden={!preferences}>
-            <div className="rowlabel between">
-              <span>{t("Beklentin")}</span>
-              <button
-                className={"weight w" + weight}
-                onClick={cycle}
-                aria-label={t("Önem: {0}. Değiştir", [cat().list("priority")[weight]])}
-                title={t("Önem derecesini değiştir")}
-              >
-                {cat().list("priority")[weight]}
-              </button>
-            </div>
-            <div className={"chips" + (g === 2 ? " wide" : "")}>
-              {scale.map((tv, j) => (
+            <button
+              type="button"
+              className="outline test-preferences"
+              aria-controls="test-preferences"
+              aria-expanded={preferences}
+              onClick={() => setPreferences((v) => !v)}
+            >
+              {t("Karşımdakinden beklentim · isteğe bağlı")}
+            </button>
+            <div
+              id="test-preferences"
+              className="stack tight"
+              hidden={!preferences}
+            >
+              <div className="rowlabel between">
+                <span>{t("Beklentin")}</span>
                 <button
-                  key={j}
-                  aria-pressed={Boolean(r.want === j + 1)}
-                  className={"chip" + (r.want === j + 1 ? " on" : "")}
-                  onClick={() => want(j + 1)}
+                  className={"weight w" + weight}
+                  onClick={cycle}
+                  aria-label={t("Önem: {0}. Değiştir", [
+                    cat().list("priority")[weight],
+                  ])}
+                  title={t("Önem derecesini değiştir")}
                 >
-                  {tv}
+                  {cat().list("priority")[weight]}
                 </button>
-              ))}
-              <button
-                aria-pressed={Boolean(r.x && !r.want)}
-                className={"chip ghost" + (r.x && !r.want ? " on" : "")}
-                onClick={() => want(0)}
-              >
-                {t("Fark etmez")}
-              </button>
-            </div>
-            {weight === 3 && (
-              <p className="note">
-                {t("Kesin şart: buna uymayan kişiler sana hiç gösterilmez.")}
-              </p>
-            )}
+              </div>
+              <div className={"chips" + (g === 2 ? " wide" : "")}>
+                {scale.map((tv, j) => (
+                  <button
+                    key={j}
+                    aria-pressed={Boolean(r.want === j + 1)}
+                    className={"chip" + (r.want === j + 1 ? " on" : "")}
+                    onClick={() => want(j + 1)}
+                  >
+                    {tv}
+                  </button>
+                ))}
+                <button
+                  aria-pressed={Boolean(r.x && !r.want)}
+                  className={"chip ghost" + (r.x && !r.want ? " on" : "")}
+                  onClick={() => want(0)}
+                >
+                  {t("Fark etmez")}
+                </button>
+              </div>
+              {weight === 3 && (
+                <p className="note">
+                  {t("Kesin şart: buna uymayan kişiler sana hiç gösterilmez.")}
+                </p>
+              )}
             </div>
           </>
         )}
@@ -336,13 +357,15 @@ export function Test({
           disabled={locked || busy}
           onClick={() => move(1)}
         >
-          {busy ? t("Bekle…") : i === keys.length - 1
-            ? t("Sonuçlara git")
-            : r.x || r.want
-              ? t("İleri")
-              : locked
-                ? t("Bir yanıt seç · zorunlu")
-                : t("Soruyu atla")}
+          {busy
+            ? t("Bekle…")
+            : i === keys.length - 1
+              ? t("Sonuçlara git")
+              : r.x || r.want
+                ? t("İleri")
+                : locked
+                  ? t("Bir yanıt seç · zorunlu")
+                  : t("Soruyu atla")}
         </button>
       </div>
     </div>

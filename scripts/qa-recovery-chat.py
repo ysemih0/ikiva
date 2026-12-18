@@ -61,7 +61,7 @@ def recovery(browser):
         page.locator("[name=username]").fill("yerel_test")
         page.locator("[name=password]").fill(new_secret)
         page.locator("form").get_by_role("button", name="Giriş yap", exact=True).click()
-        expect(page.get_by_text("Seni tanıyalım.", exact=True)).to_be_visible()
+        expect(page.locator(".testbar")).to_be_visible()
         assert qa.call(page, "me")["username"] == "yerel_test"
         print("PASS 320px recovery: clipboard fallback, no overflow, reset and login", flush=True)
 
@@ -87,7 +87,7 @@ def atlas_and_chat(browser):
         page.locator(".areanav").get_by_role("button", name="Kişilik", exact=True).press("Enter")
         expect(page.locator("#at-kisilik h3")).to_be_focused()
         catalog = page.locator("details").filter(
-            has=page.locator("summary").get_by_text("Atlasını genişlet", exact=True),
+            has=page.locator("summary").get_by_text("Atlasını genişlet", exact=False),
         )
         assert catalog.get_attribute("open") is None
         catalog.locator("summary").click()

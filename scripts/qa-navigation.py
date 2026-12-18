@@ -66,7 +66,19 @@ def guest_navigation(browser, db, width, height):
         assert len(users - before) == 1
         question = page.locator(".testbar .count")
         expect(question).to_have_text("1/40")
-        page.locator(".qa .chips button").first.click()
+        expect(page.get_by_role("progressbar")).to_have_attribute("aria-valuenow", "1")
+        expect(page.locator(".testfoot button")).to_be_disabled()
+        preferences = action(page, "Karşımdakinden beklentim · isteğe bağlı")
+        expect(preferences).to_have_attribute("aria-expanded", "false")
+        expect(page.locator("#test-preferences")).to_be_hidden()
+        preferences.press("Enter")
+        expect(page.locator("#test-preferences")).to_be_visible()
+        own = page.locator(".qa .chips button").first
+        own.click()
+        page.locator(".testfoot button").click()
+        expect(question).to_have_text("2/40")
+        action(page, "Önceki soru").click()
+        expect(own).to_have_attribute("aria-pressed", "true")
         page.locator(".testfoot button").click()
         expect(question).to_have_text("2/40")
         title = page.locator(".qa h2").inner_text()
@@ -170,7 +182,8 @@ def registered_navigation(browser, db):
         page.get_by_role("button", name="Hesabı aç", exact=True).click()
         expect(page.get_by_role("heading", name="Kurtarma anahtarını sakla")).to_be_visible()
         page.get_by_role("button", name="Kaydettim, devam et", exact=True).click()
-        expect(page.get_by_text("Seni tanıyalım.")).to_be_visible()
+        assessment(page)
+        expect(page.locator("input[list=cities]")).to_have_count(0)
         users = profile_ids(db)
 
         action(page, "Ana sayfa").click()
@@ -187,6 +200,12 @@ def registered_navigation(browser, db):
         assert not header.get_by_role("button", name="Sign in", exact=True).is_visible()
         header.get_by_role("button", name="Türkçe", exact=True).click()
         action(page, "Devam et", header).click()
+        assessment(page)
+        action(page, "Kapat").click()
+        expect(page.locator(".atlas")).to_be_visible()
+        expect(page.get_by_role("heading", name="Düşünme tarzın")).to_have_count(0)
+        qa.nav(page, "Keşfet")
+        action(page, "Keşfe çık").click()
         expect(page.get_by_text("Seni tanıyalım.")).to_be_visible()
         low = page.get_by_role("spinbutton", name="En düşük yaş")
         high = page.get_by_role("spinbutton", name="En yüksek yaş")
@@ -227,6 +246,50 @@ def conversion(browser, db):
         assert me["username"] == "yerel_kalici" and me["p"]["answers"]["2-0"]["x"] == 1
         assert profile_ids(db) == users
         print("PASS 375px: guest conversion from Home retains the profile, answer and username/password recovery.", flush=True)
+
+
+def assessment_and_discovery(browser):
+    with browser.new_context(viewport={"width": 390, "height": 844}, locale="tr-TR") as context:
+        page = context.new_page()
+        page.set_default_timeout(7000)
+        qa.prepare(page, "Yerel Mod")
+        qa.seed(page)
+        qa.nav(page, "Keşfet")
+        action(page, "Keşfe çık").click()
+        action(page, "Keşfe çık").click()
+        expect(page.get_by_text("Şimdilik bu kadar.")).to_be_visible()
+        assert qa.call(page, "me")["p"]["visible"]
+        action(page, "Ana sayfa").click()
+        landing(page, 390)
+        page.reload()
+        action(page, "Devam et", page.locator(".ik-head")).click()
+        expect(page.get_by_text("Şimdilik bu kadar.")).to_be_visible()
+        qa.nav(page, "Atlas")
+        expect(page.get_by_role("button", name="Atlas kartını indir", exact=True)).to_be_visible()
+        page.locator("summary").get_by_text("Atlasını genişlet", exact=False).click()
+        page.locator("details").get_by_role("button", name="Düşünme tarzı", exact=False).first.click()
+        progress = page.get_by_role("progressbar")
+        expect(progress).to_have_attribute("aria-valuenow", "1")
+        action(page, "English").click()
+        expect(page.locator("html")).to_have_attribute("lang", "en")
+        page.locator(".qa .scale button").first.press("Enter")
+        expect(page.get_by_role("heading", level=2)).to_have_count(1)
+        page.wait_for_timeout(330)
+        expect(progress).to_have_attribute("aria-valuenow", "1")  # no timed page change
+        current = int(progress.get_attribute("aria-valuenow"))
+        total = int(progress.get_attribute("aria-valuemax"))
+        for step in range(current, total + 1):
+            expect(progress).to_have_attribute("aria-valuenow", str(step))
+            if step > current:
+                page.locator(".qa .scale button").first.click()
+            footer = page.locator(".testfoot").get_by_role("button")
+            expect(footer).to_have_text("Next" if step < total else "See my results")
+            footer.click()
+        expect(page.get_by_role("heading", name="My atlas", exact=True)).to_be_visible()
+        expect(page.locator("#at-zihin")).to_be_visible()
+        assert qa.call(page, "me")["p"]["visible"]
+        qa.no_overflow(page, "EN module results")
+        print("PASS 390px: live discovery survives Home/reload; EN module stays put until Next, then produces Atlas result.", flush=True)
 
 
 def incoming_invitation(browser, db):
@@ -289,6 +352,7 @@ def main():
                 guest_navigation(browser, db, width, height)
             registered_navigation(browser, db)
             conversion(browser, db)
+            assessment_and_discovery(browser)
             incoming_invitation(browser, db)
             browser.close()
 
