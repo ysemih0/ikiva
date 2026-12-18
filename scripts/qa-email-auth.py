@@ -98,7 +98,8 @@ def main():
       g=open_page();g.goto(URL);g.locator('.ik-head .outline').click()
       g.get_by_role('button',name='Uyum kartı',exact=False).click()
       g.locator('[name=name]').fill('Misafir QA');field(g,'age').fill('31');field(g,'terms').check();field(g,'informed').check()
-      g.wait_for_timeout(1600);form_click(g,'Başla');expect(g.get_by_role('heading',name='Birlikte karşılaştırın')).to_be_visible()
+      g.wait_for_timeout(1600);form_click(g,'Başla');legacy.finish_card_assessment(g)
+      click(g,'Karşılaştırma daveti oluştur');expect(g.get_by_role('heading',name='Birlikte karşılaştırın')).to_be_visible()
       click(g,'Davet bağlantısı oluştur');expect(g.get_by_role('textbox',name='Davet bağlantısı')).to_be_visible()
       token=legacy.call(g,'links')['list'][0]['token']
       g.get_by_role('button',name='Geri',exact=True).click();legacy.nav(g,'Profil');click(g,'Kalıcı yap')

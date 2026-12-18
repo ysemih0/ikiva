@@ -46,6 +46,7 @@ export default function Site() {
     entry.admin ? "admin" : entry.register ? "join" : "landing",
   );
   const [mode, setMode] = useState(entry.register ? "signup" : "guest");
+  const [cardStage, setCardStage] = useState("");
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -116,6 +117,11 @@ export default function Site() {
       .then(setPolicy)
       .catch(() => setPolicy({ open: false, unavailable: true }));
   }
+  function rememberCardStage(stage) {
+    setCardStage(stage);
+    if (stage) sessionStorage.setItem("ikivaCardStage", stage);
+    else sessionStorage.removeItem("ikivaCardStage");
+  }
   function enter(r, intent) {
     rev.current = r.rev;
     // The moderator account has no profile; it only moderates.
@@ -132,15 +138,25 @@ export default function Site() {
     if (entry.register || entry.admin) history.replaceState(null, "", home());
     // Temel değerlendirmeyi bitirip keşfe çıkmamış kişi her açılışta yayın ekranına değil atlasına döner.
     const n = next(r.p);
+    const isPrivateGuest = !r.username && !staff && !r.p.visible;
+    const savedCardStage = sessionStorage.getItem("ikivaCardStage");
+    const flow = !isPrivateGuest
+      ? ""
+      : intent === "card"
+        ? "assessment"
+        : intent === "guest"
+          ? ""
+          : savedCardStage === "assessment" || savedCardStage === "report"
+            ? savedCardStage
+            : "";
+    rememberCardStage(flow);
     const guestScreen =
-      !r.username && !staff && !r.p.visible && !invite.current
-        ? intent === "card"
-          ? "invite"
-          : intent === "guest"
-            ? "test"
-            : !r.p.city
-              ? "report"
-              : null
+      isPrivateGuest && !invite.current
+        ? flow === "assessment" || intent === "guest"
+          ? "test"
+          : flow === "report" || !r.p.city
+            ? "report"
+            : null
         : null;
     setScreen(
       staff
@@ -486,6 +502,11 @@ export default function Site() {
             ? "me"
             : next(p),
     );
+  const startAssessment = (keys) => {
+    setRun(keys);
+    setAt(0);
+    go("test");
+  };
   let view;
   let fixed = screen === "chats" && !!chat;
   if (screen === "about")
@@ -511,7 +532,19 @@ export default function Site() {
           setAt(0);
           exitTest();
         }}
-        onDone={() => {
+        onDone={async () => {
+          if (cardStage === "assessment" && keys === core) {
+            if (busy) return;
+            setBusy(true);
+            try {
+              await flush();
+              rememberCardStage("report");
+            } catch {
+              return; // Stay on the last question when the save did not succeed.
+            } finally {
+              setBusy(false);
+            }
+          }
           setAt(0);
           // After the core assessment the person sees their own results first.
           go(p.visible && keys === core ? "swipe" : "report");
@@ -615,18 +648,20 @@ export default function Site() {
       <Atlas
         p={p}
         onward={
-          p.visible || answered(p, coreOf(p)) < coreOf(p).length
+          cardStage || p.visible || answered(p, coreOf(p)) < coreOf(p).length
             ? null
             : () => go(next(p))
         }
-        compare={user.hidden ? null : () => go("invite")}
+        compare={
+          user.hidden || cardStage === "assessment" ? null : () => go("invite")
+        }
+        compareFirst={cardStage === "report"}
+        resumeCard={
+          cardStage === "assessment" ? () => startAssessment(core) : null
+        }
         hidden={user.hidden}
         tell={tell}
-        start={(k) => {
-          setRun(k);
-          setAt(0);
-          go("test");
-        }}
+        start={startAssessment}
       />
     );
   else if (screen === "invite")
@@ -1021,7 +1056,7 @@ function Join({
                   ? t("Bu hesap yalnız moderasyon ve üye daveti için.")
                   : card
                     ? t(
-                        "E-posta gerekmez. Birini davet et; ikiniz de onayladığınızda ortak raporunuzu görün.",
+                        "E-posta ve şifre gerekmez. Önce kendi değerlendirmene başla; atlasını gördükten sonra birini davet edebilirsin.",
                       )
                     : guest
                       ? t(
@@ -1187,7 +1222,7 @@ function Join({
                     <span>
                       <strong>{t("Uyum kartı")}</strong>
                       <small>
-                        {t("Birini davet et, ortak raporunuzu görün.")}
+                        {t("Önce atlasını gör, sonra birini davet et.")}
                       </small>
                     </span>
                     <ArrowRight size={16} />

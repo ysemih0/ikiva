@@ -298,6 +298,61 @@ def interactions(browser):
         b.close()
 
 
+def finish_card_assessment(page):
+    count = page.locator(".testbar .count")
+    expect(count).to_be_visible()
+    current, total = map(int, count.inner_text().split("/"))
+    for number in range(current, total + 1):
+        expect(count).to_have_text(f"{number}/{total}")
+        paired = page.locator(".qa .chips").first.locator("button").first
+        if paired.is_visible():
+            paired.click()
+            page.locator(".testfoot button").click()
+        elif page.locator(".qa .scale button").first.is_visible():
+            page.locator(".qa .scale button").first.click()
+        else:
+            # Sensitive preferences are optional; do not grant consent in this flow.
+            page.locator(".testfoot button").click()
+        if number == total:
+            expect(page.locator(".atlas")).to_be_visible(timeout=10000)
+    expect(page.get_by_role("button", name="Karşılaştırma daveti oluştur")).to_be_visible()
+
+
+def card_flow(browser):
+    with browser.new_context(viewport={"width": 390, "height": 844}, locale="tr-TR") as context:
+        page = context.new_page()
+        page.set_default_timeout(7000)
+        page.goto(ORIGIN)
+        page.get_by_role("button", name="Uyum kartı oluştur", exact=True).click()
+        expect(page.locator('input[name="password"]')).to_have_count(0)
+        page.locator('input[name="name"]').fill("Yerel Kart")
+        page.locator('input[name="age"]').fill("28")
+        page.locator('input[name="terms"]').check()
+        page.locator('input[name="informed"]').check()
+        page.wait_for_timeout(1600)
+        page.locator("form").get_by_role("button", name="Başla", exact=True).click()
+        expect(page.locator(".testbar .count")).to_be_visible()
+        expect(page.get_by_role("button", name="Davet bağlantısı oluştur")).to_have_count(0)
+        expect(page.get_by_role("heading", name="Birlikte karşılaştırın")).to_have_count(0)
+        page.get_by_role("button", name="Kapat", exact=True).click()
+        expect(page.locator(".atlas")).to_be_visible()
+        expect(page.get_by_role("button", name="Karşılaştırma daveti oluştur")).to_have_count(0)
+        page.get_by_role("button", name="Temel değerlendirmeye devam et").click()
+        expect(page.locator(".testbar .count")).to_be_visible()
+        page.reload()
+        expect(page.locator(".testbar .count")).to_be_visible()
+        finish_card_assessment(page)
+        expect(page.get_by_role("heading", name="Yerel Kart", exact=True)).to_be_visible()
+        expect(page.locator(".atlashero .muted")).not_to_contain_text("Her modül atlasına yeni bir bölge ekler")
+        assert call(page, "links")["list"] == []
+        page.reload()
+        expect(page.locator(".atlas")).to_be_visible()
+        page.get_by_role("button", name="Karşılaştırma daveti oluştur").click()
+        page.get_by_role("button", name="Davet bağlantısı oluştur").click()
+        expect(page.get_by_role("textbox", name="Davet bağlantısı")).to_be_visible()
+        print("PASS guest compatibility card: test first, resume, personal atlas, then explicit invitation", flush=True)
+
+
 def run(args):
     with sync_playwright() as pw:
         browser = getattr(pw, args.engine).launch(
@@ -323,6 +378,7 @@ def run(args):
             context.close()
         if args.engine == "chromium":
             registration(browser)
+            card_flow(browser)
             interactions(browser)
 
 
