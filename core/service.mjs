@@ -808,6 +808,13 @@ export async function service(
               now,
             );
       valid(r.meta.changes, "Davet geçersiz, kullanılmış veya sana ait.");
+      if (events) {
+        const peers = await one(
+          "SELECT host,guest FROM links WHERE token=?",
+          token,
+        );
+        if (peers?.guest) events.notify(peers.host, peers.guest);
+      }
     }
     return {};
   }

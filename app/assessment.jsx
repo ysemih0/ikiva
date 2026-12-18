@@ -362,7 +362,9 @@ export function Test({
           {busy
             ? t("Bekle…")
             : i === keys.length - 1
-              ? inviteAssessment ? t("Davete dön") : t("Sonuçlara git")
+              ? inviteAssessment
+                ? t("Davete dön")
+                : t("Sonuçlara git")
               : r.x || r.want
                 ? t("İleri")
                 : locked

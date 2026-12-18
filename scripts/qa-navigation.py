@@ -325,12 +325,13 @@ def incoming_invitation(browser, db):
             guest.locator("[name=informed]").check()
             guest.wait_for_timeout(1550)
             action(guest, "Başla", guest.locator("form")).click()
-            expect(guest.get_by_role("heading", name="Birlikte karşılaştırın")).to_be_visible()
-            expect(guest.get_by_text("Onun onayı bekleniyor.")).to_have_count(0)
-            action(guest, "Kabul et, raporu birlikte görelim").click()
-            expect(guest.get_by_text("Onun onayı bekleniyor.")).to_be_visible()
+            expect(guest.get_by_role("heading", name="Karşılaştırma davetin var")).to_be_visible()
+            expect(action(guest, "Eksik soruları yanıtla")).to_be_visible()
+            expect(action(guest, "Kabul et, raporu birlikte görelim")).to_have_count(0)
+            expect(action(guest, "Davet bağlantısı oluştur")).to_have_count(0)
             assert len(profile_ids(db) - profiles) == 1
-            print("PASS 390px: anonymous deep link survives Home/back/reload and only joins after explicit invite acceptance.", flush=True)
+            print("PASS 390px: anonymous deep link survives Home/back/reload and opens only recipient assessment.", flush=True)
+
 
 
 def main():

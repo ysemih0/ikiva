@@ -1,21 +1,28 @@
 // Keşif ve sosyal ekranlar: app/swipe.jsx, app/circles.jsx, app/report.jsx, app/special.jsx,
 // app/photo.jsx, app/chat.jsx (sohbet, davet, moderasyon), app/thoughts.jsx.
 export default {
-  "Bu türde ortak rapor için kendi eksik yanıtlarını tamamlayabilirsin.": "Fill in the missing questions to help build a shared report for this mode.",
+  "Bu türde ortak rapor için kendi eksik yanıtlarını tamamlayabilirsin.":
+    "Fill in the missing questions to help build a shared report for this mode.",
   "Eksik soruları yanıtla": "Answer missing questions",
   "Aldığın daveti aç": "Open received invitation",
   "Bu bağlantıyı sen oluşturdun.": "You created this link.",
   "Bu daveti başka biri kullandı.": "Someone else used this link.",
   "Bu davetin süresi doldu.": "This invitation has expired.",
   "Bu davet artık kullanılamıyor.": "This invitation is no longer available.",
-  "Bu uyum türü için yalnız eksik sorular açılır. Kaydedilmiş yanıtların korunur.": "You only see the missing questions for this mode. Your saved answers stay.",
-  "Bu tür için kaydedilmiş yanıtların var. Yeniden test gerekmiyor.": "You already have enough saved answers for this mode. No need to retake the assessment.",
-  "Şu an kesin bir özet çıkması için yeterli yanıt olmayabilir.": "There may not be enough answers for an overall result yet.",
-  "İkiniz de onaylarsanız ortak raporu görürsünüz. Tek tek yanıtlar paylaşılmaz.": "You can see the shared report once you both approve. Individual answers aren't shared.",
-  "Davet eden onayladığında rapor burada açılır.": "Your report will appear here when the sender approves.",
+  "Bu uyum türü için yalnız eksik sorular açılır. Kaydedilmiş yanıtların korunur.":
+    "You only see the missing questions for this mode. Your saved answers stay.",
+  "Bu tür için kaydedilmiş yanıtların var. Yeniden test gerekmiyor.":
+    "You already have enough saved answers for this mode. No need to retake the assessment.",
+  "Şu an kesin bir özet çıkması için yeterli yanıt olmayabilir.":
+    "There may not be enough answers for an overall result yet.",
+  "İkiniz de onaylarsanız ortak raporu görürsünüz. Tek tek yanıtlar paylaşılmaz.":
+    "You can see the shared report once you both approve. Individual answers aren't shared.",
+  "Davet eden onayladığında rapor burada açılır.":
+    "Your report will appear here when the sender approves.",
   "Durumu yenile": "Refresh status",
   "Uyum raporunuz": "Your compatibility report",
-  "İkinizin ortak yanıtları henüz genel bir uyum özeti için yeterli değil.": "You don't have enough overlapping answers for an overall compatibility result yet.",
+  "İkinizin ortak yanıtları henüz genel bir uyum özeti için yeterli değil.":
+    "You don't have enough overlapping answers for an overall compatibility result yet.",
   "Karşılaştırmayı iptal etmek istiyor musun?": "Cancel this comparison?",
   "Daveti iptal et": "Cancel invitation",
   "Davete dön": "Back to invitation",
