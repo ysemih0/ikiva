@@ -30,8 +30,8 @@ export default {
   "Bu yöntem, henüz e-posta bağlamamış eski hesaplar içindir.":
     "This method is for older accounts without a verified email.",
   "E-posta kodu kullan": "Use an email code",
-  "E-posta gerekmez. Birini davet et; ikiniz de onayladığınızda ortak raporunuzu görün.":
-    "No email needed. Invite someone and view your shared report once you both agree.",
+  "E-posta ve şifre gerekmez. Önce kendi değerlendirmene başla; atlasını gördükten sonra birini davet edebilirsin.":
+    "No email or password needed. Start with your own assessment, then invite someone after seeing your atlas.",
   "E-posta gerekmez. Değerlendirmene başla; profilin keşifte görünmez.":
     "No email needed. Start your assessment without appearing in Discover.",
   "Kullanıcı adın veya doğrulanmış e-postan ve şifrenle gir.":
@@ -49,8 +49,8 @@ export default {
   "Kendini tanı, atlas kartını indir.":
     "Explore your traits and download your atlas card.",
   "Uyum kartı": "Compatibility card",
-  "Birini davet et, ortak raporunuzu görün.":
-    "Invite someone to view a shared report.",
+  "Önce atlasını gör, sonra birini davet et.":
+    "See your atlas first, then invite someone.",
   "Misafir profiline bu tarayıcının çereziyle erişirsin. Çerezi silersen erişimini kaybedersin; 30 gün kullanılmayan misafir profili silinir. Kalıcı hesaba geçince atlasın, kartların ve sohbetlerin korunur.":
     "You access your guest profile with this browser’s cookie. Clearing it loses access; guest profiles are deleted after 30 days of inactivity. Converting to an account preserves your atlas, cards and chats.",
   "E-postan doğrulandı. Adresin profilinde görünmez.":

@@ -176,6 +176,7 @@ export default {
   "Atlasını biriyle karşılaştır": "Compare your atlas with someone",
   "Arkadaşın, partnerin ya da proje ortağın. Bir bağlantı gönder, ikiniz de onaylarsanız romantik, arkadaşlık, entelektüel ya da proje uyumu raporunuzu görürsünüz. Cevaplarınız gizli kalır.":
     "A friend, your partner or a project partner. Send a link, and if you both agree you'll see your romantic, friendship, intellectual or project fit report. Your answers stay private.",
+  "Temel değerlendirmeye devam et": "Continue your core assessment",
   "Karşılaştırma daveti oluştur": "Create a comparison invite",
   "Atlasını genişlet": "Expand your atlas",
   "Hepsi isteğe bağlı ve 1–3 dakika. Yarıda bırakıp devam edebilirsin. Eksik modül uyumu düşürmez, o alanı “henüz bilinmiyor” bırakır.":

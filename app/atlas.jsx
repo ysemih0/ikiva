@@ -273,7 +273,17 @@ function share(a) {
   link.click();
 }
 
-export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
+export function Atlas({
+  p,
+  start,
+  back,
+  onward,
+  compare,
+  compareAfterCore,
+  resumeCard,
+  tell,
+  hidden,
+}) {
   const lang = useLang();
   const a = useMemo(() => atlas(p, cat()), [p, lang]);
   const [picked, setPicked] = useState(null);
@@ -302,6 +312,19 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   const total = modules.length + 1;
   const done = explored + (a.scores.some(Boolean) ? 1 : 0);
+  const comparison = compare && (
+    <section className="panel stack hotline">
+      <strong>{t("Atlasını biriyle karşılaştır")}</strong>
+      <p className="muted small">
+        {t(
+          "Arkadaşın, partnerin ya da proje ortağın. Bir bağlantı gönder, ikiniz de onaylarsanız romantik, arkadaşlık, entelektüel ya da proje uyumu raporunuzu görürsünüz. Cevaplarınız gizli kalır.",
+        )}
+      </p>
+      <button className="primary" onClick={compare}>
+        <Users size={18} /> {t("Karşılaştırma daveti oluştur")}
+      </button>
+    </section>
+  );
   return (
     <div className="page stack atlas">
       <div className="pagehead">
@@ -333,6 +356,13 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           </p>
         </div>
       </section>
+      {resumeCard && (
+        <section className="panel stack hotline">
+          <button className="primary" onClick={resumeCard}>
+            {t("Temel değerlendirmeye devam et")}
+          </button>
+        </section>
+      )}
       {onward && (
         <section className="panel stack hotline">
           <p>
@@ -450,6 +480,8 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
           </p>
         )}
       </section>
+
+      {compareAfterCore && comparison}
 
       <section className="panel stack" id="at-zihin">
         <h3>{t("Düşünme tarzın")}</h3>
@@ -714,19 +746,7 @@ export function Atlas({ p, start, back, onward, compare, tell, hidden }) {
         </section>
       )}
 
-      {compare && (
-        <section className="panel stack hotline">
-          <strong>{t("Atlasını biriyle karşılaştır")}</strong>
-          <p className="muted small">
-            {t(
-              "Arkadaşın, partnerin ya da proje ortağın. Bir bağlantı gönder, ikiniz de onaylarsanız romantik, arkadaşlık, entelektüel ya da proje uyumu raporunuzu görürsünüz. Cevaplarınız gizli kalır.",
-            )}
-          </p>
-          <button className="primary" onClick={compare}>
-            <Users size={18} /> {t("Karşılaştırma daveti oluştur")}
-          </button>
-        </section>
-      )}
+      {!compareAfterCore && comparison}
 
       <section className="panel stack">
         <h3>{t("Atlasını genişlet")}</h3>
