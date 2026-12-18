@@ -706,6 +706,43 @@ export async function service(
     ]);
     return { token: t, mode };
   }
+  if (op === "inviteStatus") {
+    if (!z.string().uuid().safeParse(token).success)
+      return { state: "unavailable" };
+    // A token permits read-only status discovery, never access to a profile.
+    // Join only a visible-to-viewer host. Read host data only for the confirmed recipient.
+    const link = await one(
+      `SELECT l.host, l.guest, l.expires, l.confirmed, l.mode,
+              CASE WHEN l.confirmed=1 AND l.guest=? AND l.expires>? THEN h.data END AS hostData
+         FROM links l JOIN people h ON h.id=l.host AND h.hidden=0
+        WHERE l.token=? AND NOT EXISTS (
+          SELECT 1 FROM actions WHERE kind='block'
+          AND ((actor=? AND peer=l.host) OR (actor=l.host AND peer=?))
+        )`,
+      u,
+      now,
+      token,
+      u,
+      u,
+    );
+    if (!link) return { state: "unavailable" };
+    if (link.expires <= now) return { state: "expired" };
+    const mode = link.mode;
+    if (link.host === u) return { state: "own", mode };
+    if (!link.guest) return { state: "available", mode };
+    if (link.guest !== u) return { state: "used" };
+    if (!link.confirmed) return { state: "pending", mode };
+    const host = parse({ data: link.hostData });
+    return {
+      state: "confirmed",
+      mode,
+      summary: {
+        name: host.name,
+        id: link.host,
+        result: compare(p, host, mode, tx),
+      },
+    };
+  }
   if (op === "links") {
     let rows = await all(
       "SELECT * FROM links WHERE (host=? OR guest=?) AND expires>?",

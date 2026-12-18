@@ -3,10 +3,11 @@ import { ArrowLeft, MoreHorizontal, Send, Copy, Camera } from "lucide-react";
 import { api, Avatar, live } from "./api";
 import { Report, ModePicker } from "./report";
 import { modes } from "../core/modes.mjs";
+import { inviteReady, inviteQuestions } from "../core/invite-assessment.mjs";
 import { PhotoPicker, PhotoSheet } from "./photo";
 import { IssueMember } from "./access";
 import { TheirThoughts, ModThoughts } from "./thoughts";
-import { t, home, date, time, dateTime } from "./i18n";
+import { t, date, time, dateTime, useLang } from "./i18n";
 
 const delay = 10 * 60000;
 const clock = (ms) => {
@@ -584,10 +585,123 @@ function Retry({ error, load }) {
   );
 }
 
-export function Invites({ tell, token, back, p, start, hint }) {
+// Recipient view never loads the sender's invite composer or list of outgoing links.
+export function IncomingInvite({ token, back, p, prepare, tell }) {
+  const language = useLang();
+  const [state, setState] = useState(null);
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState("");
+  const serial = useRef(0);
+  async function load() {
+    const call = ++serial.current;
+    try {
+      const r = await api("inviteStatus", { token });
+      if (call !== serial.current) return;
+      setState(r);
+      setError("");
+    } catch (x) {
+      if (call !== serial.current) return;
+      if (x.status === 401 || x.status === 403) setState(null);
+      setError(x.message);
+    }
+  }
+  useEffect(() => {
+    load();
+    return () => { serial.current++; };
+  }, [token, language]);
+  useEffect(() => {
+    if (!["pending", "confirmed"].includes(state?.state)) return;
+    const refresh = () => { if (!document.hidden) load(); };
+    window.addEventListener("ikiva-refresh", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(refresh, 8000);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("ikiva-refresh", refresh);
+    };
+  }, [token, language, state?.state]);
+  async function act(op) {
+    if (waiting) return;
+    setWaiting(true);
+    try {
+      await api(op, { token, ...(op === "accept" ? { consent: true } : {}) });
+      if (op === "revoke") setState({ state: "unavailable" });
+    } catch (e) {
+      tell(e.message);
+    } finally {
+      await load();
+      setWaiting(false);
+    }
+  }
+  const kind = state?.mode;
+  const plan = kind ? inviteQuestions(p, kind) : [];
+  const extra = kind ? inviteQuestions(p, kind, true) : [];
+  const summary = state?.state === "confirmed" ? state.summary : null;
+  const status = {
+    own: t("Bu bağlantıyı sen oluşturdun."),
+    used: t("Bu daveti başka biri kullandı."),
+    expired: t("Bu davetin süresi doldu."),
+    unavailable: t("Bu davet artık kullanılamıyor."),
+  };
+  return (
+    <div className="page stack incoming">
+      <div className="pagehead">
+        <button className="icon" aria-label={t("Geri")} onClick={back}><ArrowLeft /></button>
+        <h1>{t("Karşılaştırma davetin var")}</h1>
+      </div>
+      {kind && modes[kind] && <span className="tagmode">{t(modes[kind].label)}</span>}
+      {error && <Retry error={error} load={load} />}
+      {!state && !error && <p role="status">{t("Yükleniyor…")}</p>}
+      {status[state?.state] && <p role="status">{status[state.state]}</p>}
+      {state?.state === "available" && (
+        <section className="panel stack">
+          {plan.length ? <>
+            <p>{t("Bu uyum türü için yalnız eksik sorular açılır. Kaydedilmiş yanıtların korunur.")}</p>
+            <button className="primary" onClick={() => prepare(kind)}>{t("Eksik soruları yanıtla")}</button>
+          </> : <>
+            <p>{inviteReady(p, kind) ? t("Bu tür için kaydedilmiş yanıtların var. Yeniden test gerekmiyor.")
+              : t("Şu an kesin bir özet çıkması için yeterli yanıt olmayabilir.")}</p>
+            <p className="muted small">{t("İkiniz de onaylarsanız ortak raporu görürsünüz. Tek tek yanıtlar paylaşılmaz.")}</p>
+            <button className="primary" disabled={waiting || !!error} onClick={() => act("accept")}>{t("Kabul et, raporu birlikte görelim")}</button>
+          </>}
+        </section>
+      )}
+      {state?.state === "pending" && (
+        <section className="panel stack">
+          <h2>{t("Onun onayı bekleniyor.")}</h2>
+          <p className="muted">{t("Davet eden onayladığında rapor burada açılır.")}</p>
+          <button className="outline" onClick={load} disabled={waiting}>{t("Durumu yenile")}</button>
+        </section>
+      )}
+      {summary && (
+        <section className="panel stack">
+          <h2>{t("Uyum raporunuz")}</h2>
+          <h3>{summary.name}</h3>
+          {summary.result?.score == null && (
+            <p className="note">{t("İkinizin ortak yanıtları henüz genel bir uyum özeti için yeterli değil.")}</p>
+          )}
+          <Report result={summary.result} p={p} />
+          {summary.result?.score == null && extra.length > 0 && (
+            <button className="outline" onClick={() => prepare(kind, true)}>{t("Eksik soruları yanıtla")}</button>
+          )}
+          <TheirThoughts id={summary.id} name={summary.name} tell={tell} />
+          <Safety id={summary.id} tell={tell} done={load} />
+        </section>
+      )}
+      {["pending", "confirmed"].includes(state?.state) && (
+        <button className="quiet" disabled={waiting} onClick={() => {
+          if (confirm(t("Karşılaştırmayı iptal etmek istiyor musun?"))) act("revoke");
+        }}>{t("Daveti iptal et")}</button>
+      )}
+    </div>
+  );
+}
+
+export function Invites({ tell, back, p, start, prepare, openIncoming, initialMode }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState("friend");
+  const [mode, setMode] = useState(() => Object.hasOwn(modes, initialMode) ? initialMode : "friend");
   const [error, setError] = useState("");
   async function load() {
     try {
@@ -604,14 +718,6 @@ export function Invites({ tell, token, back, p, start, hint }) {
     setBusy(true);
     try {
       await api(op, args);
-      if (op === "accept") {
-        token.current = "";
-        history.replaceState(
-          { ...history.state, ikivaView: { screen: "invite" } },
-          "",
-          home() + "#app",
-        );
-      }
       await load();
     } catch (e) {
       tell(e.message);
@@ -623,7 +729,7 @@ export function Invites({ tell, token, back, p, start, hint }) {
   // Davet bağlantısında dil öneki yok: alan kişi kendi seçtiği ya da tarayıcısının dilinde açar.
   // Biçim eski bağlantılarla aynı (/#davet=…).
   const url = (tv, m) => location.origin + "/#davet=" + tv + "&tur=" + m;
-  const shown = modes[hint] ? t(modes[hint].label) : null;
+  const fill = !inviteReady(p, mode) && inviteQuestions(p, mode).length > 0;
   return (
     <div className="page stack">
       <div className="pagehead">
@@ -637,41 +743,17 @@ export function Invites({ tell, token, back, p, start, hint }) {
           "Arkadaşın, partnerin, proje ortağın ya da merak ettiğin biri. Bir bağlantı gönder; ikiniz de onaylayınca seçtiğin türde uyum raporunuzu görürsünüz. Raporda ortak ilgi, amaç ve roller gibi özetler ikinize de görünür; tek tek cevaplarınız, duygu, ihtiyaç ve kişilik puanlarınız görünmez. Bağlantı 7 gün geçerli.",
         )}
       </p>
-      {token.current ? (
-        <section className="panel stack hotline">
-          <strong>
-            {shown
-              ? t("{0} karşılaştırması daveti", [shown])
-              : t("Karşılaştırma daveti")}
-          </strong>
-          <p className="small muted">
-            {t(
-              "Kabul edersen, davet eden onayladıktan sonra ikiniz bu türde ortak bir uyum raporu görürsünüz. İstediğin an iptal edebilirsin.",
-            )}
-          </p>
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() =>
-              run("accept", { token: token.current, consent: true })
-            }
-          >
-            {t("Kabul et, raporu birlikte görelim")}
-          </button>
-        </section>
-      ) : (
-        <section className="panel stack">
-          <strong>{t("Ne tür bir uyuma bakalım?")}</strong>
-          <ModePicker value={mode} set={setMode} />
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => run("invite", { mode })}
-          >
-            {t("Davet bağlantısı oluştur")}
-          </button>
-        </section>
-      )}
+      <section className="panel stack">
+        <strong>{t("Ne tür bir uyuma bakalım?")}</strong>
+        <ModePicker value={mode} set={setMode} />
+        {fill && <>
+          <p className="muted small">{t("Bu türde ortak rapor için kendi eksik yanıtlarını tamamlayabilirsin.")}</p>
+          <button className="outline" disabled={busy} onClick={() => prepare(mode)}>{t("Eksik soruları yanıtla")}</button>
+        </>}
+        <button className="primary" disabled={busy} onClick={() => run("invite", { mode })}>
+          {t("Davet bağlantısı oluştur")}
+        </button>
+      </section>
       {error && <Retry error={error} load={load} />}
       {!data && !error && (
         <p className="muted" role="status">
@@ -686,7 +768,9 @@ export function Invites({ tell, token, back, p, start, hint }) {
               {t("Son gün {0}", [date(l.expires)])}
             </small>
           </div>
-          {!l.summary ? (
+          {!l.mine ? (
+            <button className="outline" onClick={() => openIncoming(l.token, l.mode)}>{t("Aldığın daveti aç")}</button>
+          ) : !l.summary ? (
             <>
               <input
                 readOnly
@@ -724,7 +808,7 @@ export function Invites({ tell, token, back, p, start, hint }) {
                     tell={tell}
                   />
                 </>
-              ) : l.mine ? (
+              ) : (
                 <button
                   className="primary"
                   disabled={busy}
@@ -734,8 +818,6 @@ export function Invites({ tell, token, back, p, start, hint }) {
                 >
                   {t("Karşılaştırmayı onayla")}
                 </button>
-              ) : (
-                <p className="muted">{t("Onun onayı bekleniyor.")}</p>
               )}
               <Safety id={l.summary.id} tell={tell} done={load} />
             </>
