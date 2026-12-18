@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, MoreHorizontal, Send, Copy, Camera } from "lucide-react";
 import { api, Avatar, live } from "./api";
-import { Report, ModePicker } from "./report";
+import { InviteReport, ModePicker } from "./report";
 import { modes } from "../core/modes.mjs";
 import { inviteReady, inviteQuestions } from "../core/invite-assessment.mjs";
 import { PhotoPicker, PhotoSheet } from "./photo";
@@ -586,14 +586,16 @@ function Retry({ error, load }) {
 }
 
 // Recipient view never loads the sender's invite composer or list of outgoing links.
-export function IncomingInvite({ token, back, p, prepare, tell }) {
+export function IncomingInvite({ token, back, p, prepare, tell, results }) {
   const language = useLang();
   const [state, setState] = useState(null);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState("");
   const serial = useRef(0);
+  const refreshing = useRef(false);
   async function load() {
     const call = ++serial.current;
+    refreshing.current = true;
     try {
       const r = await api("inviteStatus", { token });
       if (call !== serial.current) return;
@@ -603,6 +605,8 @@ export function IncomingInvite({ token, back, p, prepare, tell }) {
       if (call !== serial.current) return;
       if (x.status === 401 || x.status === 403) setState(null);
       setError(x.message);
+    } finally {
+      if (call === serial.current) refreshing.current = false;
     }
   }
   useEffect(() => {
@@ -618,7 +622,7 @@ export function IncomingInvite({ token, back, p, prepare, tell }) {
     };
     window.addEventListener("ikiva-refresh", refresh);
     document.addEventListener("visibilitychange", refresh);
-    const timer = setInterval(refresh, 8000);
+    const timer = setInterval(() => !refreshing.current && refresh(), 8000);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
@@ -640,7 +644,6 @@ export function IncomingInvite({ token, back, p, prepare, tell }) {
   }
   const kind = state?.mode;
   const plan = kind ? inviteQuestions(p, kind) : [];
-  const extra = kind ? inviteQuestions(p, kind, true) : [];
   const summary = state?.state === "confirmed" ? state.summary : null;
   const status = {
     own: t("Bu bağlantıyı sen oluşturdun."),
@@ -662,13 +665,19 @@ export function IncomingInvite({ token, back, p, prepare, tell }) {
       {error && <Retry error={error} load={load} />}
       {!state && !error && <p role="status">{t("Yükleniyor…")}</p>}
       {status[state?.state] && <p role="status">{status[state.state]}</p>}
+      {state?.state === "own" && (
+        <button className="primary" onClick={results}>
+          {t("Davetlerim ve sonuçlarım")}
+        </button>
+      )}
       {state?.state === "available" && (
         <section className="panel stack">
           {plan.length ? (
             <>
               <p>
                 {t(
-                  "Bu uyum türü için yalnız eksik sorular açılır. Kaydedilmiş yanıtların korunur.",
+                  "Bu davet için {0} soru kaldı. Kaydedilmiş yanıtların korunur.",
+                  [plan.length],
                 )}
               </p>
               <button className="primary" onClick={() => prepare(kind)}>
@@ -688,7 +697,7 @@ export function IncomingInvite({ token, back, p, prepare, tell }) {
               </p>
               <p className="muted small">
                 {t(
-                  "İkiniz de onaylarsanız ortak raporu görürsünüz. Tek tek yanıtlar paylaşılmaz.",
+                  "Kabul edince adınız, düşünce kartlarınız ve ortak rapor birbirinize görünür. Tek tek yanıtlar gizli kalır. Daveti iptal edebilirsin.",
                 )}
               </p>
               <button
@@ -705,6 +714,7 @@ export function IncomingInvite({ token, back, p, prepare, tell }) {
       {state?.state === "pending" && (
         <section className="panel stack">
           <h2>{t("Onun onayı bekleniyor.")}</h2>
+          <p>{t("Bu bağlantı eski onay yöntemiyle oluşturuldu.")}</p>
           <p className="muted">
             {t("Davet eden onayladığında rapor burada açılır.")}
           </p>
@@ -717,19 +727,7 @@ export function IncomingInvite({ token, back, p, prepare, tell }) {
         <section className="panel stack">
           <h2>{t("Uyum raporunuz")}</h2>
           <h3>{summary.name}</h3>
-          {summary.result?.score == null && (
-            <p className="note">
-              {t(
-                "İkinizin ortak yanıtları henüz genel bir uyum özeti için yeterli değil.",
-              )}
-            </p>
-          )}
-          <Report result={summary.result} p={p} />
-          {summary.result?.score == null && extra.length > 0 && (
-            <button className="outline" onClick={() => prepare(kind, true)}>
-              {t("Eksik soruları yanıtla")}
-            </button>
-          )}
+          <InviteReport result={summary.result} p={p} prepare={prepare} />
           <TheirThoughts id={summary.id} name={summary.name} tell={tell} />
           <Safety id={summary.id} tell={tell} done={load} />
         </section>
@@ -754,37 +752,72 @@ export function Invites({
   tell,
   back,
   p,
-  start,
+  results,
+  openView,
   prepare,
   openIncoming,
   initialMode,
 }) {
   const [data, setData] = useState(null);
+  const compose = !results;
+  const [page, setPage] = useState(0);
+  function changePage(next) {
+    setData(null);
+    setPage(next);
+    window.scrollTo(0, 0);
+  }
+  const language = useLang();
+  const serial = useRef(0);
+  const refreshing = useRef(false);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState(() =>
-    Object.hasOwn(modes, initialMode) ? initialMode : "friend",
+    Object.hasOwn(modes, initialMode)
+      ? initialMode
+      : inviteReady(p, "friend")
+        ? "friend"
+        : inviteReady(p, "romantic")
+          ? "romantic"
+          : "friend",
   );
   const [error, setError] = useState("");
   async function load() {
+    const call = ++serial.current;
+    refreshing.current = true;
     try {
-      setData(await api("links"));
+      const response = await api("links", { page });
+      if (call !== serial.current) return;
+      if (page && !response.list.length) return changePage(page - 1);
+      setData(response);
       setError("");
     } catch (e) {
+      if (call !== serial.current) return;
+      if (e.status === 401 || e.status === 403) setData(null);
       setError(e.message);
+    } finally {
+      if (call === serial.current) refreshing.current = false;
     }
   }
   useEffect(() => {
+    if (compose) return;
     load();
     const refresh = () => {
       if (!document.hidden) load();
     };
     window.addEventListener("ikiva-refresh", refresh);
-    return () => window.removeEventListener("ikiva-refresh", refresh);
-  }, []);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = setInterval(() => !refreshing.current && refresh(), 12000);
+    return () => {
+      serial.current++;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("ikiva-refresh", refresh);
+    };
+  }, [language, compose, page]);
   async function run(op, args) {
     setBusy(true);
     try {
       await api(op, args);
+      if (op === "invite") return openView(true, mode, true);
       await load();
     } catch (e) {
       tell(e.message);
@@ -796,128 +829,187 @@ export function Invites({
   // Davet bağlantısında dil öneki yok: alan kişi kendi seçtiği ya da tarayıcısının dilinde açar.
   // Biçim eski bağlantılarla aynı (/#davet=…).
   const url = (tv, m) => location.origin + "/#davet=" + tv + "&tur=" + m;
-  const fill = !inviteReady(p, mode) && inviteQuestions(p, mode).length > 0;
+  const fill = inviteQuestions(p, mode).length;
   return (
     <div className="page stack">
       <div className="pagehead">
         <button className="icon" aria-label={t("Geri")} onClick={back}>
           <ArrowLeft />
         </button>
-        <h2>{t("Birlikte karşılaştırın")}</h2>
+        <h2>
+          {compose
+            ? t("Birlikte karşılaştırın")
+            : t("Davetlerim ve sonuçlarım")}
+        </h2>
       </div>
-      <p className="muted">
-        {t(
-          "Arkadaşın, partnerin, proje ortağın ya da merak ettiğin biri. Bir bağlantı gönder; ikiniz de onaylayınca seçtiğin türde uyum raporunuzu görürsünüz. Raporda ortak ilgi, amaç ve roller gibi özetler ikinize de görünür; tek tek cevaplarınız, duygu, ihtiyaç ve kişilik puanlarınız görünmez. Bağlantı 7 gün geçerli.",
-        )}
-      </p>
-      <section className="panel stack">
-        <strong>{t("Ne tür bir uyuma bakalım?")}</strong>
-        <ModePicker value={mode} set={setMode} />
-        {fill && (
-          <>
-            <p className="muted small">
-              {t(
-                "Bu türde ortak rapor için kendi eksik yanıtlarını tamamlayabilirsin.",
-              )}
-            </p>
-            <button
-              className="outline"
-              disabled={busy}
-              onClick={() => prepare(mode)}
-            >
-              {t("Eksik soruları yanıtla")}
-            </button>
-          </>
-        )}
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => run("invite", { mode })}
-        >
-          {t("Davet bağlantısı oluştur")}
+      <div className="between">
+        <button className="outline" onClick={() => openView(compose, mode)}>
+          {compose ? t("Davetlerim ve sonuçlarım") : t("Yeni davet")}
         </button>
-      </section>
+        {!compose && (
+          <button className="quiet" onClick={load}>
+            {t("Durumu yenile")}
+          </button>
+        )}
+      </div>
+      {compose && (
+        <section className="panel stack">
+          <strong>{t("Ne tür bir uyuma bakalım?")}</strong>
+          <ModePicker value={mode} set={setMode} />
+          {fill > 0 && (
+            <>
+              <p className="muted small">
+                {t(
+                  "Bu davet için {0} soru kaldı. Kaydedilmiş yanıtların korunur.",
+                  [fill],
+                )}
+              </p>
+              <button
+                className="outline"
+                disabled={busy}
+                onClick={() => prepare(mode)}
+              >
+                {t("Eksik soruları yanıtla")}
+              </button>
+            </>
+          )}
+          <p id="invite-consent" className="small">
+            {t(
+              "Bağlantıyı oluşturarak ilk kabul eden kişiyle adını, düşünce kartlarını ve ortak raporu paylaşmayı onaylarsın. Tek tek yanıtlar gizli kalır. Yalnızca güvendiğin kişiye gönder. Bağlantı 7 gün geçerli. Dilediğinde iptal edebilirsin.",
+            )}
+          </p>
+          <button
+            className="primary"
+            aria-describedby="invite-consent"
+            disabled={busy || fill > 0}
+            onClick={() => run("invite", { mode, consent: true })}
+          >
+            {t("Davet bağlantısı oluştur")}
+          </button>
+        </section>
+      )}
+      {!compose && data?.list.length === 0 && (
+        <p role="status">{t("Henüz etkin davetin yok.")}</p>
+      )}
       {error && <Retry error={error} load={load} />}
-      {!data && !error && (
+      {!compose && !data && !error && (
         <p className="muted" role="status">
           {t("Yükleniyor…")}
         </p>
       )}
-      {data?.list.map((l) => (
-        <section className="panel stack" key={l.token}>
-          <div className="between">
-            <span className="tagmode">{t(modes[l.mode]?.label)}</span>
-            <small className="muted">
-              {t("Son gün {0}", [date(l.expires)])}
-            </small>
-          </div>
-          {!l.mine ? (
-            <button
-              className="outline"
-              onClick={() => openIncoming(l.token, l.mode)}
-            >
-              {t("Aldığın daveti aç")}
-            </button>
-          ) : !l.summary ? (
-            <>
-              <input
-                readOnly
-                aria-label={t("Davet bağlantısı")}
-                value={url(l.token, l.mode)}
-                onFocus={(e) => e.currentTarget.select()}
-              />
+      {!compose &&
+        data?.list.map((l) => (
+          <section className="panel stack" key={l.token}>
+            <div className="between">
+              <span className="tagmode">{t(modes[l.mode]?.label)}</span>
+              <small className="muted">
+                {t("Son gün {0}", [date(l.expires)])}
+              </small>
+            </div>
+            {!l.mine ? (
               <button
                 className="outline"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(url(l.token, l.mode));
-                    tell(t("Bağlantı kopyalandı."));
-                  } catch {
-                    tell(
-                      t(
-                        "Bağlantı otomatik kopyalanamadı. Adresi seçip kopyalayabilirsin.",
-                      ),
-                    );
-                  }
-                }}
+                onClick={() => openIncoming(l.token, l.mode)}
               >
-                <Copy size={18} /> {t("Bağlantıyı kopyala")}
+                {t("Aldığın daveti aç")}
               </button>
-            </>
-          ) : (
-            <>
-              <h3>{l.summary.name}</h3>
-              {l.summary.result ? (
-                <>
-                  <Report result={l.summary.result} p={p} start={start} />
-                  <TheirThoughts
-                    id={l.summary.id}
-                    name={l.summary.name}
-                    tell={tell}
-                  />
-                </>
-              ) : (
+            ) : !l.summary ? (
+              <>
+                <p role="status">
+                  {t("Kabul edildiğinde rapor burada açılır.")}
+                </p>
+                {inviteQuestions(p, l.mode).length > 0 && (
+                  <button
+                    className="outline"
+                    onClick={() => prepare(l.mode, null, "results")}
+                  >
+                    {t("Eksik soruları yanıtla")}
+                  </button>
+                )}
+                <input
+                  readOnly
+                  aria-label={t("Davet bağlantısı")}
+                  value={url(l.token, l.mode)}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
                 <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() =>
-                    run("confirm", { token: l.token, consent: true })
-                  }
+                  className="outline"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(url(l.token, l.mode));
+                      tell(t("Bağlantı kopyalandı."));
+                    } catch {
+                      tell(
+                        t(
+                          "Bağlantı otomatik kopyalanamadı. Adresi seçip kopyalayabilirsin.",
+                        ),
+                      );
+                    }
+                  }}
                 >
-                  {t("Karşılaştırmayı onayla")}
+                  <Copy size={18} /> {t("Bağlantıyı kopyala")}
                 </button>
-              )}
-              <Safety id={l.summary.id} tell={tell} done={load} />
-            </>
+              </>
+            ) : (
+              <>
+                <h3>{l.summary.name}</h3>
+                {l.summary.result ? (
+                  <>
+                    <h2>{t("Uyum raporunuz")}</h2>
+                    <InviteReport
+                      result={l.summary.result}
+                      p={p}
+                      prepare={prepare}
+                    />
+                    <TheirThoughts
+                      id={l.summary.id}
+                      name={l.summary.name}
+                      tell={tell}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <p>{t("Bu bağlantı eski onay yöntemiyle oluşturuldu.")}</p>
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() =>
+                        run("confirm", { token: l.token, consent: true })
+                      }
+                    >
+                      {t("Karşılaştırmayı onayla")}
+                    </button>
+                  </>
+                )}
+                <Safety id={l.summary.id} tell={tell} done={load} />
+              </>
+            )}
+            <button
+              className="quiet"
+              disabled={busy}
+              onClick={() => {
+                if (confirm(t("Karşılaştırmayı iptal etmek istiyor musun?")))
+                  run("revoke", { token: l.token });
+              }}
+            >
+              {t("İptal et")}
+            </button>
+          </section>
+        ))}
+      {!compose && (page > 0 || data?.more) && (
+        <div className="between">
+          {page > 0 && (
+            <button className="outline" onClick={() => changePage(page - 1)}>
+              {t("Daha yeni davetler")}
+            </button>
           )}
-          <button
-            className="quiet"
-            onClick={() => run("revoke", { token: l.token })}
-          >
-            {t("İptal et")}
-          </button>
-        </section>
-      ))}
+          {data?.more && (
+            <button className="outline" onClick={() => changePage(page + 1)}>
+              {t("Önceki davetler")}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

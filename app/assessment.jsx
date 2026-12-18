@@ -177,6 +177,7 @@ export function Test({
   position,
   inviteAssessment = false,
   showPreferences = false,
+  preferencesOnly = false,
 }) {
   const [i, setI] = useState(at);
   const heading = useRef(null);
@@ -208,7 +209,7 @@ export function Test({
     setI(j);
   }
   function put(patch) {
-    const next = { ...r, ...patch };
+    const next = { x: 0, ...r, ...patch };
     const answers = { ...p.answers };
     if (!next.x && !next.want) delete answers[key];
     else answers[key] = next;
@@ -264,9 +265,13 @@ export function Test({
           {label}
         </h2>
         <p className="muted">
-          {i === 0 || group(keys[i - 1]) !== g
-            ? cat().list("intros")[g]
-            : cat().list("hints")[g]}
+          {preferencesOnly
+            ? t(
+                "Kendi yanıtın kaydedildi. İstersen karşı taraftan ne beklediğini seç.",
+              )
+            : i === 0 || group(keys[i - 1]) !== g
+              ? cat().list("intros")[g]
+              : cat().list("hints")[g]}
         </p>
         {ask ? (
           <SpecialConsent grant={grant} busy={busy} />
@@ -285,32 +290,40 @@ export function Test({
           </div>
         ) : (
           <>
-            <div className="rowlabel">{t("Senin yanıtın")}</div>
-            <div className={"chips" + (g === 2 ? " wide" : "")}>
-              {scale.map((tv, j) => (
+            {preferencesOnly ? (
+              <strong>
+                {t("Senin yanıtın")} · {answerText(key, r.x)}
+              </strong>
+            ) : (
+              <>
+                <div className="rowlabel">{t("Senin yanıtın")}</div>
+                <div className={"chips" + (g === 2 ? " wide" : "")}>
+                  {scale.map((tv, j) => (
+                    <button
+                      key={j}
+                      aria-pressed={Boolean(r.x === j + 1)}
+                      className={"chip" + (r.x === j + 1 ? " on" : "")}
+                      onClick={() => put({ x: j + 1 })}
+                    >
+                      {tv}
+                    </button>
+                  ))}
+                </div>
                 <button
-                  key={j}
-                  aria-pressed={Boolean(r.x === j + 1)}
-                  className={"chip" + (r.x === j + 1 ? " on" : "")}
-                  onClick={() => put({ x: j + 1 })}
+                  type="button"
+                  className="outline test-preferences"
+                  aria-controls="test-preferences"
+                  aria-expanded={preferences}
+                  onClick={() => setPreferences((v) => !v)}
                 >
-                  {tv}
+                  {t("Karşımdakinden beklentim · isteğe bağlı")}
                 </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="outline test-preferences"
-              aria-controls="test-preferences"
-              aria-expanded={preferences}
-              onClick={() => setPreferences((v) => !v)}
-            >
-              {t("Karşımdakinden beklentim · isteğe bağlı")}
-            </button>
+              </>
+            )}
             <div
               id="test-preferences"
               className="stack tight"
-              hidden={!preferences}
+              hidden={!preferences && !preferencesOnly}
             >
               <div className="rowlabel between">
                 <span>{t("Beklentin")}</span>
@@ -337,8 +350,8 @@ export function Test({
                   </button>
                 ))}
                 <button
-                  aria-pressed={Boolean(r.x && !r.want)}
-                  className={"chip ghost" + (r.x && !r.want ? " on" : "")}
+                  aria-pressed={Boolean(r.want === 0)}
+                  className={"chip ghost" + (r.want === 0 ? " on" : "")}
                   onClick={() => want(0)}
                 >
                   {t("Fark etmez")}
@@ -365,7 +378,7 @@ export function Test({
               ? inviteAssessment
                 ? t("Davete dön")
                 : t("Sonuçlara git")
-              : r.x || r.want
+              : (preferencesOnly ? r.want != null : r.x || r.want)
                 ? t("İleri")
                 : locked
                   ? t("Bir yanıt seç · zorunlu")
@@ -409,6 +422,9 @@ export function Modules({ p, start, only }) {
       <button key={m.id} className="item module" onClick={() => start(m.keys)}>
         <span className="grow">
           <strong>{t(m.title)}</strong>
+          {n === m.keys.length && (
+            <span className="small">{t("Yanıtlarını gözden geçir")}</span>
+          )}
           <span className="muted small">{t(m.gain)}</span>
         </span>
         <span className={n === m.keys.length ? "hot" : "muted"}>
@@ -432,6 +448,9 @@ export function Modules({ p, start, only }) {
       <button className="item module" onClick={() => start(core)}>
         <span className="grow">
           <strong>{t("Temel değerlendirme")}</strong>
+          {!coreLeft && (
+            <span className="small">{t("Yanıtlarını gözden geçir")}</span>
+          )}
           <span className="muted small">
             {t("Hedefler, kısa kişilik formu, değerler ve temel ihtiyaçlar.")}
           </span>

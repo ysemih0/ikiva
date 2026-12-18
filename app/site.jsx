@@ -31,6 +31,8 @@ import { api, Avatar, live } from "./api";
 import { PhotoPicker } from "./photo";
 import {
   inviteQuestions,
+  preferenceQuestions,
+  unanswered,
   validInviteQuestion,
 } from "../core/invite-assessment.mjs";
 import { route, trialLink } from "../core/routes.mjs";
@@ -74,6 +76,7 @@ export default function Site() {
   const [screen, setScreen] = useState(
     entry.admin ? "admin" : entry.register ? "join" : "landing",
   );
+  const [inviteOptions, setInviteOptions] = useState({});
   const [mode, setMode] = useState(entry.register ? "signup" : "guest");
   const [cardStage, setCardStage] = useState("");
   const [toast, setToast] = useState("");
@@ -87,16 +90,22 @@ export default function Site() {
   const [aboutEdits, setAboutEdits] = useState({});
   const [run, setRun] = useState(core);
   const [photo, setPhoto] = useState(null);
-  const [lens, setLensState] = useState(
-    () => localStorage.getItem("ikiva-mode") || "romantic",
-  );
+  const [lens, setLensState] = useState(() => {
+    try {
+      return localStorage.getItem("ikiva-mode") || "romantic";
+    } catch {
+      return "romantic";
+    }
+  });
   const [tuning, setTuning] = useState(false);
   const [urlInvite, setUrlInvite] = useState(inviteFromHash);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [screen, mode, lens, tuning, key]);
   const setLens = (m) => {
-    localStorage.setItem("ikiva-mode", m);
+    try {
+      localStorage.setItem("ikiva-mode", m);
+    } catch {}
     setLensState(m);
     setTuning(false);
   };
@@ -148,8 +157,9 @@ export default function Site() {
     );
   }
   function applyView(v) {
+    if (v.screen === "invite") setInviteOptions(v);
     if (v.screen === "test" || v.screen === "detail") {
-      const keys =
+      let keys =
         v.screen === "detail"
           ? full
           : ["incoming", "outgoing"].includes(v.unit)
@@ -157,6 +167,14 @@ export default function Site() {
                 validInviteQuestion(v.mode, k),
               )
             : modules.find((m) => m.id === v.unit)?.keys || core;
+      if (
+        v.screen === "test" &&
+        !["incoming", "outgoing"].includes(v.unit) &&
+        Array.isArray(v.items)
+      ) {
+        const selected = keys.filter((k) => v.items.includes(k));
+        if (selected.length) keys = selected;
+      }
       if (!keys.length)
         return applyView({
           screen: v.unit === "incoming" ? "incoming" : "invite",
@@ -242,6 +260,15 @@ export default function Site() {
   function go(s, options = {}) {
     if (draft.current) flush().catch(() => {});
     const v = { screen: s, ...options };
+    // Freeze the remaining items at entry. Back, refresh and language changes
+    // keep the current position without shrinking the list after each answer.
+    if (s === "test" && v.at == null && !v.items && p) {
+      const keys = modules.find((m) => m.id === v.unit)?.keys || coreOf(p);
+      const left = unanswered(p, keys);
+      if (!left.length)
+        v.at = 0; // Explicit review starts at the first question.
+      else if (left.length < keys.length) v.items = left;
+    }
     const address =
       (s === "incoming" || v.unit === "incoming") && invite.current
         ? home() +
@@ -265,8 +292,10 @@ export default function Site() {
   }
   function rememberCardStage(stage) {
     setCardStage(stage);
-    if (stage) sessionStorage.setItem("ikivaCardStage", stage);
-    else sessionStorage.removeItem("ikivaCardStage");
+    try {
+      if (stage) sessionStorage.setItem("ikivaCardStage", stage);
+      else sessionStorage.removeItem("ikivaCardStage");
+    } catch {}
   }
   function enter(r, intent, restore = false) {
     rev.current = r.rev;
@@ -284,7 +313,10 @@ export default function Site() {
 
     // Temel değerlendirmeyi bitirip keşfe çıkmamış kişi her açılışta yayın ekranına değil atlasına döner.
     const isPrivateGuest = !r.username && !staff && !r.p.visible;
-    const savedCardStage = sessionStorage.getItem("ikivaCardStage");
+    let savedCardStage;
+    try {
+      savedCardStage = sessionStorage.getItem("ikivaCardStage");
+    } catch {}
     const flow = !isPrivateGuest
       ? ""
       : intent === "card"
@@ -683,10 +715,7 @@ export default function Site() {
               if (m === "signup") return go("me", { claim: !user.username });
               if (m === "atlas") return go("report");
               if (m === "card") {
-                if (
-                  cardStage === "assessment" ||
-                  answered(p, coreOf(p)) < coreOf(p).length
-                ) {
+                if (answered(p, coreOf(p)) < coreOf(p).length) {
                   if (!user.username && !p.visible)
                     rememberCardStage("assessment");
                   return go("test");
@@ -748,13 +777,18 @@ export default function Site() {
     writeView(v, false, home() + "#davet=" + token + "&tur=" + mode);
     applyView(v);
   }
-  function prepareForInvite(mode, incoming, extend = false) {
-    const items = inviteQuestions(p, mode, extend);
+  function prepareForInvite(mode, incoming, task, intent) {
+    const preferencesOnly = task === "preferences";
+    const items = preferencesOnly
+      ? preferenceQuestions(p)
+      : inviteQuestions(p, mode, task === "common");
     if (items.length)
       go("test", {
         unit: incoming ? "incoming" : "outgoing",
         mode,
         items,
+        preferencesOnly,
+        intent,
         at: 0,
       });
   }
@@ -772,15 +806,19 @@ export default function Site() {
     try {
       await flush();
       if (
-        completed &&
+        (completed || coreAnswers === coreSize) &&
         cardStage === "assessment" &&
-        run === core &&
+        !["incoming", "outgoing"].includes(activeTest?.unit) &&
+        !modules.some((m) => m.id === activeTest?.unit) &&
         screen === "test"
       )
         rememberCardStage("report");
       if (activeTest?.unit === "incoming") return go("incoming");
       if (activeTest?.unit === "outgoing")
-        return go("invite", { mode: activeTest.mode });
+        return go("invite", {
+          mode: activeTest.mode,
+          results: activeTest.intent === "results",
+        });
       const returnTo = activeTest?.returnTo;
       go(
         !completed && ["swipe", "invite", "me"].includes(returnTo)
@@ -817,6 +855,7 @@ export default function Site() {
         keys={keys}
         at={at ?? resume(p, keys)}
         inviteAssessment={["incoming", "outgoing"].includes(activeTest?.unit)}
+        preferencesOnly={!!activeTest?.preferencesOnly}
         showPreferences={
           activeTest?.mode === "romantic" &&
           ["incoming", "outgoing"].includes(activeTest?.unit)
@@ -926,15 +965,13 @@ export default function Site() {
             ? null
             : () => go(next(p))
         }
+        results={user.hidden ? null : () => go("invite", { results: true })}
         compare={
-          user.hidden || cardStage === "assessment" ? null : () => go("invite")
+          user.hidden || (cardStage === "assessment" && coreAnswers < coreSize)
+            ? null
+            : () => go("invite")
         }
-        resumeCard={
-          cardStage === "assessment" ||
-          answered(p, coreOf(p)) < coreOf(p).length
-            ? () => startAssessment(core)
-            : null
-        }
+        resumeCard={coreAnswers < coreSize ? () => startAssessment(core) : null}
         hidden={user.hidden}
         tell={tell}
         start={startAssessment}
@@ -948,7 +985,8 @@ export default function Site() {
         p={p}
         tell={tell}
         back={() => go("report")}
-        prepare={(mode, extend) => prepareForInvite(mode, true, extend)}
+        results={() => go("invite", { results: true })}
+        prepare={(mode, task) => prepareForInvite(mode, true, task)}
       />
     );
   else if (screen === "invite")
@@ -956,9 +994,18 @@ export default function Site() {
       <Invites
         tell={tell}
         p={p}
-        initialMode={history.state?.ikivaView?.mode}
-        start={(keys) => startAssessment(keys, "invite")}
-        prepare={(mode) => prepareForInvite(mode, false)}
+        initialMode={inviteOptions.mode}
+        results={inviteOptions.results}
+        openView={(results, mode, replace = false) => {
+          const v = { screen: "invite", results, mode };
+          writeView(v, replace);
+          applyView(v);
+          window.scrollTo(0, 0);
+        }}
+        key={String(!!inviteOptions.results)}
+        prepare={(mode, task, intent) =>
+          prepareForInvite(mode, false, task, intent)
+        }
         openIncoming={openIncoming}
         back={() => go("report")}
       />

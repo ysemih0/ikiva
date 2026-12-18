@@ -2,9 +2,10 @@ import { t, lang, locales } from "./i18n";
 // True while the /live socket is open. Timers then stay quiet: every change arrives as a push.
 export const live = { open: false };
 export async function api(op, data = {}) {
-  // Only bound startup reads. Interrupting a write could hide a successful save.
-  const controller =
-    op === "me" || op === "policy" ? new AbortController() : null;
+  // Bound session, policy and invitation reads. Interrupting a write could hide a successful save.
+  const controller = ["me", "policy", "inviteStatus", "links"].includes(op)
+    ? new AbortController()
+    : null;
   const timer = controller && setTimeout(() => controller.abort(), 12000);
   try {
     const r = await fetch("/api", {

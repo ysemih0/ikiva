@@ -53,42 +53,44 @@ export function Result({ result: r }) {
   const { reasons, gaps, unknown } = explain(r);
   return (
     <div className="stack">
-      <div className="between">
-        <strong>
-          {r.score == null
-            ? t("Genel endeks için veri az")
-            : t("Uyum endeksi {0}/100", [r.score])}
-        </strong>
-        <span className="muted small">
-          {t("Veri kapsamı {0}/100", [r.coverage])}
-        </span>
-      </div>
+      {r.score != null ? (
+        <div className="between">
+          <strong>{t("Uyum endeksi {0}/100", [r.score])}</strong>
+          <span className="muted small">
+            {t("Veri kapsamı {0}/100", [r.coverage])}
+          </span>
+        </div>
+      ) : (
+        <p className="muted small">
+          {t(
+            "Genel endeks için iki yönde de değerlendirilebilen beklentiler gerekir. Değerler tek başına yeterli olmaz. Fark etmez ve kesin şart seçimleri puana katılmaz.",
+          )}
+        </p>
+      )}
       {r.conflict && (
         <p className="note">{t("Bazı kesin şartlar uymuyor ya da eksik.")}</p>
       )}
-      {r.parts.map((x) => (
-        <div className="meter" key={x.id}>
-          <div className="between small">
-            <span>{t(x.label)}</span>
-            <strong>{x.score ?? "—"}</strong>
-          </div>
-          <div className="track">
-            <i style={{ width: (x.score || 0) + "%" }} />
-          </div>
-          <p className="muted small">
-            {x.score == null
-              ? x.own
-                ? t("Henüz bilinmiyor: karşı tarafın bu alanda verisi yok.")
-                : t("Henüz bilinmiyor: bu modülü doldurursan değerlendirilir.")
-              : x.id === "values"
+      {r.parts
+        .filter((x) => x.score != null)
+        .map((x) => (
+          <div className="meter" key={x.id}>
+            <div className="between small">
+              <span>{t(x.label)}</span>
+              <strong>{x.score}</strong>
+            </div>
+            <div className="track">
+              <i style={{ width: (x.score || 0) + "%" }} />
+            </div>
+            <p className="muted small">
+              {x.id === "values"
                 ? t("Değer önceliklerinizin benzerliği")
                 : t("Senin beklentilerin {0} · onun beklentileri {1}", [
                     x.sides[0],
                     x.sides[1],
                   ])}
-          </p>
-        </div>
-      ))}
+            </p>
+          </div>
+        ))}
       {!!reasons.length && (
         <div className="stack tight">
           <span className="kicker">{t("Örtüşen noktalar")}</span>
@@ -126,20 +128,23 @@ export function Result({ result: r }) {
           ])}
         </p>
       )}
-      <p className="muted small">
-        {rich(
-          t(
-            "Kişilik ve yakınlık puanları bu endekse katılmaz: benzerliklerinin ilişki tatminine ek katkısı araştırmalarda çok küçük. Endeks beyanların karşılıklı örtüşmesidir, ilişkinin tutma olasılığı değildir. <a>Yöntem</a>",
-          ),
-          {
-            a: (s) => (
-              <a className="link" href={href("science")} target="_blank">
-                {s}
-              </a>
+      <details>
+        <summary className="small muted">{t("Endeksin sınırları")}</summary>
+        <p className="muted small">
+          {rich(
+            t(
+              "Kişilik ve yakınlık puanları bu endekse katılmaz: benzerliklerinin ilişki tatminine ek katkısı araştırmalarda çok küçük. Endeks beyanların karşılıklı örtüşmesidir, ilişkinin tutma olasılığı değildir. <a>Yöntem</a>",
             ),
-          },
-        )}
-      </p>
+            {
+              a: (s) => (
+                <a className="link" href={href("science")} target="_blank">
+                  {s}
+                </a>
+              ),
+            },
+          )}
+        </p>
+      </details>
     </div>
   );
 }
