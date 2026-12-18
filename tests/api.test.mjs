@@ -568,3 +568,81 @@ test("gelen davet durumunda engellenen gönderen görünmez", async () => {
     state: "unavailable",
   });
 });
+
+test("oluştururken onay verilen davet yalnız kabulden sonra iki tarafa açılır", async () => {
+  const f = fixture();
+  for (const name of ["AA", "BB", "CC"]) await setup(f, name);
+  const id = (await f("BB", "discover")).cards.find((x) => x.name === "AA").id;
+  const { token } = await f("AA", "invite", {
+    mode: "romantic",
+    consent: true,
+  });
+  await f("AA", "think", { prompt: "d8", body: "Yürüyüş" });
+  assert.deepEqual(await f("BB", "inviteStatus", { token }), {
+    state: "available",
+    mode: "romantic",
+  });
+  assert.equal((await f("AA", "links")).list[0].summary, null);
+  await assert.rejects(f("BB", "thoughts", { id }));
+  await assert.rejects(f("BB", "accept", { token }));
+  await assert.rejects(f("AA", "accept", { token, consent: true }));
+  await f("BB", "accept", { token, consent: true });
+  const recipient = await f("BB", "inviteStatus", { token });
+  assert.equal(recipient.state, "confirmed");
+  assert.equal(recipient.summary.id, id);
+  const host = (await f("AA", "links")).list[0].summary;
+  assert.equal(host.name, "BB");
+  assert.ok(host.result);
+  assert.deepEqual(recipient.summary, (await f("BB", "links")).list[0].summary);
+  assert.equal((await f("BB", "thoughts", { id })).thoughts[0].body, "Yürüyüş");
+  assert.deepEqual(await f("CC", "inviteStatus", { token }), { state: "used" });
+  await assert.rejects(f("CC", "accept", { token, consent: true }));
+  await assert.rejects(f("CC", "thoughts", { id }));
+  const later = Date.now() + 8 * 86400000;
+  assert.deepEqual(await f("BB", "inviteStatus", { token }, false, later), {
+    state: "expired",
+  });
+  await assert.rejects(f("BB", "thoughts", { id }, false, later));
+  await f("BB", "revoke", { token });
+  await assert.rejects(f("BB", "thoughts", { id }));
+  assert.equal((await f("AA", "links")).list.length, 0);
+});
+
+test("oluştururken onaylanan bağlantıda engel kabulü de önler", async () => {
+  const f = fixture();
+  await setup(f, "AA");
+  await setup(f, "BB");
+  const { token } = await f("AA", "invite", { consent: true });
+  const id = (await f("AA", "discover")).cards[0].id;
+  await f("AA", "block", { id });
+  await assert.rejects(f("BB", "accept", { token, consent: true }));
+  assert.equal((await f("AA", "links")).list[0].summary, null);
+});
+
+test("yeni bağlantılar eski etkin raporları erişilemez yapmaz", async () => {
+  const f = fixture();
+  await setup(f, "AA");
+  await setup(f, "BB");
+  const { token } = await f("AA", "invite", { consent: true });
+  await f("BB", "accept", { token, consent: true });
+  for (let i = 0; i < 20; i++)
+    await f(
+      "AA",
+      "invite",
+      { consent: true },
+      false,
+      Date.now() + (i + 1) * 60000,
+    );
+  const first = await f("AA", "links");
+  assert.equal(first.list.length, 20);
+  assert.equal(first.more, true);
+  assert.equal(
+    first.list.every((l) => l.summary == null),
+    true,
+  );
+  const next = await f("AA", "links", { page: 1 });
+  assert.equal(next.list.length, 1);
+  assert.equal(next.list[0].token, token);
+  assert.ok(next.list[0].summary.result);
+  assert.equal(next.more, false);
+});

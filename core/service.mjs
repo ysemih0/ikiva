@@ -2,6 +2,7 @@ import { distances, distanceSQL } from "./cities.mjs";
 import { isCountry } from "./countries.mjs";
 import { z } from "zod";
 import { age, match, config } from "./model.mjs";
+import { inviteReport } from "./invite-assessment.mjs";
 import { compare, modeIds } from "./modes.mjs";
 import { translatorFor } from "./i18n/server.mjs";
 import { blank, sections } from "./tr.mjs";
@@ -697,10 +698,12 @@ export async function service(
     await db.batch([
       sql("DELETE FROM links WHERE expires<=?", now),
       sql(
-        "INSERT INTO links(token,host,guest,expires,confirmed,mode) VALUES(?,?,NULL,?,0,?)",
+        "INSERT INTO links(token,host,guest,expires,confirmed,mode) VALUES(?,?,NULL,?,?,?)",
         t,
         u,
         now + day * 7,
+        // Older clients did not ask the host for consent at creation.
+        b.consent === true ? 1 : 0,
         mode,
       ),
     ]);
@@ -739,67 +742,82 @@ export async function service(
       summary: {
         name: host.name,
         id: link.host,
-        result: compare(p, host, mode, tx),
+        result: inviteReport(p, host, mode, tx),
       },
     };
   }
   if (op === "links") {
-    let rows = await all(
-      "SELECT * FROM links WHERE (host=? OR guest=?) AND expires>?",
+    const page = z
+      .number()
+      .int()
+      .min(0)
+      .max(100000)
+      .parse(b.page ?? 0);
+    // Filter hidden/blocked peers before paging. One read for all reports, even on refresh.
+    const rows = await all(
+      `SELECT l.*, peer.id AS other, peer.data AS peerData
+       FROM links l LEFT JOIN people peer ON peer.id=CASE WHEN l.host=? THEN l.guest ELSE l.host END
+       WHERE (l.host=? OR l.guest=?) AND l.expires>? AND
+        (l.guest IS NULL OR (peer.hidden=0 AND NOT EXISTS (
+          SELECT 1 FROM actions WHERE kind='block' AND
+          ((actor=l.host AND peer=l.guest) OR (actor=l.guest AND peer=l.host))
+        )))
+       ORDER BY l.expires DESC, l.rowid DESC LIMIT 21 OFFSET ?`,
+      u,
       u,
       u,
       now,
+      page * 20,
     );
-    const list = [];
-    for (let l of rows.slice(-20)) {
-      let mine = l.host === u,
-        other = mine ? l.guest : l.host,
-        summary = null;
-      if (other) {
-        let q = await one(
-          "SELECT data FROM people WHERE id=? AND hidden=0 AND NOT EXISTS (SELECT 1 FROM actions WHERE kind='block' AND ((actor=? AND peer=?) OR (actor=? AND peer=?)))",
-          other,
-          u,
-          other,
-          other,
-          u,
-        );
-        if (!q) continue;
-        summary = {
-          name: parse(q).name,
-          id: other,
-          result: l.confirmed ? compare(p, parse(q), l.mode, tx) : null,
-        };
-      }
-      list.push({
+    const list = rows.slice(0, 20).map((l) => {
+      const other = l.other && parse({ data: l.peerData });
+      return {
         token: l.token,
-        mine,
-        summary,
+        mine: l.host === u,
+        summary: other
+          ? {
+              name: other.name,
+              id: l.other,
+              result: l.confirmed ? inviteReport(p, other, l.mode, tx) : null,
+            }
+          : null,
         expires: l.expires,
         mode: l.mode,
-      });
-    }
-    return { list };
+      };
+    });
+    return { list, more: rows.length > 20 };
   }
   if (["accept", "confirm", "revoke"].includes(op)) {
     z.string().uuid().parse(token);
-    if (op === "revoke")
+    if (op === "revoke") {
+      const peers = await one(
+        "SELECT host,guest FROM links WHERE token=? AND (host=? OR guest=?)",
+        token,
+        u,
+        u,
+      );
       await run(
         "DELETE FROM links WHERE token=? AND (host=? OR guest=?)",
         token,
         u,
         u,
       );
-    else {
+      if (peers?.guest) events?.notify(peers.host, peers.guest);
+    } else {
       valid(b.consent === true);
       const r =
         op === "accept"
           ? await run(
-              "UPDATE links SET guest=? WHERE token=? AND host<>? AND guest IS NULL AND expires>?",
+              `UPDATE links SET guest=? WHERE token=? AND host<>? AND guest IS NULL AND expires>?
+               AND EXISTS (SELECT 1 FROM people WHERE id=links.host AND hidden=0)
+               AND NOT EXISTS (SELECT 1 FROM actions WHERE kind='block'
+                 AND ((actor=? AND peer=links.host) OR (actor=links.host AND peer=?)))`,
               u,
               token,
               u,
               now,
+              u,
+              u,
             )
           : await run(
               "UPDATE links SET confirmed=1 WHERE token=? AND host=? AND guest IS NOT NULL AND expires>?",
