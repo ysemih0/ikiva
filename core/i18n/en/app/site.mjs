@@ -1,5 +1,15 @@
 // app/site.jsx · giriş, kayıt, profil ve ayarlar.
 export default {
+  "Önceki soru": "Previous question",
+  "Soru ilerlemesi": "Question progress",
+  "Kaydet ve çık": "Save and exit",
+  "Senin yanıtın": "Your answer",
+  "Karşımdakinden beklentim · isteğe bağlı": "What I want in the other person · optional",
+  "Beklentin": "Your preference",
+  "Önem: {0}. Değiştir": "Importance: {0}. Change it",
+  "Sonuçlara git": "See my results",
+  "Bir yanıt seç · zorunlu": "Choose an answer · required",
+  "Soruyu atla": "Skip question",
   "Yükleniyor…": "Loading…",
   "Oturumun kontrol edilemedi.": "Couldn't check your session.",
   Atlasım: "My atlas",

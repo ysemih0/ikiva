@@ -210,7 +210,7 @@ export function Landing({ start, active, guest }) {
     <div className="ik-page">
       <header className="ik-head ik-head-home">
         <Brand />
-        <nav>
+        <nav aria-label={t("Ana gezinme")}>
           <LangSwitch />
           {active ? (
             <button className="primary" onClick={() => start("resume")}>
@@ -239,7 +239,7 @@ export function Landing({ start, active, guest }) {
             </h1>
             <p className="ik-lead">
               {t(
-                "Kişisel atlasında değerlerini, meraklarını ve ilişkide neye ihtiyaç duyduğunu keşfet. Birini davet et, nerede buluştuğunuzu birlikte görün.",
+                "Kısa bir değerlendirmeyle kişiliğini ve değerlerini keşfet. İstersen tanıdığın biriyle karşılaştır; yeni insanlarla tanışmak ayrı bir seçenek.",
               )}
             </p>
             <div className="ik-actions">
@@ -251,8 +251,8 @@ export function Landing({ start, active, guest }) {
                 <ArrowRight size={19} />
               </button>
               <a href="#davet">
-                <Link2 size={18} />
-                {t("Davetle karşılaştır")}
+                <Link2 size={18} aria-hidden="true" />
+                {t("Biriyle karşılaştır")}
               </a>
             </div>
             <p className="ik-fine">
@@ -294,7 +294,7 @@ export function Landing({ start, active, guest }) {
         <section className="ik-section ik-invite" id="davet">
           <div>
             <span className="ik-tag">{t("Davetle karşılaştır")}</span>
-            <h2>{t("Aklında biri var mı?")}</h2>
+            <h2>{t("Tanıdığın biriyle karşılaştır")}</h2>
             <p className="ik-text">
               {t(
                 "Partnerinle, arkadaşınla ya da bir projeye birlikte başlamak istediğin kişiyle deneyebilirsin. Keşfi açman gerekmiyor.",
@@ -310,13 +310,13 @@ export function Landing({ start, active, guest }) {
               [
                 t("Atlasını oluştur"),
                 t(
-                  "Kısa değerlendirmeyi tamamla. İstediğin zaman yeni bölümler ekleyebilir veya atlas kartını indirebilirsin.",
+                  "Temel değerlendirmeyi tamamla; önce kendi kişilik ve değer sonuçlarını gör.",
                 ),
               ],
               [
                 t("Bağlantını gönder"),
                 t(
-                  "Atlasında “Karşılaştırma daveti oluştur” seçeneğine dokun. Türü seçip 7 gün geçerli bağlantıyı paylaş.",
+                  "Atlasından davet oluştur. Türü seç ve 7 gün geçerli bağlantıyı paylaş.",
                 ),
               ],
               [

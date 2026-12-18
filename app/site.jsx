@@ -255,7 +255,6 @@ export default function Site() {
     if (r.recovery) setKey(r.recovery);
 
     // Temel değerlendirmeyi bitirip keşfe çıkmamış kişi her açılışta yayın ekranına değil atlasına döner.
-    const n = next(r.p);
     const isPrivateGuest = !r.username && !staff && !r.p.visible;
     const savedCardStage = sessionStorage.getItem("ikivaCardStage");
     const flow = !isPrivateGuest
@@ -281,10 +280,8 @@ export default function Site() {
         ? "moderation"
         : invite.current
           ? "invite"
-          : guestScreen ||
-            (n === "golive" && answered(r.p, coreOf(r.p)) === coreOf(r.p).length
-              ? "report"
-              : n),
+          : guestScreen || (r.p.visible ? "swipe" :
+            restore || answered(r.p, coreOf(r.p)) > 0 ? "report" : "test"),
     };
     const state = history.state?.ikivaView;
     const stored = restore ? storedView() : null;
@@ -324,8 +321,9 @@ export default function Site() {
         if (error.status === 401) return { p: null };
         throw error;
       });
-      if (r.p) enter(r, undefined, true);
-      else if (
+      if (r.p) return enter(r, undefined, true);
+      try { sessionStorage.removeItem("ikivaReturnView"); sessionStorage.removeItem("ikivaCardStage"); } catch {}
+      if (
         invite.current ||
         location.hash === "#start" ||
         (entry.register && history.state?.ikivaView?.screen === "join")
@@ -696,19 +694,23 @@ export default function Site() {
         {Toast}
       </div>
     );
-  // Atlastan açılan modül atlasa döner; temel değerlendirme eski akışı korur.
-  const exitTest = () =>
-    go(
-      run !== core || (!user.username && !p.visible)
-        ? "report"
-        : p.visible
-          ? "me"
-          : next(p) === "test"
-            ? "me"
-            : next(p),
-    );
-  const startAssessment = (keys) =>
-    go("test", { unit: modules.find((m) => m.keys === keys)?.id || "core" });
+  const coreSize = coreOf(p).length;
+  const coreAnswers = answered(p, coreOf(p));
+  const activeTest = history.state?.ikivaView;
+  const startAssessment = (keys, returnTo) =>
+    go("test", { unit: modules.find((m) => m.keys === keys)?.id || "core", ...(returnTo ? { returnTo } : {}) });
+  async function finishAssessment(completed) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await flush();
+      if (completed && cardStage === "assessment" && run === core && screen === "test")
+        rememberCardStage("report");
+      const returnTo = activeTest?.returnTo;
+      go(!completed && ["swipe", "invite", "me"].includes(returnTo) ? returnTo : "report");
+    } catch { /* The same answers and question stay visible for retry. */ }
+    finally { setBusy(false); }
+  }
   let view;
   let fixed = screen === "chats" && !!chat;
   if (screen === "about")
@@ -737,27 +739,8 @@ export default function Site() {
         stage={stage}
         busy={busy}
         grant={() => special(true)}
-        onExit={() => {
-          setAt(0);
-          exitTest();
-        }}
-        onDone={async () => {
-          if (cardStage === "assessment" && keys === core) {
-            if (busy) return;
-            setBusy(true);
-            try {
-              await flush();
-              rememberCardStage("report");
-            } catch {
-              return; // Stay on the last question when the save did not succeed.
-            } finally {
-              setBusy(false);
-            }
-          }
-          setAt(0);
-          // After the core assessment the person sees their own results first.
-          go(p.visible && keys === core ? "swipe" : "report");
-        }}
+        onExit={() => finishAssessment(false)}
+        onDone={() => finishAssessment(true)}
       />
     );
   } else if (screen === "golive")
@@ -769,7 +752,7 @@ export default function Site() {
           const q = await save({ ...p, visible: true }, true);
           if (q?.visible) go("swipe");
         }}
-        later={() => go("me")}
+        later={() => go("report")}
       />
     );
   else if (user.hidden && ["swipe", "chats", "invite"].includes(screen))
@@ -804,7 +787,7 @@ export default function Site() {
         }}
       />
     );
-    const startModule = startAssessment;
+    const startModule = (keys) => startAssessment(keys, "swipe");
     view = (
       <>
         <ModeTabs value={lens} set={setLens} p={p} />
@@ -846,6 +829,7 @@ export default function Site() {
     view = (
       <Atlas
         p={p}
+        progress={[coreAnswers, coreSize]}
         onward={
           cardStage || p.visible || answered(p, coreOf(p)) < coreOf(p).length
             ? null
@@ -854,7 +838,6 @@ export default function Site() {
         compare={
           user.hidden || cardStage === "assessment" ? null : () => go("invite")
         }
-        compareAfterCore={cardStage === "report"}
         resumeCard={
           cardStage === "assessment" ||
           answered(p, coreOf(p)) < coreOf(p).length
@@ -873,7 +856,7 @@ export default function Site() {
         token={invite}
         hint={urlInvite?.[2]}
         p={p}
-        start={startAssessment}
+        start={(keys) => startAssessment(keys, "invite")}
         back={() => go("report")}
       />
     );

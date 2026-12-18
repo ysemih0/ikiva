@@ -117,8 +117,19 @@ function Reveal({ chat, state, photo, setPhoto, reload, tell, open }) {
 
 export function Safety({ id, tell, done }) {
   const [form, setForm] = useState(false);
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const field = useRef(null);
+  const report = useRef(null);
+  useEffect(() => {
+    if (form) field.current?.focus();
+  }, [form]);
+  function cancel() {
+    setForm(false);
+    report.current?.focus();
+  }
   async function run(op, extra) {
+    if (busy) return;
     setBusy(true);
     try {
       await api(op, { id, ...extra });
@@ -127,6 +138,8 @@ export function Safety({ id, tell, done }) {
           ? t("Engellendi.")
           : t("Şikâyetin alındı. İnceleyeceğiz."),
       );
+      setReason("");
+      setForm(false);
       done?.(op);
     } catch (e) {
       tell(e.message);
@@ -151,7 +164,13 @@ export function Safety({ id, tell, done }) {
         >
           {t("Engelle")}
         </button>
-        <button className="quiet" onClick={() => setForm(!form)}>
+        <button
+          ref={report}
+          className="quiet"
+          aria-expanded={form}
+          disabled={busy}
+          onClick={() => (form ? cancel() : setForm(true))}
+        >
           {t("Şikâyet et")}
         </button>
       </div>
@@ -160,20 +179,41 @@ export function Safety({ id, tell, done }) {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
-            run("report", { reason: e.target.reason.value });
+            if (reason.trim().length >= 3)
+              run("report", { reason: reason.trim() });
           }}
         >
-          <textarea
-            name="reason"
-            required
-            minLength={3}
-            maxLength={350}
-            rows={3}
-            placeholder={t("Ne oldu? Bu metin sadece moderasyona gider.")}
-          />
-          <button className="outline" disabled={busy}>
-            {t("Gönder")}
-          </button>
+          <label>
+            {t("Şikâyet nedeni")}
+            <textarea
+              ref={field}
+              name="reason"
+              required
+              minLength={3}
+              maxLength={350}
+              rows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t("Ne oldu? Bu metin sadece moderasyona gider.")}
+            />
+          </label>
+          <div className="row">
+            <button
+              type="submit"
+              className="outline"
+              disabled={busy || reason.trim().length < 3}
+            >
+              {t("Şikâyeti gönder")}
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              disabled={busy}
+              onClick={cancel}
+            >
+              {t("Vazgeç")}
+            </button>
+          </div>
         </form>
       )}
     </div>
@@ -745,11 +785,17 @@ export function Moderation({ tell, back, staff }) {
     }
   };
   const [data, setData] = useState(null);
+  const [error, setError] = useState("");
   async function run(args) {
+    setBusy(true);
+    setError("");
     try {
       setData(await api("moderate", args));
     } catch (e) {
-      tell(e.message);
+      if (Object.keys(args).length) tell(e.message);
+      else setError(e.message);
+    } finally {
+      setBusy(false);
     }
   }
   useEffect(() => {
@@ -771,6 +817,8 @@ export function Moderation({ tell, back, staff }) {
           <IssueMember {...{ act, api, busy, tell }} />
         </>
       )}
+      {error && <Retry error={error} load={() => run({})} />}
+      {!data && !error && <p role="status">{t("Yükleniyor…")}</p>}
       {data && (
         <p className="muted">
           {t("{0} profil · {1} keşifte", [
@@ -801,13 +849,16 @@ export function Moderation({ tell, back, staff }) {
           <p>{q.body}</p>
           <textarea
             name="answer"
+            aria-label={t("Yanıt (başvurana görünür)")}
             rows={3}
             required
             minLength={2}
             maxLength={2000}
             placeholder={t("Yanıt (başvurana görünür)")}
           />
-          <button className="outline">{t("Yanıtla ve kapat")}</button>
+          <button className="outline" disabled={busy}>
+            {t("Yanıtla ve kapat")}
+          </button>
         </form>
       ))}
       {data && !data.queue.length && <p>{t("Bekleyen şikâyet yok.")}</p>}
@@ -820,6 +871,7 @@ export function Moderation({ tell, back, staff }) {
           {q.kind === "thought" && q.state === "open" && (
             <button
               className="danger"
+              disabled={busy}
               onClick={() => run({ id: q.id, state: "removed" })}
             >
               {t("Kartları kaldır")}
@@ -828,6 +880,7 @@ export function Moderation({ tell, back, staff }) {
           {q.kind === "photo" && q.state === "open" && (
             <button
               className="danger"
+              disabled={busy}
               onClick={() => run({ id: q.id, state: "removed" })}
             >
               {t("Fotoğrafı kaldır")}
@@ -837,13 +890,18 @@ export function Moderation({ tell, back, staff }) {
             <div className="row">
               <button
                 className="outline"
+                disabled={busy}
                 onClick={() => run({ id: q.id, state: "closed" })}
               >
                 {t("Kapat")}
               </button>
               <button
                 className="danger"
-                onClick={() => run({ id: q.id, state: "suspended" })}
+                disabled={busy}
+                onClick={() => {
+                  if (confirm(t("Bu profili askıya almak istiyor musun?")))
+                    run({ id: q.id, state: "suspended" });
+                }}
               >
                 {t("Askıya al")}
               </button>
@@ -851,6 +909,7 @@ export function Moderation({ tell, back, staff }) {
           ) : (
             <button
               className="outline"
+              disabled={busy}
               onClick={() => run({ id: q.id, state: "restored" })}
             >
               {t("Askıyı kaldır")}

@@ -279,7 +279,7 @@ export function Atlas({
   back,
   onward,
   compare,
-  compareAfterCore,
+  progress,
   resumeCard,
   tell,
   hidden,
@@ -320,14 +320,27 @@ export function Atlas({
       block: "start",
     });
   };
-  const total = modules.length + 1;
-  const done = explored + (a.scores.some(Boolean) ? 1 : 0);
+  const [submitted, coreSize] = progress;
+  const has = {
+    ozet: true,
+    kisilik: a.scores.some((x) => x != null),
+    degerler: !!a.centered,
+    zihin: f.nfc != null || f.curious != null || f.open != null,
+    ilgi: a.interests.length >= 8,
+    mizah: Object.values(f.humor).filter(Boolean).length >= 6,
+    amaclar: f.intrinsic != null && f.extrinsic != null,
+    ic: f.flex != null || f.autonomy != null || a.attach.some((x) => x != null),
+    uretim: Object.keys(roles).every((k) => f.work[k]),
+    iliski: prefs.length > 0,
+    kartlar: !hidden,
+  };
+  const nav = areas.filter(([id]) => has[id] && id !== "ozet" && id !== "kartlar");
   const comparison = compare && (
-    <section className="panel stack hotline">
-      <strong>{t("Atlasını biriyle karşılaştır")}</strong>
+    <section className="panel stack">
+      <h2>{t("Atlasını biriyle karşılaştır")}</h2>
       <p className="muted small">
         {t(
-          "Arkadaşın, partnerin ya da proje ortağın. Bir bağlantı gönder, ikiniz de onaylarsanız romantik, arkadaşlık, entelektüel ya da proje uyumu raporunuzu görürsünüz. Cevaplarınız gizli kalır.",
+          "Birine davet gönder. İkiniz de onaylayınca ortak rapor açılır; tek tek yanıtlarınız görünmez.",
         )}
       </p>
       <button className="primary" onClick={compare}>
@@ -346,55 +359,30 @@ export function Atlas({
         <span className="kicker">{t("Kişisel atlas")}</span>
       </div>
       <section className="atlashero" id="at-ozet">
-        <div
-          className="ring-progress"
-          style={{ "--p": done / total }}
-          aria-label={t("{0} / {1} bölge keşfedildi", [done, total])}
-        >
-          <span>
-            <b>{done}</b>/{total}
-          </span>
-        </div>
         <div className="stack tight">
-          <h1 className="title">{onward ? t("Atlasın açıldı.") : p.name}</h1>
+          <h1 className="title">{t("Atlasım")}</h1>
           <p className="muted">
             {a.summary.length
               ? a.summary.join(" · ")
               : t(
-                  "Her modül atlasına yeni bir bölge ekler. Yalnız sana görünür.",
+                  "Kişilik ve değer sonuçların burada. Yalnızca sen görebilirsin.",
                 )}
           </p>
         </div>
       </section>
       {resumeCard && (
         <section className="panel stack hotline">
+          <strong>{t("Temel değerlendirme")}</strong>
+          <p className="muted small">{t("{0} / {1} yanıt", [submitted, coreSize])}</p>
           <button className="primary" onClick={resumeCard}>
-            {t("Temel değerlendirmeye devam et")}
+            {submitted ? t("Temel değerlendirmeye devam et") : t("Temel değerlendirmeye başla")}
           </button>
         </section>
       )}
-      {onward && (
-        <section className="panel stack hotline">
-          <p>
-            {t(
-              "Bu atlas sadece sana görünür. Başkaları yalnız aranızdaki uyumun özetini görür, tek tek cevaplarını değil.",
-            )}
-          </p>
-          <button className="primary wide" onClick={onward}>
-            {t("Uyumlu insanları keşfet")}
-          </button>
-        </section>
-      )}
-      <nav className="areanav" aria-label={t("Atlas bölümleri")}>
-        {areas
-          .filter(([id]) => !hidden || id !== "kartlar")
-          .map(([id, tv]) => (
-            <button key={id} className="chip" onClick={() => jump(id)}>
-              {t(tv)}
-            </button>
-          ))}
-      </nav>
-      <details className="legend small">
+      {nav.length > 1 && <nav className="areanav" aria-label={t("Atlas bölümleri")}>
+        {nav.map(([id, tv]) => <button key={id} className="chip" onClick={() => jump(id)}>{t(tv)}</button>)}
+      </nav>}
+      {nav.length > 0 && <details className="legend small">
         <summary>{t("Sonuçları nasıl okumalı?")}</summary>
         <p className="muted">
           {rich(
@@ -409,9 +397,10 @@ export function Atlas({
             ),
           )}
         </p>
-      </details>
+      </details>}
       <Insights list={a.insights} area="ozet" />
 
+      {has.kisilik && (
       <section className="panel stack" id="at-kisilik">
         <div className="between">
           <h3>{t("Kişilik")}</h3>
@@ -445,7 +434,9 @@ export function Atlas({
           )}
         </p>
       </section>
+      )}
 
+      {has.degerler && (
       <section className="panel stack" id="at-degerler">
         <h3>{t("Değer pusulan")}</h3>
         {a.centered ? (
@@ -495,9 +486,19 @@ export function Atlas({
           </p>
         )}
       </section>
+      )}
 
-      {compareAfterCore && comparison}
+      {a.scores.some((x) => x != null) && (
+        <button className="outline" onClick={() => share(a)}>
+          <Download size={18} aria-hidden="true" /> {t("Atlas kartını indir")}
+        </button>
+      )}
+      {comparison}
+      {onward && (
+        <button className="outline" onClick={onward}>{t("Romantik keşfi kur")}</button>
+      )}
 
+      {has.zihin && (
       <section className="panel stack" id="at-zihin">
         <h3>{t("Düşünme tarzın")}</h3>
         {f.nfc == null && f.curious == null && f.open == null ? (
@@ -529,7 +530,9 @@ export function Atlas({
           </>
         )}
       </section>
+      )}
 
+      {has.ilgi && (
       <section className="panel stack" id="at-ilgi">
         <h3>{t("İlgi haritan")}</h3>
         {a.interests.length < 8 ? (
@@ -553,7 +556,9 @@ export function Atlas({
           </>
         )}
       </section>
+      )}
 
+      {has.mizah && (
       <section className="panel stack" id="at-mizah">
         <h3>{t("Mizah imzan")}</h3>
         {Object.values(f.humor).filter(Boolean).length < 6 ? (
@@ -580,7 +585,9 @@ export function Atlas({
           </>
         )}
       </section>
+      )}
 
+      {has.amaclar && (
       <section className="panel stack" id="at-amaclar">
         <h3>{t("Yaşam amaçların")}</h3>
         {f.intrinsic == null || f.extrinsic == null ? (
@@ -612,7 +619,9 @@ export function Atlas({
           </>
         )}
       </section>
+      )}
 
+      {has.ic && (
       <section className="panel stack private" id="at-ic">
         <div className="between">
           <h3>{t("İç dünyan")}</h3>
@@ -689,7 +698,9 @@ export function Atlas({
           </>
         )}
       </section>
+      )}
 
+      {has.uretim && (
       <section className="panel stack" id="at-uretim">
         <h3>{t("Birlikte üretmek")}</h3>
         {!Object.keys(roles).every((k) => f.work[k]) ? (
@@ -712,7 +723,9 @@ export function Atlas({
           </>
         )}
       </section>
+      )}
 
+      {has.iliski && (
       <section className="panel stack" id="at-iliski">
         <h3>{t("İlişkide aradıkların")}</h3>
         {prefs.length ? (
@@ -748,23 +761,22 @@ export function Atlas({
           </p>
         )}
       </section>
+      )}
 
       {!hidden && (
-        <section className="panel stack" id="at-kartlar">
-          <h3>{t("Düşünce kartların")}</h3>
+        <details className="panel" id="at-kartlar">
+          <summary>{t("Düşünce kartların")}</summary>
           <p className="muted small">
             {t(
               "En çok 3 kısa yanıt, kendi cümlelerinle. Puanlanmaz, eşleşmeyi etkilemez. Yalnız karşılıklı eşleştiğin ya da karşılaştırmayı onayladığın kişiler görür; keşifte görünmez.",
             )}
           </p>
           <MyThoughts tell={tell} />
-        </section>
+        </details>
       )}
 
-      {!compareAfterCore && comparison}
-
       <details className="panel">
-        <summary>{t("Atlasını genişlet")}</summary>
+        <summary>{t("Atlasını genişlet")}{explored > 0 && <small className="muted"> · {t("{0} modül tamamlandı", [explored])}</small>}</summary>
         <div className="stack">
           <p className="muted small">
             {t(
@@ -774,11 +786,6 @@ export function Atlas({
           <Modules p={p} start={start} />
         </div>
       </details>
-      {a.scores.some(Boolean) && (
-        <button className="outline" onClick={() => share(a)}>
-          <Download size={18} /> {t("Paylaşılabilir atlas kartı")}
-        </button>
-      )}
       <a href={href("science")} className="link">
         {t("Nasıl hesaplıyoruz?")}
       </a>

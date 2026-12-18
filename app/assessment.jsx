@@ -177,8 +177,8 @@ export function Test({
   position,
 }) {
   const [i, setI] = useState(at);
-  const timer = useRef();
   const heading = useRef(null);
+  const [preferences, setPreferences] = useState(false);
   const key = keys[i];
   useLayoutEffect(() => {
     position?.(i);
@@ -194,20 +194,16 @@ export function Test({
   const [weight, setWeight] = useState(r.w || 1);
   useEffect(() => {
     setWeight(p.answers[key]?.w || 1);
-    return () => clearTimeout(timer.current);
+    setPreferences(!!p.answers[key]?.want);
   }, [key]);
   const locked = key === "2-0" && !r.x;
   const ask = specialKeys.includes(key) && !p.special;
   function move(d) {
-    clearTimeout(timer.current);
+    if (busy) return;
     const j = i + d;
     if (j < 0) return onExit();
     if (j >= keys.length) return onDone();
     setI(j);
-  }
-  function later() {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => move(1), 280);
   }
   function put(patch) {
     const next = { ...r, ...patch };
@@ -224,7 +220,6 @@ export function Test({
         w: weight,
         ...(g > 2 && r.tol == null ? { tol: 1 } : {}),
       });
-    if (r.x) later();
   }
   function cycle() {
     const w = (weight % 3) + 1;
@@ -236,15 +231,17 @@ export function Test({
       <div className="testbar">
         <button
           className="icon"
-          aria-label={t("Geri")}
+          aria-label={i === 0 ? t("Geri") : t("Önceki soru")}
+          title={i === 0 ? t("Geri") : t("Önceki soru")}
+          disabled={busy}
           onClick={() => move(-1)}
         >
           <ArrowLeft />
         </button>
-        <div className="track">
+        <div className="track" role="progressbar" aria-label={t("Soru ilerlemesi")} aria-valuemin={0} aria-valuemax={keys.length} aria-valuenow={i + 1}>
           <i style={{ width: ((i + 1) / keys.length) * 100 + "%" }} />
         </div>
-        <span className="count">
+        <span className="count" aria-hidden="true">
           {i + 1}/{keys.length}
         </span>
         <LangSwitch className="compact" />
@@ -271,10 +268,7 @@ export function Test({
                 key={j}
                 aria-pressed={Boolean(r.x === j + 1)}
                 className={"opt" + (r.x === j + 1 ? " on" : "")}
-                onClick={() => {
-                  put({ x: j + 1 });
-                  later();
-                }}
+                onClick={() => put({ x: j + 1 })}
               >
                 {tv}
               </button>
@@ -282,7 +276,7 @@ export function Test({
           </div>
         ) : (
           <>
-            <div className="rowlabel">{t("Sen")}</div>
+            <div className="rowlabel">{t("Senin yanıtın")}</div>
             <div className={"chips" + (g === 2 ? " wide" : "")}>
               {scale.map((tv, j) => (
                 <button
@@ -295,11 +289,14 @@ export function Test({
                 </button>
               ))}
             </div>
+            <button type="button" className="outline test-preferences" aria-controls="test-preferences" aria-expanded={preferences} onClick={() => setPreferences((v) => !v)}>{t("Karşımdakinden beklentim · isteğe bağlı")}</button>
+            <div id="test-preferences" className="stack tight" hidden={!preferences}>
             <div className="rowlabel between">
-              <span>{t("Karşındaki")}</span>
+              <span>{t("Beklentin")}</span>
               <button
                 className={"weight w" + weight}
                 onClick={cycle}
+                aria-label={t("Önem: {0}. Değiştir", [cat().list("priority")[weight]])}
                 title={t("Önem derecesini değiştir")}
               >
                 {cat().list("priority")[weight]}
@@ -329,22 +326,23 @@ export function Test({
                 {t("Kesin şart: buna uymayan kişiler sana hiç gösterilmez.")}
               </p>
             )}
+            </div>
           </>
         )}
       </div>
       <div className="testfoot">
         <button
           className="primary wide"
-          disabled={locked}
+          disabled={locked || busy}
           onClick={() => move(1)}
         >
-          {i === keys.length - 1
-            ? t("Bitir")
+          {busy ? t("Bekle…") : i === keys.length - 1
+            ? t("Sonuçlara git")
             : r.x || r.want
               ? t("İleri")
               : locked
-                ? t("Bunu seçmen lazım")
-                : t("Atla")}
+                ? t("Bir yanıt seç · zorunlu")
+                : t("Soruyu atla")}
         </button>
       </div>
     </div>

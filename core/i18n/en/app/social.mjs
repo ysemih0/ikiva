@@ -1,6 +1,14 @@
 // Keşif ve sosyal ekranlar: app/swipe.jsx, app/circles.jsx, app/report.jsx, app/special.jsx,
 // app/photo.jsx, app/chat.jsx (sohbet, davet, moderasyon), app/thoughts.jsx.
 export default {
+  "Şikâyet nedeni": "Reason for reporting",
+  "Bağlantıyı elle kopyala": "Copy the link manually",
+  "Bu profili askıya almak istiyor musun?": "Suspend this profile?",
+  "Analizi güçlendiren modüller": "Modules to improve the analysis",
+  "Keşfi şimdi açabilirsin. Öneriler için yeterli ortak yanıt gerekiyor.":
+    "You can turn on Discover now. Recommendations need enough answers from both people.",
+  "Bu modda şimdilik yeni öneri yok. Diğer modlara bakabilir veya daha sonra yeniden deneyebilirsin.":
+    "No new suggestions in this mode for now. Try another mode or check back later.",
   // app/swipe.jsx
   "Yaş aralığın": "Your age range",
   "Şehir tercihin": "Your city preference",
